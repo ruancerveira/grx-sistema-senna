@@ -1355,7 +1355,21 @@ export const useBarberStore = create<BarberState>()(
         return { ok: true as const };
       },
 
-      sellPlan: async () => ({ ok: true }),
+      sellPlan: async (clientId, planId, paymentMethod) => {
+        if (denyAnonymous(get().session)) return STAFF_DENIED;
+        if (get().syncMode === "remote") {
+          return runRemote(
+            () => remoteMutate.sellPlan(clientId, planId, paymentMethod),
+            () => {},
+          ).then(async (res) => {
+            if (res.ok) {
+              await get().pullStaffState();
+            }
+            return res;
+          });
+        }
+        return { ok: true as const };
+      },
       restockProduct: async (productId, quantity, customCostPrice) => {
         if (denyAnonymous(get().session)) return STAFF_DENIED;
         const state = get();

@@ -15,45 +15,78 @@ interface PaymentFeeConfig {
 }
 
 export function SettingsFeesTab() {
-  const [configs, setConfigs] = useState<PaymentFeeConfig[]>([]);
+  const [feeInputs, setFeeInputs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     fetch("/api/staff/fees")
       .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data)) setConfigs(data);
+      .then((data: PaymentFeeConfig[] | { error: string }) => {
+        if (Array.isArray(data)) {
+          const map: Record<string, string> = {};
+          for (const item of data) {
+            map[`${item.module}_${item.method}`] = String(item.feePercentage);
+          }
+          setFeeInputs(map);
+        }
         setLoading(false);
       })
       .catch(() => setLoading(false));
   }, []);
 
-  const getFee = (module: Module, method: Method) => {
-    return configs.find((c) => c.module === module && c.method === method)?.feePercentage || 0;
+  const getInputValue = (module: Module, method: Method): string => {
+    return feeInputs[`${module}_${method}`] ?? "0";
   };
 
-  const updateFee = (module: Module, method: Method, val: string) => {
-    const num = Math.max(0, Math.min(100, Number(val) || 0));
-    setConfigs((prev) => {
-      const filtered = prev.filter((c) => !(c.module === module && c.method === method));
-      return [...filtered, { module, method, feePercentage: num }];
-    });
+  const handleInputChange = (module: Module, method: Method, val: string) => {
+    setFeeInputs((prev) => ({
+      ...prev,
+      [`${module}_${method}`]: val,
+    }));
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
+      const modules: Module[] = ["shop", "appointment", "plan"];
+      const methods: Method[] = ["pix", "debit", "credit"];
+      const configs: PaymentFeeConfig[] = [];
+
+      for (const mod of modules) {
+        for (const met of methods) {
+          const raw = feeInputs[`${mod}_${met}`] ?? "0";
+          const parsed = Math.max(0, Math.min(100, parseFloat(raw.replace(",", ".")) || 0));
+          configs.push({
+            module: mod,
+            method: met,
+            feePercentage: Math.round(parsed * 100) / 100,
+          });
+        }
+      }
+
       const res = await fetch("/api/staff/fees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ configs }),
       });
-      if (!res.ok) throw new Error("Erro ao salvar taxas");
-      toast.success("Taxas salvas com sucesso!");
-    } catch (err) {
-      toast.error("Falha ao salvar as taxas.");
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Erro ao salvar taxas");
+      }
+
+      // Sincroniza estado limpo
+      const updatedMap: Record<string, string> = {};
+      for (const item of configs) {
+        updatedMap[`${item.module}_${item.method}`] = String(item.feePercentage);
+      }
+      setFeeInputs(updatedMap);
+
+      toast.success("Taxas de pagamento salvas com sucesso!");
+    } catch (err: any) {
+      toast.error(err?.message || "Falha ao salvar as taxas.");
     } finally {
       setSaving(false);
     }
@@ -66,7 +99,7 @@ export function SettingsFeesTab() {
   const modules: { id: Module; label: string; desc: string }[] = [
     { id: "shop", label: "Senna Shop", desc: "Taxas aplicadas na venda de produtos do estoque." },
     { id: "appointment", label: "Agendamentos (Avulsos)", desc: "Taxas aplicadas ao concluir cortes e serviços na agenda." },
-    { id: "plan", label: "Planos", desc: "Taxas aplicadas ao registrar pagamentos manuais de planos." },
+    { id: "plan", label: "Planos", desc: "Taxas aplicadas ao registrar pagamentos de planos." },
   ];
 
   return (
@@ -89,28 +122,34 @@ export function SettingsFeesTab() {
               <div className="flex items-center justify-between">
                 <label className="text-sm text-zinc-300">Pix (%)</label>
                 <input 
-                  type="number" step="0.01" min="0" max="100"
-                  className="w-24 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-army-500 focus:outline-none"
-                  value={getFee(mod.id, "pix")}
-                  onChange={(e) => updateFee(mod.id, "pix", e.target.value)}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  className="w-24 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-army-500 focus:outline-none text-right font-mono"
+                  value={getInputValue(mod.id, "pix")}
+                  onChange={(e) => handleInputChange(mod.id, "pix", e.target.value)}
                 />
               </div>
               <div className="flex items-center justify-between">
                 <label className="text-sm text-zinc-300">Débito (%)</label>
                 <input 
-                  type="number" step="0.01" min="0" max="100"
-                  className="w-24 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-army-500 focus:outline-none"
-                  value={getFee(mod.id, "debit")}
-                  onChange={(e) => updateFee(mod.id, "debit", e.target.value)}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  className="w-24 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-army-500 focus:outline-none text-right font-mono"
+                  value={getInputValue(mod.id, "debit")}
+                  onChange={(e) => handleInputChange(mod.id, "debit", e.target.value)}
                 />
               </div>
               <div className="flex items-center justify-between">
                 <label className="text-sm text-zinc-300">Crédito (%)</label>
                 <input 
-                  type="number" step="0.01" min="0" max="100"
-                  className="w-24 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-army-500 focus:outline-none"
-                  value={getFee(mod.id, "credit")}
-                  onChange={(e) => updateFee(mod.id, "credit", e.target.value)}
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  className="w-24 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-army-500 focus:outline-none text-right font-mono"
+                  value={getInputValue(mod.id, "credit")}
+                  onChange={(e) => handleInputChange(mod.id, "credit", e.target.value)}
                 />
               </div>
             </div>

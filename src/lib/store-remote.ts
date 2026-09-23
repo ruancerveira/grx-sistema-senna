@@ -468,6 +468,7 @@ export const remoteMutate: {
   updateProduct: (id: string, input: ProductInput) => Promise<StoreResult>;
   deleteProduct: (id: string) => Promise<StoreResult>;
   sellProduct: (productId: string, quantity: number) => Promise<StoreResult>;
+  sellPlan: (clientId: string, planId: string, paymentMethod: string) => Promise<StoreResult>;
   createExpense: (input: ExpenseInput) => Promise<StoreResult>;
   updateExpense: (id: string, input: ExpenseInput) => Promise<StoreResult>;
   deleteExpense: (id: string) => Promise<StoreResult>;
@@ -491,6 +492,7 @@ export const remoteMutate: {
   updateProduct: (id, input) => mutate({ op: "updateProduct", id, input }),
   deleteProduct: (id) => mutate({ op: "deleteProduct", id }),
   sellProduct: (productId, quantity) => mutate({ op: "sellProduct", productId, quantity }),
+  sellPlan: (clientId, planId, paymentMethod) => mutate({ op: "sellPlan", clientId, planId, paymentMethod }),
   createExpense: (input) => mutate({ op: "createExpense", input }),
   updateExpense: (id, input) => mutate({ op: "updateExpense", id, input }),
   deleteExpense: (id) => mutate({ op: "deleteExpense", id }),

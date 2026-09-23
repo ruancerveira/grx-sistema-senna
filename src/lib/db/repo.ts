@@ -9,6 +9,7 @@ export class DbError extends Error {
 ﻿import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { createAndDispatchNotification } from "@/lib/push/server";
+import type { Plan, Subscription } from "@/lib/types";
 
 async function safeNotify(params: any): Promise<void> {
   try {
@@ -765,14 +766,452 @@ export async function clearAuditOnly(actor: string) {
   await writeAudit(actor, 'excluir', 'sessao', null, 'Log de auditoria limpo.');
 }
 
-export async function findActivePlan(clientId: string): Promise<any> { return null; }
-export async function exportFullBackup(actor: string): Promise<any> { return null; }
-export async function importFullBackup(...args: any[]): Promise<any> { return null; }
-export async function getPaymentFeesConfig(): Promise<any> { return []; }
-export async function savePaymentFeesConfig(actor: string, config: any): Promise<any> { return null; }
-export async function cancelSubscriptionStaff(...args: any[]): Promise<any> { return null; }
-export async function listSubscriptions(barberId?: string): Promise<any> { return []; }
-export async function updateSubscriberDatesStaff(...args: any[]): Promise<any> { return null; }
-export async function upsertSubscription(sub: any): Promise<any> { return null; }
-export async function deleteSubscriptionByPreapprovalId(id: string): Promise<any> { return null; }
-export async function findSubscriptionEmail(email: string): Promise<any> { return null; }
+export async function findActivePlan(planId: string): Promise<Plan | null> {
+  const db = admin();
+  // 1. Tenta buscar pelo ID exato
+  let { data, error } = await db
+    .from("plans")
+    .select("*")
+    .eq("id", planId)
+    .eq("active", true)
+    .maybeSingle();
+
+  // 2. Se não encontrar e for referência de plano personalizado
+  if (!data && (planId === "plan-custom" || planId.includes("custom") || planId.includes("personalizado"))) {
+    const res = await db
+      .from("plans")
+      .select("*")
+      .eq("custom_price", true)
+      .eq("active", true)
+      .maybeSingle();
+    data = res.data;
+  }
+
+  // 3. Fallback: se ainda assim não encontrar, tenta pelo ID aproximado
+  if (!data) {
+    const res = await db
+      .from("plans")
+      .select("*")
+      .ilike("id", `%${planId}%`)
+      .eq("active", true)
+      .maybeSingle();
+    data = res.data;
+  }
+
+  if (!data) return null;
+
+  return {
+    id: data.id,
+    name: data.name,
+    description: data.description || "",
+    price: Number(data.price),
+    cutsPerMonth: data.cuts_per_month,
+    benefits: data.benefits || [],
+    active: data.active,
+    customPrice: data.custom_price || false,
+    startDate: data.start_date,
+    endDate: data.end_date,
+    createdAt: data.created_at,
+  };
+}
+
+export interface PaymentFeeConfig {
+  module: "shop" | "plan" | "appointment";
+  method: "pix" | "debit" | "credit" | "cash";
+  feePercentage: number;
+}
+
+export async function getPaymentFeesConfig(): Promise<PaymentFeeConfig[]> {
+  const { data, error } = await admin().from("payment_fees_config").select("*");
+  if (error || !data) return [];
+  return data.map((r: any) => ({
+    module: r.module as any,
+    method: r.method as any,
+    feePercentage: Number(r.fee_percentage) || 0,
+  }));
+}
+
+export async function savePaymentFeesConfig(
+  actor: string,
+  configs: PaymentFeeConfig[]
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const db = admin();
+    // Apaga registros existentes e reinsere de forma idempotente
+    await db.from("payment_fees_config").delete().neq("module", "impossible");
+    if (configs && configs.length > 0) {
+      const rows = configs.map((c) => ({
+        module: c.module,
+        method: c.method,
+        fee_percentage: Number(c.feePercentage) || 0,
+      }));
+      const { error } = await db.from("payment_fees_config").insert(rows);
+      if (error) {
+        console.error("[savePaymentFeesConfig] Erro ao inserir taxas:", error);
+        return { ok: false, error: "Falha ao salvar taxas no banco." };
+      }
+    }
+    await writeAudit(actor, "editar", "settings", null, "Taxas de pagamento atualizadas.");
+    return { ok: true };
+  } catch (err: any) {
+    console.error("[savePaymentFeesConfig] Exceção:", err);
+    return { ok: false, error: err.message || "Erro desconhecido ao salvar taxas." };
+  }
+}
+
+export async function listSubscriptions(barberId?: string): Promise<Subscription[]> {
+  const db = admin();
+  let query = db.from("subscriptions").select("*").order("created_at", { ascending: false });
+  if (barberId) {
+    query = query.eq("barber_id", barberId);
+  }
+  const { data, error } = await query;
+  if (error || !data) return [];
+  return data.map((r: any) => ({
+    id: r.id,
+    barberId: r.barber_id,
+    planId: r.plan_id,
+    customerEmail: r.customer_email,
+    mpPayerId: r.mp_payer_id,
+    mpPreapprovalId: r.mp_preapproval_id,
+    status: r.status,
+    rejectionCode: r.rejection_code,
+    amount: Number(r.amount) || 0,
+    nextPaymentDate: r.next_payment_date,
+    chargedAmount: Number(r.charged_amount || 0),
+    chargedQuantity: Number(r.charged_quantity || 0),
+    lastChargedDate: r.last_charged_date,
+    customCuts: r.custom_cuts,
+    customBeards: r.custom_beards,
+    customEyebrows: r.custom_eyebrows,
+    startDate: r.start_date,
+    endDate: r.end_date,
+    cancelRequestedAt: r.cancel_requested_at,
+    canceledAt: r.canceled_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }));
+}
+
+export async function upsertSubscription(sub: any): Promise<any> {
+  const db = admin();
+  const row: Record<string, any> = {
+    barber_id: sub.barberId,
+    plan_id: sub.planId,
+    customer_email: sub.customerEmail || null,
+    mp_payer_id: sub.mpPayerId || null,
+    mp_preapproval_id: sub.mpPreapprovalId,
+    status: sub.status,
+    amount: Number(sub.amount) || 0,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (sub.customerPhone !== undefined) row.customer_phone = sub.customerPhone;
+  if (sub.nextPaymentDate !== undefined) row.next_payment_date = sub.nextPaymentDate;
+  if (sub.chargedAmount !== undefined) row.charged_amount = Number(sub.chargedAmount) || 0;
+  if (sub.chargedQuantity !== undefined) row.charged_quantity = Number(sub.chargedQuantity) || 0;
+  if (sub.lastChargedDate !== undefined) row.last_charged_date = sub.lastChargedDate;
+  if (sub.rejectionCode !== undefined) row.rejection_code = sub.rejectionCode;
+  if (sub.customCuts !== undefined) row.custom_cuts = sub.customCuts;
+  if (sub.customBeards !== undefined) row.custom_beards = sub.customBeards;
+  if (sub.customEyebrows !== undefined) row.custom_eyebrows = sub.customEyebrows;
+  if (sub.startDate !== undefined) row.start_date = sub.startDate;
+  if (sub.endDate !== undefined) row.end_date = sub.endDate;
+  if (sub.cancelRequestedAt !== undefined) row.cancel_requested_at = sub.cancelRequestedAt;
+  if (sub.canceledAt !== undefined) row.canceled_at = sub.canceledAt;
+
+  const { data, error } = await db
+    .from("subscriptions")
+    .upsert(row, { onConflict: "mp_preapproval_id" })
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    console.error("[repo:upsertSubscription] Erro:", error);
+    return null;
+  }
+  return data;
+}
+
+export async function deleteSubscriptionByPreapprovalId(id: string): Promise<boolean> {
+  const { error } = await admin().from("subscriptions").delete().eq("mp_preapproval_id", id);
+  return !error;
+}
+
+export async function findSubscriptionEmail(mpPreapprovalId: string): Promise<string | null> {
+  const { data } = await admin()
+    .from("subscriptions")
+    .select("customer_email")
+    .eq("mp_preapproval_id", mpPreapprovalId)
+    .maybeSingle();
+  return data?.customer_email || null;
+}
+
+export async function cancelSubscriptionStaff(
+  actor: string,
+  input: { type: "mercadopago" | "manual"; targetId: string }
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = admin();
+  const now = new Date().toISOString();
+
+  if (input.type === "mercadopago") {
+    const { data: sub, error: findErr } = await db
+      .from("subscriptions")
+      .select("*")
+      .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`)
+      .maybeSingle();
+
+    if (findErr || !sub) {
+      return { ok: false, error: "Assinatura não encontrada." };
+    }
+
+    const { error: updateErr } = await db
+      .from("subscriptions")
+      .update({ status: "canceled", canceled_at: now, updated_at: now })
+      .eq("id", sub.id);
+
+    if (updateErr) {
+      return { ok: false, error: "Falha ao cancelar assinatura." };
+    }
+
+    if (sub.customer_email) {
+      await db
+        .from("clients")
+        .update({ plan_canceled_at: now })
+        .ilike("email", sub.customer_email);
+    }
+
+    await writeAudit(
+      actor,
+      "cancelar",
+      "assinatura",
+      sub.id,
+      `Assinatura Mercado Pago cancelada (${sub.customer_email || sub.mp_preapproval_id}).`
+    );
+    return { ok: true };
+  } else {
+    const { data: client, error: findErr } = await db
+      .from("clients")
+      .select("id, name, plan_id")
+      .eq("id", input.targetId)
+      .maybeSingle();
+
+    if (findErr || !client) {
+      return { ok: false, error: "Cliente não encontrado." };
+    }
+
+    const { error: updateErr } = await db
+      .from("clients")
+      .update({ plan_id: null, plan_canceled_at: now })
+      .eq("id", client.id);
+
+    if (updateErr) {
+      return { ok: false, error: "Falha ao remover plano do cliente." };
+    }
+
+    await writeAudit(
+      actor,
+      "cancelar",
+      "cliente",
+      client.id,
+      `Plano cancelado/removido do cliente "${client.name}".`
+    );
+    return { ok: true };
+  }
+}
+
+export async function updateSubscriberDatesStaff(
+  actor: string,
+  input: {
+    type: "mercadopago" | "manual";
+    targetId: string;
+    startDate: string | null;
+    endDate: string | null;
+  }
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = admin();
+  if (input.type === "mercadopago") {
+    const { error } = await db
+      .from("subscriptions")
+      .update({
+        start_date: input.startDate,
+        end_date: input.endDate,
+        updated_at: new Date().toISOString(),
+      })
+      .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`);
+
+    if (error) return { ok: false, error: "Falha ao atualizar vigência da assinatura." };
+    await writeAudit(
+      actor,
+      "editar",
+      "assinatura",
+      input.targetId,
+      `Datas de vigência atualizadas: ${input.startDate ?? "—"} até ${input.endDate ?? "—"}`
+    );
+    return { ok: true };
+  } else {
+    const { error } = await db
+      .from("clients")
+      .update({
+        plan_start_date: input.startDate,
+        plan_end_date: input.endDate,
+      })
+      .eq("id", input.targetId);
+
+    if (error) return { ok: false, error: "Falha ao atualizar vigência do cliente." };
+    await writeAudit(
+      actor,
+      "editar",
+      "cliente",
+      input.targetId,
+      `Datas de vigência atualizadas: ${input.startDate ?? "—"} até ${input.endDate ?? "—"}`
+    );
+    return { ok: true };
+  }
+}
+
+export async function exportFullBackup(actor: string): Promise<any> {
+  const snapshot = await loadSnapshot(true);
+  const backup = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    exportedBy: actor,
+    data: {
+      clients: snapshot.clients,
+      appointments: snapshot.appointments,
+      services: snapshot.services,
+      plans: snapshot.plans,
+      products: snapshot.products,
+      sales: snapshot.sales,
+      expenses: snapshot.expenses,
+      audit: snapshot.audit,
+    },
+  };
+  await writeAudit(actor, "criar", "sessao", null, "Backup completo exportado.");
+  return backup;
+}
+
+export async function importFullBackup(payload: any, mode: "merge" | "replace", actor: string): Promise<{ ok: boolean; message: string }> {
+  try {
+    const db = admin();
+    const data = payload?.data || payload;
+
+    if (mode === "replace") {
+      await db.from("appointments").delete().neq("id", "impossible");
+      await db.from("sales").delete().neq("id", "impossible");
+      await db.from("expenses").delete().neq("id", "impossible");
+      await db.from("clients").delete().neq("id", "impossible");
+      await db.from("services").delete().neq("id", "impossible");
+      await db.from("plans").delete().neq("id", "impossible");
+      await db.from("products").delete().neq("id", "impossible");
+    }
+
+    if (Array.isArray(data.plans) && data.plans.length > 0) {
+      const rows = data.plans.map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        description: p.description || "",
+        price: p.price,
+        cuts_per_month: p.cutsPerMonth,
+        benefits: p.benefits || [],
+        active: p.active ?? true,
+        custom_price: p.customPrice ?? false,
+        start_date: p.startDate,
+        end_date: p.endDate,
+      }));
+      await db.from("plans").upsert(rows, { onConflict: "id" });
+    }
+
+    if (Array.isArray(data.services) && data.services.length > 0) {
+      const rows = data.services.map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        price: s.price,
+        duration_min: s.durationMin,
+        active: s.active ?? true,
+      }));
+      await db.from("services").upsert(rows, { onConflict: "id" });
+    }
+
+    if (Array.isArray(data.clients) && data.clients.length > 0) {
+      const rows = data.clients.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        phone: c.phone,
+        address: c.address || "",
+        email: c.email || null,
+        plan_id: c.planId || null,
+        default_price: c.defaultPrice || 0,
+        notes: c.notes || null,
+        custom_cuts: c.customCuts,
+        custom_beards: c.customBeards,
+        customEyebrows: c.customEyebrows,
+        plan_start_date: c.planStartDate,
+        plan_end_date: c.planEndDate,
+      }));
+      await db.from("clients").upsert(rows, { onConflict: "id" });
+    }
+
+    if (Array.isArray(data.products) && data.products.length > 0) {
+      const rows = data.products.map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        cost_price: p.costPrice,
+        sale_price: p.salePrice,
+        stock: p.stock,
+        min_stock: p.minStock || 0,
+        active: p.active ?? true,
+      }));
+      await db.from("products").upsert(rows, { onConflict: "id" });
+    }
+
+    if (Array.isArray(data.appointments) && data.appointments.length > 0) {
+      const rows = data.appointments.map((a: any) => ({
+        id: a.id,
+        client_id: a.clientId,
+        service_id: a.serviceId,
+        date: a.date,
+        time: a.time,
+        price: a.price,
+        list_price: a.listPrice ?? a.price,
+        price_kind: a.priceKind ?? "avulso",
+        status: a.status ?? "agendado",
+        payment_method: a.paymentMethod || null,
+        notes: a.notes || null,
+      }));
+      await db.from("appointments").upsert(rows, { onConflict: "id" });
+    }
+
+    if (Array.isArray(data.sales) && data.sales.length > 0) {
+      const rows = data.sales.map((s: any) => ({
+        id: s.id,
+        product_id: s.productId,
+        quantity: s.quantity,
+        unit_cost: s.unitCost || 0,
+        unit_price: s.unitPrice,
+        payment_method: s.paymentMethod || "balcao",
+        fee_amount: s.feeAmount || 0,
+        net_price: s.netPrice || s.unitPrice * s.quantity,
+      }));
+      await db.from("sales").upsert(rows, { onConflict: "id" });
+    }
+
+    if (Array.isArray(data.expenses) && data.expenses.length > 0) {
+      const rows = data.expenses.map((e: any) => ({
+        id: e.id,
+        description: e.description,
+        amount: e.amount,
+        kind: e.kind,
+        category: e.category,
+        date: e.date,
+        recurring: e.recurring || false,
+      }));
+      await db.from("expenses").upsert(rows, { onConflict: "id" });
+    }
+
+    await writeAudit(actor, "criar", "sessao", null, `Backup restaurado no modo ${mode}.`);
+    return { ok: true, message: `Backup restaurado com sucesso (${mode}).` };
+  } catch (err: any) {
+    return { ok: false, message: err.message || "Falha ao restaurar backup." };
+  }
+}

@@ -64,6 +64,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       case "sellProduct":
         await repo.sellProduct(actor, action.productId, action.quantity, "balcao");
         break;
+      case "sellPlan": {
+        const sellRes = await repo.sellPlan(actor, action.clientId, action.planId, action.paymentMethod);
+        if (!sellRes.ok) return jsonFail(sellRes.error, 400);
+        break;
+      }
       case "createExpense":
         await repo.insertExpense(actor, action.input);
         break;
