@@ -1,0 +1,481 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ClientPortal } from "@/components/ui/portal";
+import { formatBRL } from "@/lib/utils";
+import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
+import type { Plan } from "@/lib/types";
+
+interface PlanConfirmModalProps {
+  readonly isOpen: boolean;
+  readonly plan: Plan | null;
+  readonly defaultMethod?: "card" | "pix";
+  readonly clientName?: string;
+  readonly clientPhone?: string;
+  readonly onConfirmPix: (formData: { name: string; cpf: string; email: string; customAmount?: number; customCuts?: number; customBeards?: number; customEyebrows?: number; }) => Promise<void> | void;
+  readonly onConfirmCard?: (formData: { name: string; cpf: string; email: string; customAmount?: number; customCuts?: number; customBeards?: number; customEyebrows?: number; }) => Promise<void> | void;
+  readonly onClose: () => void;
+  readonly busy?: boolean;
+}
+
+export function PlanConfirmModal({
+  isOpen,
+  plan,
+  defaultMethod = "card",
+  clientName = "",
+  clientPhone = "",
+  onConfirmPix,
+  onConfirmCard,
+  onClose,
+  busy = false,
+}: PlanConfirmModalProps): ReactNode {
+  const [method, setMethod] = useState<"card" | "pix">(defaultMethod);
+  const [pixName, setPixName] = useState<string>(clientName);
+  const [pixCpf, setPixCpf] = useState<string>("");
+  const [pixEmail, setPixEmail] = useState<string>("");
+  const [customAmount, setCustomAmount] = useState<string>("");
+  const [customCuts, setCustomCuts] = useState<string>("");
+  const [customBeards, setCustomBeards] = useState<string>("");
+  const [customEyebrows, setCustomEyebrows] = useState<string>("");
+  const [pixError, setPixError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMethod(defaultMethod);
+      setPixError(null);
+      if (clientName) setPixName(clientName);
+    }
+  }, [isOpen, defaultMethod, clientName]);
+
+  // Fechar com Escape
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [isOpen, onClose]);
+
+  if (!isOpen || !plan) return null;
+
+  const mpLink = getMercadoPagoLink(plan);
+  const isCard = method === "card";
+  const hasCardLink = isCard && mpLink !== null;
+  const isCustom = plan.customPrice === true;
+
+  function handleCardConfirm(): void {
+    if (hasCardLink) {
+      window.open(mpLink, "_blank", "noopener,noreferrer");
+      onClose();
+      return;
+    }
+
+    if (isCustom && onConfirmCard) {
+      setPixError(null);
+      if (!pixName.trim() || pixName.trim().length < 3) {
+        setPixError("Informe seu nome completo para prosseguir.");
+        return;
+      }
+      const cleanDigits = pixCpf.replace(/\D/g, "");
+      if (cleanDigits.length !== 11) {
+        setPixError("Informe um CPF válido com 11 dígitos.");
+        return;
+      }
+      if (!pixEmail.trim() || !pixEmail.includes("@")) {
+        setPixError("Informe um e-mail válido.");
+        return;
+      }
+
+      let amountParsed: number | undefined = undefined;
+      const parsed = parseFloat(customAmount.replace(",", "."));
+      if (isNaN(parsed) || parsed <= 0) {
+        setPixError("Informe um valor válido a ser pago.");
+        return;
+      }
+      amountParsed = parsed;
+
+      onConfirmCard({
+        name: pixName.trim(),
+        cpf: pixCpf.trim(),
+        email: pixEmail.trim(),
+        customAmount: amountParsed,
+        customCuts: customCuts ? parseInt(customCuts) : undefined,
+        customBeards: customBeards ? parseInt(customBeards) : undefined,
+        customEyebrows: customEyebrows ? parseInt(customEyebrows) : undefined,
+      });
+    } else {
+      onClose();
+    }
+  }
+
+  function handlePixSubmit(): void {
+    setPixError(null);
+    if (!pixName.trim() || pixName.trim().length < 3) {
+      setPixError("Informe seu nome completo para emissão do Pix.");
+      return;
+    }
+    const cleanDigits = pixCpf.replace(/\D/g, "");
+    if (cleanDigits.length !== 11) {
+      setPixError("Informe um CPF válido com 11 dígitos.");
+      return;
+    }
+    if (!pixEmail.trim() || !pixEmail.includes("@")) {
+      setPixError("Informe um e-mail válido para envio do comprovante.");
+      return;
+    }
+    
+    let amountParsed: number | undefined = undefined;
+    if (isCustom) {
+      const parsed = parseFloat(customAmount.replace(",", "."));
+      if (isNaN(parsed) || parsed <= 0) {
+        setPixError("Informe um valor válido a ser pago.");
+        return;
+      }
+      amountParsed = parsed;
+    }
+
+    onConfirmPix({
+      name: pixName.trim(),
+      cpf: pixCpf.trim(),
+      email: pixEmail.trim(),
+      customAmount: amountParsed,
+      customCuts: isCustom && customCuts ? parseInt(customCuts) : undefined,
+      customBeards: isCustom && customBeards ? parseInt(customBeards) : undefined,
+      customEyebrows: isCustom && customEyebrows ? parseInt(customEyebrows) : undefined,
+    });
+  }
+
+  function formatCpf(v: string): string {
+    const d = v.replace(/\D/g, "").slice(0, 11);
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+    if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+    return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+  }
+
+  return (
+    <ClientPortal>
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            {/* Backdrop */}
+            <motion.button
+              aria-label="Fechar"
+              className="absolute inset-0 bg-black/90 backdrop-blur-md cursor-default"
+              onClick={onClose}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            />
+
+            {/* Modal */}
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Confirmar assinatura"
+              className="relative z-10 w-full max-w-md rounded-2xl border border-army-600/30 bg-[#0a0d0b] text-white shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.06)] overflow-hidden"
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-army-900/50 bg-[#0e1310] px-5 py-4">
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-widest text-army-400 mb-0.5">
+                    Studio Senna · Assinaturas
+                  </p>
+                  <h2 className="text-base font-semibold text-white">Confirmar Assinatura</h2>
+                </div>
+                <Button variant="ghost" size="sm" onClick={onClose} aria-label="Fechar modal">
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {/* Corpo */}
+              <div className="bg-[#0a0d0b] p-5 space-y-4">
+
+                {/* Resumo do plano selecionado */}
+                <div className="rounded-xl border border-army-600/30 bg-army-950/20 p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] font-mono uppercase tracking-widest text-army-400">
+                        Plano Selecionado
+                      </p>
+                      <p className="mt-0.5 text-lg font-bold text-white">{plan.name}</p>
+                      <p className="text-xs text-zinc-400 mt-0.5">{plan.description}</p>
+                    </div>
+                  </div>
+
+                  <div className="pt-2.5 border-t border-white/[0.06] flex items-baseline justify-between">
+                    <span className="text-xs text-zinc-400">Mensalidade:</span>
+                    {isCustom ? (
+                      <span className="text-base font-bold text-army-300">Valor acordado</span>
+                    ) : (
+                      <p className="text-xl font-bold text-army-300 tracking-tight font-mono">
+                        {formatBRL(plan.price)}
+                        <span className="ml-1 text-xs font-normal text-zinc-500">/mês</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Benefícios */}
+                {plan.benefits.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] font-mono uppercase tracking-widest text-army-400">
+                      Incluso no plano
+                    </p>
+                    <ul className="space-y-1">
+                      {plan.benefits.map((b) => (
+                        <li key={b} className="text-xs text-zinc-300 pl-2.5 border-l-2 border-army-600/60">
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Seleção de método de pagamento (Tabs limpas) */}
+                <div className="space-y-2 pt-1">
+                  <p className="text-[10px] font-mono uppercase tracking-widest text-army-400">
+                    Forma de Pagamento
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/40 p-1">
+                    <button
+                      type="button"
+                      onClick={() => { setMethod("card"); setPixError(null); }}
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+                        isCard
+                          ? "bg-army-600 text-white shadow-sm"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      Cartão de Crédito
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setMethod("pix"); setPixError(null); }}
+                      className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all ${
+                        !isCard
+                          ? "bg-army-600 text-white shadow-sm"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      Pix Instantâneo
+                    </button>
+                  </div>
+                </div>
+
+                {/* Painel do Método Selecionado */}
+                {isCard ? (
+                  <div className="rounded-xl border border-army-700/30 bg-army-950/20 p-3.5 space-y-2">
+                    <p className="text-xs text-zinc-300 font-medium">
+                      Cobrança Recorrente Automática
+                    </p>
+                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                      {isCustom 
+                        ? "Para planos personalizados, informe seus dados e as quantidades escolhidas. Você receberá o link seguro do Mercado Pago do gestor."
+                        : "Ao clicar em confirmar, você irá para o checkout seguro oficial do Mercado Pago para registrar seu cartão com tranquilidade."}
+                    </p>
+                    {!hasCardLink && !isCustom && (
+                      <p className="text-[11px] text-amber-300 pt-1">
+                        Link de cartão em configuração para este plano. Utilize Pix ou consulte a recepção.
+                      </p>
+                    )}
+                    {isCustom && (
+                      <div className="space-y-2 mt-2">
+                        <input
+                          type="text"
+                          placeholder="Nome completo"
+                          value={pixName}
+                          onChange={(e) => setPixName(e.target.value)}
+                          className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder="CPF (000.000.000-00)"
+                            maxLength={14}
+                            value={pixCpf}
+                            onChange={(e) => setPixCpf(formatCpf(e.target.value))}
+                            className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                          />
+                          <input
+                            type="email"
+                            placeholder="E-mail"
+                            value={pixEmail}
+                            onChange={(e) => setPixEmail(e.target.value)}
+                            className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                          />
+                        </div>
+                        <div className="space-y-2 pt-1 border-t border-white/5">
+                          <p className="text-xs text-zinc-400">Personalize o plano (Opcional):</p>
+                          <input
+                            type="number"
+                            step="0.01"
+                            placeholder="Valor a pagar (R$)"
+                            value={customAmount}
+                            onChange={(e) => setCustomAmount(e.target.value)}
+                            className="w-full rounded-lg border border-army-500/50 bg-black/50 px-3 py-1.5 text-xs text-army-300 placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                          />
+                          <div className="grid grid-cols-3 gap-2">
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Qtd Cortes"
+                              value={customCuts}
+                              onChange={(e) => setCustomCuts(e.target.value)}
+                              className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Qtd Barbas"
+                              value={customBeards}
+                              onChange={(e) => setCustomBeards(e.target.value)}
+                              className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Qtd Sobranc."
+                              value={customEyebrows}
+                              onChange={(e) => setCustomEyebrows(e.target.value)}
+                              className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                        {pixError && (
+                          <p className="text-[11px] text-red-400 pt-0.5">{pixError}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-army-700/30 bg-army-950/20 p-3.5 space-y-2.5">
+                    <p className="text-xs text-zinc-300 font-medium">
+                      Emissão do QR Code Pix
+                    </p>
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        placeholder="Nome completo"
+                        value={pixName}
+                        onChange={(e) => setPixName(e.target.value)}
+                        className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          placeholder="CPF (000.000.000-00)"
+                          maxLength={14}
+                          value={pixCpf}
+                          onChange={(e) => setPixCpf(formatCpf(e.target.value))}
+                          className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                        />
+                        <input
+                          type="email"
+                          placeholder="E-mail"
+                          value={pixEmail}
+                          onChange={(e) => setPixEmail(e.target.value)}
+                          className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                        />
+                      </div>
+                      {isCustom && (
+                        <div className="space-y-2 pt-1 border-t border-white/5">
+                          <p className="text-xs text-zinc-400">Personalize o plano (Opcional):</p>
+                          <input
+                            type="number"
+                            step="0.01"
+                            placeholder="Valor a pagar (R$)"
+                            value={customAmount}
+                            onChange={(e) => setCustomAmount(e.target.value)}
+                            className="w-full rounded-lg border border-army-500/50 bg-black/50 px-3 py-1.5 text-xs text-army-300 placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                          />
+                          <div className="grid grid-cols-3 gap-2">
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Qtd Cortes"
+                              value={customCuts}
+                              onChange={(e) => setCustomCuts(e.target.value)}
+                              className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Qtd Barbas"
+                              value={customBeards}
+                              onChange={(e) => setCustomBeards(e.target.value)}
+                              className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Qtd Sobranc."
+                              value={customEyebrows}
+                              onChange={(e) => setCustomEyebrows(e.target.value)}
+                              className="w-full rounded-lg border border-white/10 bg-black/50 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    {pixError && (
+                      <p className="text-[11px] text-red-400 pt-0.5">{pixError}</p>
+                    )}
+                  </div>
+                )}
+
+                {/* Ações */}
+                <div className="space-y-2 pt-2">
+                  {isCard ? (
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      className="w-full"
+                      disabled={!hasCardLink && !isCustom}
+                      onClick={handleCardConfirm}
+                    >
+                      Confirmar e ir para o Pagamento
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      className="w-full"
+                      disabled={busy}
+                      onClick={handlePixSubmit}
+                    >
+                      {busy ? "Gerando Pix..." : "Confirmar e Gerar QR Code Pix"}
+                    </Button>
+                  )}
+
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    className="w-full text-zinc-400 hover:text-white"
+                    onClick={onClose}
+                  >
+                    Cancelar · Voltar aos planos
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ClientPortal>
+  );
+}

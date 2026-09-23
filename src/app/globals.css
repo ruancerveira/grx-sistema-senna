@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Tema BARBER DASH — verde militar, preto e branco.
+   Tokens Tailwind v4: geram classes bg-army-*, text-army-* etc.
+   ============================================================ */
+@theme {
+  --color-army-50: #f5f7ee;
+  --color-army-100: #e8edd8;
+  --color-army-200: #d2dcb5;
+  --color-army-300: #b3c489;
+  --color-army-400: #94ab62;
+  --color-army-500: #768f45;
+  --color-army-600: #5b7134;
+  --color-army-700: #47572b;
+  --color-army-800: #3a4726;
+  --color-army-900: #333d24;
+  --color-army-950: #191f0f;
+
+  --color-ink-950: #08090a;
+  --color-ink-900: #0e100f;
+  --color-ink-850: #131614;
+  --color-ink-800: #1a1e1b;
+  --color-ink-700: #272c28;
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+:root {
+  --background: #060806;
+  --foreground: #f4f5f2;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+html {
+  color-scheme: dark;
+  overflow-x: hidden;
+  max-width: 100vw;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  min-height: 100dvh;
+  max-width: 100vw;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: manipulation;
+}
+
+/* Evita auto-zoom incômodo do iOS em inputs e botões */
+@media (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+}
+
+/* Scrollbar discreta combinando com o tema */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-army-700) 60%, transparent);
+  border-radius: 8px;
+  border: 2px solid var(--color-ink-950);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-army-600);
+}
+
+::selection {
+  background: var(--color-army-600);
+  color: #ffffff;
+}
+
+/* Fundo tático limpo (preto com tom sutil de verde militar, sem linhas) */
+.tactical-bg,
+.tactical-grid {
+  background: transparent;
+}
+
+/* Borda brilhante animada para cards em destaque */
+@keyframes border-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.shiny-border {
+  position: relative;
+  background:
+    linear-gradient(var(--color-ink-900), var(--color-ink-900)) padding-box,
+    linear-gradient(
+        110deg,
+        color-mix(in srgb, var(--color-army-700) 45%, transparent),
+        var(--color-army-400),
+        color-mix(in srgb, var(--color-army-700) 45%, transparent)
+      )
+      border-box;
+  background-size: 100% 100%, 200% 100%;
+  border: 1px solid transparent;
+  animation: border-sweep 5s linear infinite;
+}
+
+/* Inputs nativos de data/hora no dark mode */
+input[type="date"],
+input[type="time"] {
+  color-scheme: dark;
+}

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Axon IA">
+  <defs>
+    <radialGradient id="core" cx="50%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#d2dcb5" stop-opacity="1"/>
+      <stop offset="45%" stop-color="#94ab62" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#47572b" stop-opacity="0.35"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4f5f2" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#b3c489" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="#08090a"/>
+  <rect width="252" height="252" x="2" y="2" rx="46" fill="none" stroke="rgba(148, 171, 98, 0.22)" stroke-width="1.5"/>
+  <g fill="none" stroke="url(#edge)" stroke-width="3.2" stroke-linejoin="round">
+    <path d="M128 36 L216 196 H40 Z"/>
+    <path d="M128 72 L186 176 H70 Z" opacity="0.55"/>
+    <path d="M128 108 L156 156 H100 Z" opacity="0.35"/>
+  </g>
+  <circle cx="128" cy="128" r="22" fill="url(#core)"/>
+  <circle cx="128" cy="128" r="8" fill="#f5f7ee"/>
+  <g stroke="#94ab62" stroke-width="1.4" opacity="0.6">
+    <line x1="128" y1="50" x2="128" y2="106"/>
+    <line x1="70" y1="176" x2="110" y2="140"/>
+    <line x1="186" y1="176" x2="146" y2="140"/>
+  </g>
+</svg>

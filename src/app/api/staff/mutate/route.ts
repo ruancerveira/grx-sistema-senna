@@ -1,0 +1,91 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { requireStaffSession } from "@/lib/auth/staff-cookie";
+import { jsonFail, jsonOk, jsonFromUnknown } from "@/lib/api/http";
+import * as repo from "@/lib/db/repo";
+
+export const runtime = "nodejs";
+
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const session = await requireStaffSession();
+  if (session === null) return jsonFail("Não autorizado.", 401);
+  const actor = session.name;
+
+  try {
+    const action = await request.json();
+    switch (action.op) {
+      case "createClient":
+        await repo.insertClient(actor, action.input, action.id);
+        break;
+      case "updateClient":
+        await repo.patchClient(actor, action.id, action.input);
+        break;
+      case "deleteClient":
+        await repo.removeClient(actor, action.id);
+        break;
+      case "createPlan":
+        await repo.insertPlan(actor, action.input);
+        break;
+      case "updatePlan":
+        await repo.patchPlan(actor, action.id, action.input);
+        break;
+      case "deletePlan":
+        await repo.removePlan(actor, action.id);
+        break;
+      case "createService":
+        await repo.insertService(actor, action.input);
+        break;
+      case "updateService":
+        await repo.patchService(actor, action.id, action.input);
+        break;
+      case "deleteService":
+        await repo.removeService(actor, action.id);
+        break;
+      case "createAppointment":
+        await repo.insertAppointment(actor, action.input);
+        break;
+      case "updateAppointment":
+        await repo.patchAppointment(actor, action.id, action.input);
+        break;
+      case "setAppointmentStatus":
+        await repo.setAppointmentStatus(actor, action.id, action.status, action.paymentMethod);
+        break;
+      case "deleteAppointment":
+        await repo.removeAppointment(actor, action.id);
+        break;
+      case "createProduct":
+        await repo.insertProduct(actor, action.input);
+        break;
+      case "updateProduct":
+        await repo.patchProduct(actor, action.id, action.input);
+        break;
+      case "deleteProduct":
+        await repo.removeProduct(actor, action.id);
+        break;
+      case "sellProduct":
+        await repo.sellProduct(actor, action.productId, action.quantity, "balcao");
+        break;
+      case "createExpense":
+        await repo.insertExpense(actor, action.input);
+        break;
+      case "updateExpense":
+        await repo.patchExpense(actor, action.id, action.input);
+        break;
+      case "deleteExpense":
+        await repo.removeExpense(actor, action.id);
+        break;
+      case "resetOperational":
+        if (session.role !== "admin") return jsonFail("Somente administradores.", 403);
+        await repo.resetOperational(actor);
+        break;
+      case "clearAuditOnly":
+        if (session.role !== "admin") return jsonFail("Somente administradores.", 403);
+        await repo.clearAuditOnly(actor);
+        break;
+      default:
+        return jsonFail("Operação desconhecida", 400);
+    }
+    return jsonOk({});
+  } catch (error) {
+    return jsonFromUnknown(error);
+  }
+}

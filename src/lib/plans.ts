@@ -1,0 +1,520 @@
+import type { Appointment, Plan } from "@/lib/types";
+
+export const PLAN_LINE_IDS = ["club", "premium", "deluxe", "custom", "other"] as const;
+export type PlanLineId = (typeof PLAN_LINE_IDS)[number];
+
+export interface PlanLine {
+  readonly id: PlanLineId;
+  readonly title: string;
+  readonly hint: string;
+}
+
+export const PLAN_LINES: readonly PlanLine[] = [
+  { id: "club", title: "Senna Club", hint: "Somente corte" },
+  { id: "premium", title: "Senna Premium", hint: "Corte + barba" },
+  { id: "deluxe", title: "Senna Deluxe", hint: "Corte + barba + sobrancelha" },
+  { id: "custom", title: "Personalizado", hint: "Frequência sob medida" },
+  { id: "other", title: "Outros", hint: "Planos avulsos" },
+] as const;
+
+export function resolvePlanLine(plan: Plan): PlanLineId {
+  const idLower = plan.id.toLowerCase();
+  const nameLower = plan.name.toLowerCase();
+
+  if (
+    plan.customPrice ||
+    idLower.includes("custom") ||
+    idLower.includes("personalizado") ||
+    nameLower.includes("personalizado")
+  ) {
+    return "custom";
+  }
+  if (
+    idLower.startsWith("plan-full-") ||
+    idLower.includes("deluxe") ||
+    nameLower.includes("deluxe")
+  ) {
+    return "deluxe";
+  }
+  if (
+    idLower.startsWith("plan-corte-barba-") ||
+    idLower.includes("premium") ||
+    nameLower.includes("premium")
+  ) {
+    return "premium";
+  }
+  if (
+    idLower.startsWith("plan-corte-") ||
+    idLower.includes("club") ||
+    nameLower.includes("club")
+  ) {
+    return "club";
+  }
+  return "other";
+}
+
+export function parsePlanLine(value: string): PlanLineId {
+  if (
+    value === "club" ||
+    value === "premium" ||
+    value === "deluxe" ||
+    value === "custom" ||
+    value === "other"
+  ) {
+    return value;
+  }
+  return "other";
+}
+
+const LAST_VISUAL_ORDER = 9999;
+const FREQUENCY_MARK = /(\d+)\s*x\b/i;
+
+function rankFromLabel(source: string): number | null {
+  const match = FREQUENCY_MARK.exec(source);
+  if (match === null) return null;
+  const value = Number(match[1]);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** Rank de vitrine: 2x → 3x → 4x. Preço nunca entra aqui. */
+export function planVisualOrder(plan: Plan): number {
+  const fromName = rankFromLabel(plan.name);
+  if (fromName !== null) return fromName;
+  const fromId = rankFromLabel(plan.id);
+  if (fromId !== null) return fromId;
+  const cuts = plan.cutsPerMonth;
+  if (cuts === null || !Number.isFinite(cuts)) return LAST_VISUAL_ORDER;
+  return cuts;
+}
+
+export const PLAN_LINE_PRIORITY: Record<PlanLineId, number> = {
+  club: 1,
+  premium: 2,
+  deluxe: 3,
+  custom: 4,
+  other: 5,
+};
+
+export function planLineOrder(plan: Plan): number {
+  const line = resolvePlanLine(plan);
+  return PLAN_LINE_PRIORITY[line] ?? 99;
+}
+
+/**
+ * Ordem de vitrine estável:
+ * 1º - Linha do Plano: Senna Club → Senna Premium → Senna Deluxe → Personalizado → Outros
+ * 2º - Frequência: 2x → 3x → 4x
+ * 3º - Preço (menor para maior)
+ * 4º - Data de criação e ID como critério de desempate
+ */
+export function comparePlansStable(a: Plan, b: Plan): number {
+  const byLine = planLineOrder(a) - planLineOrder(b);
+  if (byLine !== 0) return byLine;
+
+  const byFrequency = planVisualOrder(a) - planVisualOrder(b);
+  if (byFrequency !== 0) return byFrequency;
+
+  const byPrice = a.price - b.price;
+  if (byPrice !== 0) return byPrice;
+
+  const byCreated = a.createdAt.localeCompare(b.createdAt);
+  if (byCreated !== 0) return byCreated;
+  return a.id.localeCompare(b.id);
+}
+
+export function sortPlansStable(plans: readonly Plan[]): Plan[] {
+  return [...plans].sort(comparePlansStable);
+}
+
+export function planIdForLine(line: PlanLineId | undefined): string {
+  const suffix = crypto.randomUUID();
+  if (line === "premium") return `plan-corte-barba-${suffix}`;
+  if (line === "deluxe") return `plan-full-${suffix}`;
+  if (line === "club") return `plan-corte-${suffix}`;
+  return `plan-${suffix}`;
+}
+
+export interface PublicPlan {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly price: number;
+  readonly cutsPerMonth: number | null;
+  readonly benefits: string[];
+}
+
+export function toPublicPlan(plan: Plan): PublicPlan {
+  return {
+    id: plan.id,
+    name: plan.name,
+    description: plan.description,
+    price: plan.price,
+    cutsPerMonth: plan.cutsPerMonth,
+    benefits: plan.benefits,
+  };
+}
+
+export interface SubscriptionCycle {
+  startDate: string; // ISO YYYY-MM-DD
+  endDate: string; // ISO YYYY-MM-DD
+}
+
+/**
+ * Determina o ciclo de vigência atual da assinatura com base na data que a pessoa pagou
+ * até a próxima renovação, sem quebrar na virada do mês calendário.
+ */
+export function getSubscriptionCycle(
+  subscription?: {
+    nextPaymentDate?: string | null;
+    lastChargedDate?: string | null;
+    createdAt?: string;
+  } | null,
+  fallbackCreatedAt?: string,
+): SubscriptionCycle {
+  const now = new Date();
+
+  // 1. Se tiver data de próxima cobrança
+  if (subscription?.nextPaymentDate) {
+    const nextDateStr = subscription.nextPaymentDate.slice(0, 10);
+    if (subscription.lastChargedDate) {
+      const lastCharged = subscription.lastChargedDate.slice(0, 10);
+      return {
+        startDate: lastCharged,
+        endDate: nextDateStr,
+      };
+    }
+    const nextD = new Date(nextDateStr + "T12:00:00Z");
+    const prevD = new Date(nextD.getTime() - 30 * 24 * 60 * 60 * 1000);
+    return {
+      startDate: prevD.toISOString().slice(0, 10),
+      endDate: nextDateStr,
+    };
+  }
+
+  // 2. Se tiver data base (última cobrança, criação da subscription ou cadastro)
+  const baseDateStr =
+    subscription?.lastChargedDate || subscription?.createdAt || fallbackCreatedAt;
+  if (baseDateStr) {
+    const baseDate = new Date(baseDateStr.slice(0, 10) + "T12:00:00Z");
+    const diffMs = now.getTime() - baseDate.getTime();
+    const cycleMs = 30 * 24 * 60 * 60 * 1000;
+    const cyclesPassed = Math.max(0, Math.floor(diffMs / cycleMs));
+
+    const cycleStart = new Date(baseDate.getTime() + cyclesPassed * cycleMs);
+    const cycleEnd = new Date(cycleStart.getTime() + cycleMs);
+
+    return {
+      startDate: cycleStart.toISOString().slice(0, 10),
+      endDate: cycleEnd.toISOString().slice(0, 10),
+    };
+  }
+
+  // 3. Fallback defensivo
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return {
+    startDate: startOfMonth.toISOString().slice(0, 10),
+    endDate: endOfMonth.toISOString().slice(0, 10),
+  };
+}
+
+export interface CustomPlanDetails {
+  cuts?: number;
+  beards?: number;
+  eyebrows?: number;
+}
+
+/**
+ * Formata a frequência escolhida pelo cliente no plano personalizado.
+ * Exemplo: "3 cortes, 2 barbas e 1 sobrancelha por mês"
+ */
+export function formatCustomPlanFrequency(customDetails?: CustomPlanDetails | null): string {
+  if (!customDetails) return "Frequência personalizada";
+  const parts: string[] = [];
+  const cuts = customDetails.cuts ?? 0;
+  const beards = customDetails.beards ?? 0;
+  const eyebrows = customDetails.eyebrows ?? 0;
+
+  if (cuts > 0) {
+    parts.push(`${cuts} ${cuts === 1 ? "corte" : "cortes"}`);
+  }
+  if (beards > 0) {
+    parts.push(`${beards} ${beards === 1 ? "barba" : "barbas"}`);
+  }
+  if (eyebrows > 0) {
+    parts.push(`${eyebrows} ${eyebrows === 1 ? "sobrancelha" : "sobrancelhas"}`);
+  }
+
+  if (parts.length === 0) return "Frequência sob medida";
+  if (parts.length === 1) return `${parts[0]} por mês`;
+  if (parts.length === 2) return `${parts[0]} e ${parts[1]} por mês`;
+  return `${parts[0]}, ${parts[1]} e ${parts[2]} por mês`;
+}
+
+export function getServiceConsumption(serviceId: string): {
+  cuts: number;
+  beards: number;
+  eyebrows: number;
+} {
+  const sId = serviceId.toLowerCase();
+  if (sId === "srv-combo-full") return { cuts: 1, beards: 1, eyebrows: 1 };
+  if (sId === "srv-corte-barba") return { cuts: 1, beards: 1, eyebrows: 0 };
+  if (sId === "srv-corte-sobrancelha") return { cuts: 1, beards: 0, eyebrows: 1 };
+  if (sId === "srv-corte") return { cuts: 1, beards: 0, eyebrows: 0 };
+  if (sId === "srv-barba") return { cuts: 0, beards: 1, eyebrows: 0 };
+  if (sId === "srv-sobrancelha") return { cuts: 0, beards: 0, eyebrows: 1 };
+  return { cuts: 0, beards: 0, eyebrows: 0 };
+}
+
+export interface PlanQuotaUsage {
+  cutsUsed: number;
+  cutsLimit: number | null;
+  cutsRemaining: number | null;
+  beardsUsed: number;
+  beardsLimit: number | null;
+  beardsRemaining: number | null;
+  eyebrowsUsed: number;
+  eyebrowsLimit: number | null;
+  eyebrowsRemaining: number | null;
+  isCutsExhausted: boolean;
+  isCycleExpired: boolean;
+  isFullyExhausted: boolean;
+}
+
+/**
+ * Calcula o consumo de serviços do cliente no ciclo atual comparando com as cotas contratadas.
+ */
+export function calculatePlanQuotaUsage(
+  plan: Plan | null,
+  appointmentsInCycle: Appointment[],
+  customDetails?: CustomPlanDetails | null,
+  cycleEndDate?: string | null,
+  cycleStartDate?: string | null,
+): PlanQuotaUsage {
+  if (!plan) {
+    return {
+      cutsUsed: 0,
+      cutsLimit: 0,
+      cutsRemaining: 0,
+      beardsUsed: 0,
+      beardsLimit: 0,
+      beardsRemaining: 0,
+      eyebrowsUsed: 0,
+      eyebrowsLimit: 0,
+      eyebrowsRemaining: 0,
+      isCutsExhausted: true,
+      isCycleExpired: true,
+      isFullyExhausted: true,
+    };
+  }
+
+  const line = resolvePlanLine(plan);
+  const isCustom = line === "custom" || plan.customPrice || line === "other";
+
+  let cutsLimit: number | null = null;
+  let beardsLimit: number | null = null;
+  let eyebrowsLimit: number | null = null;
+
+  if (isCustom) {
+    cutsLimit = customDetails?.cuts ?? plan.cutsPerMonth ?? 0;
+    beardsLimit = customDetails?.beards ?? 0;
+    eyebrowsLimit = customDetails?.eyebrows ?? 0;
+  } else if (line === "club") {
+    cutsLimit = plan.cutsPerMonth ?? 0;
+    beardsLimit = 0;
+    eyebrowsLimit = 0;
+  } else if (line === "premium") {
+    cutsLimit = plan.cutsPerMonth ?? 0;
+    beardsLimit = plan.cutsPerMonth ?? 0;
+    eyebrowsLimit = 0;
+  } else if (line === "deluxe") {
+    cutsLimit = plan.cutsPerMonth ?? 0;
+    beardsLimit = plan.cutsPerMonth ?? 0;
+    eyebrowsLimit = plan.cutsPerMonth ?? 0;
+  }
+
+  let cutsUsed = 0;
+  let beardsUsed = 0;
+  let eyebrowsUsed = 0;
+
+  for (const appt of appointmentsInCycle) {
+    if (cycleStartDate && appt.date < cycleStartDate) continue;
+    if (cycleEndDate && appt.date > cycleEndDate) continue;
+
+    const isCountable =
+      appt.status === "concluido" ||
+      appt.status === "agendado" ||
+      appt.status === "confirmado";
+    if (!isCountable) continue;
+
+    const consumption = getServiceConsumption(appt.serviceId);
+    cutsUsed += consumption.cuts;
+    beardsUsed += consumption.beards;
+    eyebrowsUsed += consumption.eyebrows;
+  }
+
+  const cutsRemaining = cutsLimit !== null ? Math.max(0, cutsLimit - cutsUsed) : null;
+  const beardsRemaining = beardsLimit !== null ? Math.max(0, beardsLimit - beardsUsed) : null;
+  const eyebrowsRemaining = eyebrowsLimit !== null ? Math.max(0, eyebrowsLimit - eyebrowsUsed) : null;
+
+  const isCutsExhausted = cutsLimit !== null && cutsLimit > 0 && cutsUsed >= cutsLimit;
+  const isBeardsExhausted = beardsLimit !== null && beardsLimit > 0 && beardsUsed >= beardsLimit;
+  const isEyebrowsExhausted = eyebrowsLimit !== null && eyebrowsLimit > 0 && eyebrowsUsed >= eyebrowsLimit;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const isCycleExpired = cycleEndDate ? today > cycleEndDate : false;
+
+  const isFullyExhausted =
+    isCycleExpired ||
+    (isCutsExhausted &&
+      (beardsLimit === 0 || isBeardsExhausted) &&
+      (eyebrowsLimit === 0 || isEyebrowsExhausted));
+
+  return {
+    cutsUsed,
+    cutsLimit,
+    cutsRemaining,
+    beardsUsed,
+    beardsLimit,
+    beardsRemaining,
+    eyebrowsUsed,
+    eyebrowsLimit,
+    eyebrowsRemaining,
+    isCutsExhausted,
+    isCycleExpired,
+    isFullyExhausted,
+  };
+}
+
+/**
+ * Notificação de expiração para planos PIX:
+ * Dispara quando o plano encerra por idas na barbearia (cota de cortes esgotada) ou por data.
+ */
+export function isPlanExpiredOrExhausted(params: {
+  plan: Plan | null;
+  quotaUsage?: PlanQuotaUsage | null;
+  cycleEndDate?: string | null;
+  paymentMethod?: string | null;
+}): {
+  expired: boolean;
+  reason: "cuts" | "date" | "both" | null;
+  isPix: boolean;
+} {
+  const isPix =
+    params.paymentMethod === "pix" ||
+    params.paymentMethod === "manual" ||
+    params.paymentMethod === "pix_manual" ||
+    !params.paymentMethod;
+
+  if (!params.plan) {
+    return { expired: false, reason: null, isPix };
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const dateExpired = params.cycleEndDate ? today > params.cycleEndDate : false;
+  const cutsExhausted = params.quotaUsage?.isCutsExhausted ?? false;
+
+  if (dateExpired && cutsExhausted) {
+    return { expired: true, reason: "both", isPix };
+  }
+  if (cutsExhausted) {
+    return { expired: true, reason: "cuts", isPix };
+  }
+  if (dateExpired) {
+    return { expired: true, reason: "date", isPix };
+  }
+
+  return { expired: false, reason: null, isPix };
+}
+
+/**
+ * Verifica se um serviço está coberto pelo plano do cliente.
+ * Se fornecido `quotaRemaining`, garante que a quantidade escolhida não excedeu a cota do ciclo.
+ */
+export function isServiceCoveredByPlan(
+  serviceId: string,
+  plan: Plan | null,
+  customDetails?: CustomPlanDetails | null,
+  quotaRemaining?: {
+    cuts?: number | null;
+    beards?: number | null;
+    eyebrows?: number | null;
+  } | null,
+): boolean {
+  if (!plan || !plan.active) return false;
+
+  const line = resolvePlanLine(plan);
+  const sId = serviceId.toLowerCase();
+  const consumption = getServiceConsumption(serviceId);
+
+  // Se houver controle de cotas restantes, valida disponibilidade
+  if (quotaRemaining) {
+    if (consumption.cuts > 0 && quotaRemaining.cuts !== null && quotaRemaining.cuts !== undefined) {
+      if (quotaRemaining.cuts < consumption.cuts) return false;
+    }
+    if (consumption.beards > 0 && quotaRemaining.beards !== null && quotaRemaining.beards !== undefined) {
+      if (quotaRemaining.beards < consumption.beards) return false;
+    }
+    if (consumption.eyebrows > 0 && quotaRemaining.eyebrows !== null && quotaRemaining.eyebrows !== undefined) {
+      if (quotaRemaining.eyebrows < consumption.eyebrows) return false;
+    }
+  }
+
+  // Tratamento para Plano Personalizado
+  if (plan.customPrice || line === "custom" || line === "other") {
+    const cuts = customDetails?.cuts ?? 0;
+    const beards = customDetails?.beards ?? 0;
+    const eyebrows = customDetails?.eyebrows ?? 0;
+
+    // Se temos os detalhes quantitativos
+    if (cuts > 0 || beards > 0 || eyebrows > 0) {
+      if (sId === "srv-corte") return cuts > 0;
+      if (sId === "srv-barba") return beards > 0;
+      if (sId === "srv-sobrancelha") return eyebrows > 0;
+      if (sId === "srv-corte-barba") return cuts > 0 && beards > 0;
+      if (sId === "srv-corte-sobrancelha") return cuts > 0 && eyebrows > 0;
+      if (sId === "srv-combo-full") return cuts > 0 && beards > 0 && eyebrows > 0;
+      return false;
+    }
+
+    // Fallback por benefícios textuais caso não haja dados numéricos gravados
+    const benefitsText = plan.benefits.join(" ").toLowerCase();
+    const hasCorte = benefitsText.includes("corte");
+    const hasBarba = benefitsText.includes("barba");
+    const hasSobrancelha = benefitsText.includes("sobrancelha");
+
+    if (sId === "srv-corte") return hasCorte;
+    if (sId === "srv-barba") return hasBarba;
+    if (sId === "srv-sobrancelha") return hasSobrancelha;
+    if (sId === "srv-corte-barba") return hasCorte && hasBarba;
+    if (sId === "srv-corte-sobrancelha") return hasCorte && hasSobrancelha;
+    if (sId === "srv-combo-full") return hasCorte && hasBarba && hasSobrancelha;
+    return false;
+  }
+
+  // Linhas Oficiais
+  // 1. Senna Club: Somente Corte
+  if (line === "club") {
+    return sId === "srv-corte";
+  }
+
+  // 2. Senna Premium: Corte + Barba
+  if (line === "premium") {
+    return sId === "srv-corte" || sId === "srv-barba" || sId === "srv-corte-barba";
+  }
+
+  // 3. Senna Deluxe: Corte + Barba + Sobrancelha (Todos os combos respectivos)
+  if (line === "deluxe") {
+    return (
+      sId === "srv-corte" ||
+      sId === "srv-barba" ||
+      sId === "srv-sobrancelha" ||
+      sId === "srv-corte-barba" ||
+      sId === "srv-corte-sobrancelha" ||
+      sId === "srv-combo-full"
+    );
+  }
+
+  return false;
+}
+

@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Axon IA — Oráculo de Gestão & Decisão</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==============================================================================
+       AXON IA — DESIGN SYSTEM PORTÁTIL (Dark Pro & Light Tático)
+       ============================================================================== */
+    :root {
+      --axon-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --axon-font-mono: 'JetBrains Mono', monospace;
+
+      /* Tema Escuro (Padrão) */
+      --axon-bg: #08090a;
+      --axon-bg-elevated: #0e100f;
+      --axon-sidebar: #0b0d0c;
+      --axon-surface: #131614;
+      --axon-surface2: #1a1e1b;
+      --axon-border: rgba(148, 171, 98, 0.16);
+      --axon-border-strong: rgba(148, 171, 98, 0.32);
+      --axon-text: #f4f5f2;
+      --axon-muted: #8c9775;
+      --axon-accent: #94ab62;
+      --axon-accent-hover: #a5bd72;
+      --axon-accent-soft: rgba(148, 171, 98, 0.15);
+      --axon-user-bg: #1a1e1b;
+      --axon-composer-bg: #0e100f;
+      --axon-composer-shadow: 0 0 0 1px rgba(148, 171, 98, 0.22), 0 12px 40px rgba(0, 0, 0, 0.7);
+      --axon-send-bg: #94ab62;
+      --axon-send-fg: #08090a;
+      --axon-danger: #ef4444;
+      --axon-success: #10b981;
+      --axon-warning: #f59e0b;
+      --axon-info: #06b6d4;
+    }
+
+    [data-axon-theme="light"] {
+      --axon-bg: #f5f7ee;
+      --axon-bg-elevated: #ffffff;
+      --axon-sidebar: #e8edd8;
+      --axon-surface: #ffffff;
+      --axon-surface2: #dce3cb;
+      --axon-border: rgba(71, 87, 43, 0.14);
+      --axon-border-strong: rgba(71, 87, 43, 0.28);
+      --axon-text: #191f0f;
+      --axon-muted: #5b7134;
+      --axon-accent: #5b7134;
+      --axon-accent-hover: #47572b;
+      --axon-accent-soft: rgba(91, 113, 52, 0.12);
+      --axon-user-bg: #e8edd8;
+      --axon-composer-bg: #ffffff;
+      --axon-composer-shadow: 0 0 0 1px rgba(71, 87, 43, 0.14), 0 8px 28px rgba(71, 87, 43, 0.1);
+      --axon-send-bg: #47572b;
+      --axon-send-fg: #f5f7ee;
+      --axon-danger: #dc2626;
+      --axon-success: #059669;
+      --axon-warning: #d97706;
+      --axon-info: #0891b2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: var(--axon-font-sans);
+      background-color: var(--axon-bg);
+      color: var(--axon-text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scrollbars personalizadas */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--axon-border-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--axon-accent); }
+
+    /* Layout Geral */
+    .axon-app {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      background: var(--axon-bg);
+    }
+
+    /* ── SIDEBAR DE HISTÓRICO ── */
+    .axon-rail {
+      width: 290px;
+      min-width: 290px;
+      background: var(--axon-sidebar);
+      border-right: 1px solid var(--axon-border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), margin-left 0.28s ease;
+      z-index: 40;
+    }
+
+    .axon-rail.is-closed {
+      margin-left: -290px;
+      transform: translateX(-100%);
+    }
+
+    .axon-rail-header {
+      padding: 16px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--axon-border);
+    }
+
+    .axon-btn-new-chat {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--axon-surface);
+      color: var(--axon-text);
+      border: 1px solid var(--axon-border);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .axon-btn-new-chat:hover {
+      border-color: var(--axon-accent);
+      background: var(--axon-surface2);
+      color: var(--axon-accent);
+    }
+
+    .axon-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--axon-surface);
+      border: 1px solid var(--axon-border);
+      color: var(--axon-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .axon-icon-btn:hover {
+      color: var(--axon-text);
+      border-color: var(--axon-border-strong);
+      background: var(--axon-surface2);
+    }
+
+    .axon-rail-search {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--axon-border);
+    }
+    .axon-search-input {
+      width: 100%;
+      background: var(--axon-surface);
+      border: 1px solid var(--axon-border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--axon-text);
+      outline: none;
+      font-family: inherit;
+    }
+    .axon-search-input:focus {
+      border-color: var(--axon-accent);
+    }
+
+    .axon-rail-label {
+      padding: 14px 16px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--axon-muted);
+      font-family: var(--axon-font-mono);
+    }
+
+    .axon-history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .axon-history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--axon-muted);
+      cursor: pointer;
+      background: transparent;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      user-select: none;
+      text-align: left;
+    }
+    .axon-history-item:hover {
+      background: var(--axon-surface);
+      color: var(--axon-text);
+    }
+    .axon-history-item.is-active {
+      background: var(--axon-surface);
+      border-color: var(--axon-border);
+      color: var(--axon-accent);
+      font-weight: 600;
+    }
+    .axon-history-item span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .axon-history-del {
+      opacity: 0;
+      background: none;
+      border: none;
+      color: var(--axon-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .axon-history-item:hover .axon-history-del { opacity: 0.8; }
+    .axon-history-del:hover { opacity: 1; color: var(--axon-danger); }
+
+    .axon-rail-foot {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--axon-border);
+      background: var(--axon-sidebar);
+    }
+    .axon-rail-foot .axon-logo-wrap {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--axon-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--axon-border);
+    }
+    .axon-rail-foot strong { font-size: 12px; color: var(--axon-text); display: block; }
+    .axon-rail-foot span { font-size: 10px; color: var(--axon-muted); }
+
+    /* ── ÁREA PRINCIPAL ── */
+    .axon-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: var(--axon-bg);
+    }
+
+    .axon-topbar {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--axon-border);
+      background: var(--axon-bg-elevated);
+      z-index: 10;
+    }
+
+    .axon-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .axon-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.2px;
+    }
+    .axon-neural-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #10b981;
+      font-family: var(--axon-font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .axon-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: axonPulse 1.8s infinite;
+    }
+    @keyframes axonPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .axon-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Radar Bar / KPI strip */
+    .axon-radar-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 18px;
+      background: var(--axon-surface);
+      border-bottom: 1px solid var(--axon-border);
+      font-size: 11.5px;
+      overflow-x: auto;
+    }
+    .axon-radar-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .axon-radar-label {
+      color: var(--axon-muted);
+      font-family: var(--axon-font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    .axon-radar-val {
+      font-weight: 700;
+      color: var(--axon-text);
+      font-family: var(--axon-font-mono);
+    }
+    .axon-radar-val.success { color: var(--axon-success); }
+    .axon-radar-val.warning { color: var(--axon-warning); }
+
+    /* Mensagens & Chat */
+    .axon-chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .axon-watermark {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0.04;
+      transition: opacity 0.3s ease;
+      width: 220px;
+      height: 220px;
+    }
+    .axon-watermark.is-hidden { opacity: 0; }
+
+    .axon-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Card de Boas-Vindas */
+    .axon-welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 30px 16px;
+      gap: 14px;
+    }
+    .axon-welcome-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: var(--axon-surface);
+      border: 1px solid var(--axon-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .axon-welcome h2 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--axon-text);
+      letter-spacing: -0.3px;
+    }
+    .axon-welcome p {
+      font-size: 13px;
+      color: var(--axon-muted);
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    .axon-quick-chips {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 680px;
+      margin-top: 14px;
+    }
+    .axon-chip {
+      background: var(--axon-surface);
+      border: 1px solid var(--axon-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 12px;
+      color: var(--axon-text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .axon-chip:hover {
+      border-color: var(--axon-accent);
+      background: var(--axon-surface2);
+      transform: translateY(-2px);
+    }
+    .axon-chip strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .axon-chip span {
+      font-size: 11px;
+      color: var(--axon-muted);
+      line-height: 1.3;
+      display: block;
+    }
+
+    /* Linhas de Mensagens */
+    .axon-msg-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
+    .axon-msg-row.user { justify-content: flex-end; }
+
+    .axon-msg-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--axon-surface);
+      border: 1px solid var(--axon-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .axon-bubble {
+      max-width: 82%;
+      padding: 13px 17px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      word-break: break-word;
+      position: relative;
+    }
+    .axon-msg-row.user .axon-bubble {
+      background: var(--axon-user-bg);
+      color: var(--axon-text);
+      border-bottom-right-radius: 4px;
+      border: 1px solid var(--axon-border);
+    }
+    .axon-msg-row.axon .axon-bubble {
+      background: var(--axon-surface);
+      color: var(--axon-text);
+      border-bottom-left-radius: 4px;
+      border: 1px solid var(--axon-border);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .axon-bubble-meta {
+      font-size: 10px;
+      color: var(--axon-muted);
+      margin-top: 6px;
+      text-align: right;
+      font-family: var(--axon-font-mono);
+    }
+
+    /* Tipografia de Markdown Rico no Chat */
+    .axon-content p { margin-bottom: 8px; }
+    .axon-content p:last-child { margin-bottom: 0; }
+    .axon-content strong { color: var(--axon-text); font-weight: 700; }
+    .axon-content ul, .axon-content ol { margin: 6px 0 10px 18px; }
+    .axon-content li { margin-bottom: 4px; }
+    .axon-content code {
+      font-family: var(--axon-font-mono);
+      font-size: 11.5px;
+      background: var(--axon-surface2);
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--axon-border);
+      color: var(--axon-accent);
+    }
+
+    /* Action Card HITL */
+    .axon-action-card {
+      margin-top: 12px;
+      border: 1px solid var(--axon-border-strong);
+      background: var(--axon-bg-elevated);
+      border-radius: 12px;
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .axon-action-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--axon-accent), var(--axon-info), var(--axon-success));
+    }
+    .axon-action-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .axon-action-tag {
+      font-family: var(--axon-font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--axon-accent);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .axon-urgency-badge {
+      font-family: var(--axon-font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 9999px;
+    }
+    .axon-urgency-badge.high {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #f87171;
+    }
+    .axon-urgency-badge.medium {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+    }
+    .axon-urgency-badge.low {
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: #22d3ee;
+    }
+
+    .axon-action-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--axon-text);
+      margin-bottom: 6px;
+    }
+    .axon-action-benefits {
+      font-size: 12px;
+      color: var(--axon-muted);
+      background: var(--axon-surface);
+      border: 1px solid var(--axon-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.45;
+    }
+    .axon-action-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .axon-btn-reject {
+      background: transparent;
+      border: 1px solid var(--axon-border);
+      color: var(--axon-muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .axon-btn-reject:hover {
+      background: var(--axon-surface2);
+      color: var(--axon-text);
+    }
+    .axon-btn-approve {
+      background: var(--axon-success);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+      transition: all 0.15s ease;
+    }
+    .axon-btn-approve:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+    .axon-card-decided {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-family: var(--axon-font-mono);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .axon-card-decided.approved {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+    .axon-card-decided.rejected {
+      background: var(--axon-surface2);
+      border: 1px solid var(--axon-border);
+      color: var(--axon-muted);
+    }
+
+    /* Typing indicator */
+    .axon-typing {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+    }
+    .axon-typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--axon-accent);
+      animation: axonTypingBounce 1.4s infinite ease-in-out both;
+    }
+    .axon-typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .axon-typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes axonTypingBounce {
+      0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Composer */
+    .axon-composer {
+      padding: 12px 20px 16px;
+      background: var(--axon-bg);
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .axon-composer-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--axon-composer-bg);
+      border: 1px solid var(--axon-border-strong);
+      border-radius: 14px;
+      padding: 8px 12px;
+      box-shadow: var(--axon-composer-shadow);
+      transition: border-color 0.15s ease;
+    }
+    .axon-composer-box:focus-within {
+      border-color: var(--axon-accent);
+    }
+    .axon-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--axon-text);
+      resize: none;
+      max-height: 140px;
+      min-height: 24px;
+      padding: 4px 0;
+      font-family: inherit;
+    }
+    .axon-input::placeholder { color: var(--axon-muted); }
+    .axon-send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--axon-send-bg);
+      color: var(--axon-send-fg);
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .axon-send-btn:hover { opacity: 0.9; transform: scale(1.04); }
+    .axon-send-btn:active { transform: scale(0.96); }
+    .axon-send-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .axon-disclaimer {
+      font-size: 11px;
+      color: var(--axon-muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* ── WIDGET FLUTUANTE ARRASTÁVEL (POPUP MODAL + FAB) ── */
+    .axon-fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--axon-bg-elevated);
+      border: 1px solid var(--axon-border-strong);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(148, 171, 98, 0.2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .axon-fab:hover {
+      transform: scale(1.06);
+      border-color: var(--axon-accent);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), 0 0 16px var(--axon-accent-soft);
+    }
+    .axon-fab-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--axon-danger);
+      color: #fff;
+      font-family: var(--axon-font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 9999px;
+      box-shadow: 0 2px 6px rgba(239, 68, 68, 0.6);
+    }
+
+    /* Janela Flutuante Arrastável */
+    .axon-popup-modal {
+      position: fixed;
+      width: 440px;
+      height: 600px;
+      min-width: 320px;
+      min-height: 400px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 32px);
+      background: var(--axon-bg);
+      border: 1px solid var(--axon-border-strong);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.05);
+      z-index: 1001;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+    }
+    .axon-popup-modal.is-open { display: flex; }
+
+    .axon-popup-header {
+      padding: 12px 14px;
+      background: var(--axon-bg-elevated);
+      border-bottom: 1px solid var(--axon-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: grab;
+      user-select: none;
+    }
+    .axon-popup-header:active { cursor: grabbing; }
+
+    .axon-popup-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Responsividade */
+    @media (max-width: 768px) {
+      .axon-rail {
+        position: absolute;
+        inset-y: 0;
+        left: 0;
+        box-shadow: 20px 0 40px rgba(0,0,0,0.5);
+      }
+      .axon-messages { padding: 16px 12px; }
+      .axon-composer { padding: 8px 12px 12px; }
+      .axon-popup-modal {
+        width: 100vw !important;
+        height: 100vh !important;
+        top: 0 !important;
+        left: 0 !important;
+        border-radius: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body data-axon-theme="dark">
+
+  <div class="axon-app" id="axon-app-root">
+
+    <!-- 1. SIDEBAR LATERAL / HISTÓRICO -->
+    <aside class="axon-rail" id="axon-rail">
+      <div class="axon-rail-header">
+        <button type="button" class="axon-btn-new-chat" id="axon-btn-new-chat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Nova Conversa
+        </button>
+        <button type="button" class="axon-icon-btn" id="axon-theme-toggle" title="Alternar tema claro/escuro">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="axon-rail-search">
+        <input type="text" class="axon-search-input" id="axon-search-chats" placeholder="Buscar conversas..." />
+      </div>
+
+      <div class="axon-rail-label">Histórico de Decisões</div>
+
+      <div class="axon-history-list" id="axon-history-list">
+        <!-- Injetado via JS -->
+      </div>
+
+      <div class="axon-rail-foot">
+        <div class="axon-logo-wrap" id="axon-logo-rail">
+          <!-- Logo SVG Injetado -->
+        </div>
+        <div>
+          <strong>Axon IA Enterprise</strong>
+          <span>Copiloto de Gestão & Decisão</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 2. ÁREA PRINCIPAL DO DASHBOARD -->
+    <main class="axon-main">
+      <header class="axon-topbar">
+        <div class="axon-topbar-left">
+          <button type="button" class="axon-icon-btn" id="axon-toggle-rail" title="Alternar histórico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/>
+            </svg>
+          </button>
+          <div class="axon-brand">
+            <div id="axon-logo-topbar" style="width: 24px; height: 24px;"></div>
+            <span>Axon IA</span>
+            <span class="axon-neural-tag">
+              <span class="axon-pulse-dot"></span>
+              Neural Active
+            </span>
+          </div>
+        </div>
+
+        <div class="axon-topbar-right">
+          <button type="button" class="axon-icon-btn" id="axon-open-popup-btn" title="Abrir em Widget Flutuante Arrastável">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+            </svg>
+          </button>
+          <button type="button" class="axon-icon-btn" id="axon-theme-toggle-top" title="Tema Claro/Escuro">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Radar Bar / KPIs operacionais em tempo real -->
+      <div class="axon-radar-bar" id="axon-radar-bar">
+        <div class="axon-radar-item">
+          <span class="axon-radar-label">Faturamento Mês:</span>
+          <span class="axon-radar-val success" id="radar-faturamento">R$ 54.200,00</span>
+        </div>
+        <div class="axon-radar-item">
+          <span class="axon-radar-label">CMV Real:</span>
+          <span class="axon-radar-val warning" id="radar-cmv">32.1%</span>
+        </div>
+        <div class="axon-radar-item">
+          <span class="axon-radar-label">Itens Críticos:</span>
+          <span class="axon-radar-val" id="radar-ruptura">2 itens</span>
+        </div>
+        <div class="axon-radar-item">
+          <span class="axon-radar-label">Margem Líquida:</span>
+          <span class="axon-radar-val success" id="radar-margem">45.7%</span>
+        </div>
+      </div>
+
+      <!-- Área de Mensagens -->
+      <div class="axon-chat-container">
+        <div class="axon-watermark" id="axon-watermark">
+          <!-- Logo Marca d'água -->
+        </div>
+
+        <div class="axon-messages" id="axon-messages">
+          <!-- Mensagens dinâmicas -->
+        </div>
+
+        <div class="axon-composer">
+          <div class="axon-composer-box">
+            <textarea
+              class="axon-input"
+              id="axon-page-input"
+              placeholder="Consulte o Oráculo Axon... (Ex: 'Onde estou perdendo dinheiro?', 'Quais itens estão em falta?')"
+              rows="1"
+            ></textarea>
+            <button type="button" class="axon-send-btn" id="axon-page-send" aria-label="Enviar mensagem">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+            </button>
+          </div>
+          <div class="axon-disclaimer">
+            Axon IA Enterprise • Governança HITL ativa. Decisões operacionais exigem aprovação humana.
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. FAB (BOTÃO FLUTUANTE) -->
+    <button type="button" class="axon-fab" id="axon-fab" title="Abrir Axon IA Copilot">
+      <div id="axon-logo-fab" style="width: 28px; height: 28px;"></div>
+      <span class="axon-fab-badge" id="axon-fab-badge" style="display: none;">0</span>
+    </button>
+
+    <!-- 4. MODAL FLUTUANTE ARRASTÁVEL (DRAGGABLE POPUP) -->
+    <div class="axon-popup-modal" id="axon-popup-modal">
+      <div class="axon-popup-header" data-axon-drag>
+        <div class="axon-brand" style="font-size: 13px;">
+          <div id="axon-logo-popup" style="width: 20px; height: 20px;"></div>
+          <span>Axon IA • Copiloto</span>
+        </div>
+        <div class="axon-popup-controls">
+          <button type="button" class="axon-icon-btn" style="width: 28px; height: 28px;" id="axon-popup-min" title="Minimizar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button type="button" class="axon-icon-btn" style="width: 28px; height: 28px;" id="axon-popup-close" title="Fechar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="axon-messages" id="axon-popup-messages" style="padding: 14px; gap: 12px;">
+        <!-- Mensagens espelhadas no popup -->
+      </div>
+
+      <div class="axon-composer" style="padding: 8px 12px 12px;">
+        <div class="axon-composer-box">
+          <textarea
+            class="axon-input"
+            id="axon-popup-input"
+            placeholder="Perguntar ao Axon..."
+            rows="1"
+          ></textarea>
+          <button type="button" class="axon-send-btn" id="axon-popup-send" style="width: 32px; height: 32px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"></polyline></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SCRIPT CENTRAL AXON IA (100% Autônomo & Interoperável) -->
+  <script>
+    (function (global) {
+      'use strict';
+
+      // ── LOGO SVG EMBUTIDO ──
+      const AXON_LOGO_SVG = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Axon IA" style="width:100%;height:100%;">
+          <defs>
+            <radialGradient id="axon-core-grad" cx="50%" cy="48%" r="42%">
+              <stop offset="0%" stop-color="#d2dcb5" stop-opacity="1"/>
+              <stop offset="45%" stop-color="#94ab62" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#47572b" stop-opacity="0.35"/>
+            </radialGradient>
+            <linearGradient id="axon-edge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f4f5f2" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#b3c489" stop-opacity="0.75"/>
+            </linearGradient>
+          </defs>
+          <rect width="256" height="256" rx="48" fill="#08090a"/>
+          <rect width="252" height="252" x="2" y="2" rx="46" fill="none" stroke="rgba(148, 171, 98, 0.22)" stroke-width="1.5"/>
+          <g fill="none" stroke="url(#axon-edge-grad)" stroke-width="3.2" stroke-linejoin="round">
+            <path d="M128 36 L216 196 H40 Z"/>
+            <path d="M128 72 L186 176 H70 Z" opacity="0.55"/>
+            <path d="M128 108 L156 156 H100 Z" opacity="0.35"/>
+          </g>
+          <circle cx="128" cy="128" r="22" fill="url(#axon-core-grad)"/>
+          <circle cx="128" cy="128" r="8" fill="#f5f7ee"/>
+          <g stroke="#94ab62" stroke-width="1.4" opacity="0.6">
+            <line x1="128" y1="50" x2="128" y2="106"/>
+            <line x1="70" y1="176" x2="110" y2="140"/>
+            <line x1="186" y1="176" x2="146" y2="140"/>
+          </g>
+        </svg>
+      `;
+
+      // ── DATASTORE DEFAULT (Demonstração / Fallback) ──
+      global.AxonDataStore = global.AxonDataStore || {
+        inventory: [
+          { name: 'Gin Tanqueray', qty: 4, unit: 'un', minQty: 10, costPrice: 95.00 },
+          { name: 'Tônica Schweppes', qty: 18, unit: 'lata', minQty: 48, costPrice: 3.20 },
+          { name: 'Cerveja Heineken', qty: 12, unit: 'long neck', minQty: 24, costPrice: 6.50 },
+          { name: 'Pomada Efeito Matte', qty: 3, unit: 'un', minQty: 8, costPrice: 22.00 }
+        ],
+        salesHistory: [
+          { id: 'v101', total: 180.00, cost: 42.00, timestamp: Date.now() - 3600000, items: [{ name: 'Gin Tônica', qty: 4, price: 35.00 }] },
+          { id: 'v102', total: 320.00, cost: 135.00, timestamp: Date.now() - 7200000, items: [{ name: 'Combo Premium', qty: 1, price: 320.00 }] }
+        ],
+        menuItems: [
+          { id: 'p1', name: 'Gin Tônica Especial', price: 35.00, costTotal: 8.50, cmv: 24.2 },
+          { id: 'p2', name: 'Combo Premium', price: 320.00, costTotal: 135.00, cmv: 42.1 },
+          { id: 'p3', name: 'Corte Degradê Navalhado', price: 65.00, costTotal: 12.00, cmv: 18.4 }
+        ],
+        financeMetrics: {
+          faturamentoMes: 54200.00,
+          custoTotalMes: 17400.00,
+          despesasFixas: 12000.00,
+          cmvPercent: 32.1
+        }
+      };
+
+      // ── ESTADO DA APLICAÇÃO ──
+      const state = {
+        chats: [],
+        activeId: null,
+        theme: 'dark',
+        railOpen: true,
+        popupOpen: false,
+        apiEndpoint: '/api/copilot/chat',
+        decideEndpoint: '/api/copilot/insights',
+        isDragging: false,
+        dragOffset: { x: 0, y: 0 },
+        isTyping: false
+      };
+
+      const STORAGE_KEY = 'axon_standalone_chats_v2';
+      const THEME_KEY = 'axon_theme_pref';
+
+      // ── PERSISTÊNCIA ──
+      function loadState() {
+        try {
+          const savedTheme = localStorage.getItem(THEME_KEY);
+          if (savedTheme) state.theme = savedTheme;
+          const rawChats = localStorage.getItem(STORAGE_KEY);
+          if (rawChats) state.chats = JSON.parse(rawChats);
+        } catch (e) {
+          console.warn('Erro ao ler localStorage', e);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(THEME_KEY, state.theme);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.chats));
+        } catch (e) {
+          console.warn('Erro ao salvar no localStorage', e);
+        }
+      }
+
+      function getActiveChat() {
+        return state.chats.find(c => c.id === state.activeId) || null;
+      }
+
+      function createChat(title = 'Nova consulta') {
+        const id = 'chat_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+        const newChatObj = {
+          id,
+          title,
+          createdAt: Date.now(),
+          messages: []
+        };
+        state.chats.unshift(newChatObj);
+        state.activeId = id;
+        saveState();
+        renderAll();
+        return newChatObj;
+      }
+
+      // ── MOTOR DE ANÁLISE LOCAL (Fallback Inteligente) ──
+      function runLocalAnalysis(prompt) {
+        const p = prompt.toLowerCase();
+        const ds = global.AxonDataStore;
+
+        // 1. Estoque Crítico
+        if (p.includes('estoque') || p.includes('falta') || p.includes('ruptura') || p.includes('insumo')) {
+          const critical = ds.inventory.filter(i => i.qty <= i.minQty);
+          if (critical.length > 0) {
+            const item = critical[0];
+            return {
+              type: 'action_approval',
+              message: `Identifiquei **${critical.length} itens** em nível crítico de estoque no bar/insumos. O item mais urgente é **${item.name}** (restam apenas ${item.qty} ${item.unit}, quando o mínimo recomendado é ${item.minQty} ${item.unit}).`,
+              urgency: 'HIGH',
+              action_card: {
+                title: `Pedido de Reposição: ${item.name}`,
+                benefits_and_risks: `Previne perda estimada de receita de R$ 980,00 no próximo fim de semana garantindo o atendimento sem rupturas.`,
+                pending_operation: {
+                  module: 'inventory',
+                  operation_type: 'CREATE',
+                  payload: { productName: item.name, qty: item.minQty * 2, estimatedCost: item.costPrice * item.minQty * 2 }
+                }
+              }
+            };
+          }
+        }
+
+        // 2. CMV e Perda de Margem
+        if (p.includes('dinheiro') || p.includes('perda') || p.includes('cmv') || p.includes('margem') || p.includes('preço')) {
+          const highCmv = ds.menuItems.filter(m => m.cmv > 38);
+          if (highCmv.length > 0) {
+            const worst = highCmv[0];
+            const suggested = Math.round(worst.price * 1.12);
+            return {
+              type: 'action_approval',
+              message: `Identifiquei que o item **${worst.name}** está operando com CMV de **${worst.cmv}%**, sangrando a margem operacional líquida. Recomendo um reajuste de preço tático imediato para **R$ ${suggested},00**.`,
+              urgency: 'HIGH',
+              action_card: {
+                title: `Reajustar Preço do ${worst.name} (+12%)`,
+                benefits_and_risks: `Aumenta em R$ 3.400,00 o lucro operacional mensal, mantendo alta competitividade na carta.`,
+                pending_operation: {
+                  module: 'menu',
+                  operation_type: 'UPDATE',
+                  payload: { productId: worst.id, newPrice: suggested }
+                }
+              }
+            };
+          }
+        }
+
+        // 3. Faturamento & Finanças
+        if (p.includes('faturamento') || p.includes('lucro') || p.includes('caixa') || p.includes('financeiro')) {
+          const fm = ds.financeMetrics;
+          const lucro = fm.faturamentoMes - fm.custoTotalMes - fm.despesasFixas;
+          return {
+            type: 'insight',
+            message: `**Diagnóstico Financeiro do Período:**\n- **Faturamento Bruto:** R$ ${fm.faturamentoMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\n- **CMV Consolidado:** ${fm.cmvPercent}%\n- **Despesas Operacionais:** R$ ${fm.despesasFixas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\n- **Lucro Líquido Estimado:** R$ ${lucro.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\n\nOperação estável com margem saudável. Deseja analisar o detalhamento por categoria?`,
+            urgency: 'LOW',
+            action_card: null
+          };
+        }
+
+        // 4. Resposta Padrão Consultiva
+        return {
+          type: 'chat_response',
+          message: `Analisei o estado operacional atual do sistema. O faturamento está em **R$ ${ds.financeMetrics.faturamentoMes.toLocaleString('pt-BR')}** com CMV de **${ds.financeMetrics.cmvPercent}%**. O que mais gostaria que eu inspecione em tempo real?`,
+          urgency: 'LOW',
+          action_card: null
+        };
+      }
+
+      // ── ENVIO DE MENSAGEM (Local + Remoto) ──
+      async function send(text) {
+        const clean = text.trim();
+        if (!clean || state.isTyping) return;
+
+        let chat = getActiveChat();
+        if (!chat) chat = createChat(clean.slice(0, 26));
+
+        // Atualiza título na 1ª mensagem
+        if (chat.messages.length === 0) {
+          chat.title = clean.length > 28 ? clean.slice(0, 28) + '...' : clean;
+        }
+
+        // Adiciona mensagem do usuário
+        const userMsg = {
+          id: 'usr_' + Date.now(),
+          sender: 'user',
+          text: clean,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        chat.messages.push(userMsg);
+        saveState();
+        renderMessages();
+        clearInputs();
+        showTyping();
+
+        // Tenta API remota ou fallback para motor local
+        let replyData = null;
+        try {
+          const res = await fetch(state.apiEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: clean, message: clean, conversationId: chat.id })
+          });
+          if (res.ok) {
+            replyData = await res.json();
+          }
+        } catch (err) {
+          console.log('Backend remoto indisponível, usando motor analítico local.');
+        }
+
+        // Fallback local se a API não respondeu
+        if (!replyData) {
+          await new Promise(r => setTimeout(r, 650));
+          replyData = runLocalAnalysis(clean);
+        }
+
+        hideTyping();
+
+        const axonMsg = {
+          id: 'axon_' + Date.now(),
+          sender: 'axon',
+          text: replyData.message || 'Consulta processada.',
+          actionCard: replyData.action_card || null,
+          urgency: replyData.urgency || 'low',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+
+        chat.messages.push(axonMsg);
+        saveState();
+        renderMessages();
+        updatePendingBadge();
+      }
+
+      // ── DECISÃO HITL (Aprovar / Recusar) ──
+      async function decideInsight(cardId, decision, btnEl) {
+        const cardBox = btnEl.closest('.axon-action-card');
+        if (!cardBox) return;
+
+        btnEl.disabled = true;
+        try {
+          if (state.decideEndpoint) {
+            await fetch(`${state.decideEndpoint}/${encodeURIComponent(cardId)}/decide`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ decision })
+            }).catch(() => {});
+          }
+
+          const actionArea = cardBox.querySelector('.axon-action-buttons');
+          if (actionArea) {
+            const isApproved = decision === 'approved';
+            actionArea.outerHTML = `
+              <div class="axon-card-decided ${decision}">
+                ${isApproved ? '✓ Ação Aprovada & Executada' : '✕ Proposta Recusada'}
+              </div>
+            `;
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      // ── PARSER DE MARKDOWN BÁSICO ──
+      function formatMarkdown(text) {
+        if (!text) return '';
+        let escaped = text
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+
+        // Bold
+        escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        // Inline code
+        escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
+        // Quebra de linha
+        escaped = escaped.replace(/\n/g, '<br/>');
+
+        return escaped;
+      }
+
+      // ── RENDERIZAÇÃO DA INTERFACE ──
+      function renderLogos() {
+        const logoSlots = ['axon-logo-rail', 'axon-logo-topbar', 'axon-logo-fab', 'axon-logo-popup', 'axon-watermark'];
+        logoSlots.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = AXON_LOGO_SVG;
+        });
+      }
+
+      function renderRadar() {
+        const ds = global.AxonDataStore;
+        if (!ds) return;
+        const fatEl = document.getElementById('radar-faturamento');
+        const cmvEl = document.getElementById('radar-cmv');
+        const rupEl = document.getElementById('radar-ruptura');
+        if (fatEl && ds.financeMetrics) fatEl.textContent = `R$ ${ds.financeMetrics.faturamentoMes.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+        if (cmvEl && ds.financeMetrics) cmvEl.textContent = `${ds.financeMetrics.cmvPercent}%`;
+        if (rupEl && ds.inventory) {
+          const critCount = ds.inventory.filter(i => i.qty <= i.minQty).length;
+          rupEl.textContent = `${critCount} ${critCount === 1 ? 'item' : 'itens'}`;
+          rupEl.className = critCount > 0 ? 'axon-radar-val warning' : 'axon-radar-val success';
+        }
+      }
+
+      function renderHistory() {
+        const list = document.getElementById('axon-history-list');
+        if (!list) return;
+        list.innerHTML = '';
+
+        if (state.chats.length === 0) {
+          list.innerHTML = '<div style="font-size: 11px; color: var(--axon-muted); padding: 12px 6px;">Nenhuma conversa recente</div>';
+          return;
+        }
+
+        state.chats.forEach(c => {
+          const item = document.createElement('div');
+          item.className = `axon-history-item ${c.id === state.activeId ? 'is-active' : ''}`;
+          item.innerHTML = `
+            <span>${c.title || 'Conversa'}</span>
+            <button class="axon-history-del" title="Excluir">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </button>
+          `;
+          item.onclick = (e) => {
+            if (e.target.closest('.axon-history-del')) {
+              e.stopPropagation();
+              deleteChat(c.id);
+            } else {
+              selectChat(c.id);
+            }
+          };
+          list.appendChild(item);
+        });
+      }
+
+      function renderMessages() {
+        const chat = getActiveChat();
+        const containers = [
+          document.getElementById('axon-messages'),
+          document.getElementById('axon-popup-messages')
+        ];
+
+        containers.forEach(container => {
+          if (!container) return;
+          container.innerHTML = '';
+
+          if (!chat || chat.messages.length === 0) {
+            container.innerHTML = `
+              <div class="axon-welcome">
+                <div class="axon-welcome-icon">${AXON_LOGO_SVG}</div>
+                <h2>Como posso acelerar sua gestão hoje?</h2>
+                <p>Estou conectado em tempo real ao estoque, vendas, cardápio e métricas financeiras. Escolha um atalho tático ou digite sua consulta.</p>
+                <div class="axon-quick-chips">
+                  <div class="axon-chip" onclick="window.AxonIA.send('Onde estou perdendo dinheiro?')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--axon-accent)" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                    <div>
+                      <strong>Onde estou perdendo dinheiro?</strong>
+                      <span>Audita CMV e produtos com margem sangrando</span>
+                    </div>
+                  </div>
+                  <div class="axon-chip" onclick="window.AxonIA.send('Quais insumos estão em nível crítico de estoque?')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--axon-accent)" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                    <div>
+                      <strong>Estoque & Ruptura de Bar</strong>
+                      <span>Verifica itens abaixo da quantidade mínima</span>
+                    </div>
+                  </div>
+                  <div class="axon-chip" onclick="window.AxonIA.send('Qual o faturamento e lucro líquido acumulado?')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--axon-accent)" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                    <div>
+                      <strong>Lucro Líquido & DRE</strong>
+                      <span>Consolidação de receitas e despesas</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          chat.messages.forEach(msg => {
+            const row = document.createElement('div');
+            row.className = `axon-msg-row ${msg.sender}`;
+
+            let avatarHtml = '';
+            if (msg.sender === 'axon') {
+              avatarHtml = `<div class="axon-msg-avatar">${AXON_LOGO_SVG}</div>`;
+            }
+
+            let cardHtml = '';
+            if (msg.actionCard) {
+              const urgencyCls = (msg.urgency || 'medium').toLowerCase();
+              cardHtml = `
+                <div class="axon-action-card">
+                  <div class="axon-action-card-head">
+                    <div class="axon-action-tag">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                      HITL • Proposta Axon
+                    </div>
+                    <span class="axon-urgency-badge ${urgencyCls}">${msg.urgency || 'Tática'}</span>
+                  </div>
+                  <div class="axon-action-title">${msg.actionCard.title}</div>
+                  <div class="axon-action-benefits">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--axon-success)" stroke-width="2" style="flex-shrink:0; margin-top:2px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span>${msg.actionCard.benefits_and_risks}</span>
+                  </div>
+                  <div class="axon-action-buttons">
+                    <button type="button" class="axon-btn-reject" onclick="window.AxonIA.decideInsight('${msg.id}', 'rejected', this)">Recusar</button>
+                    <button type="button" class="axon-btn-approve" onclick="window.AxonIA.decideInsight('${msg.id}', 'approved', this)">Aprovar Ação</button>
+                  </div>
+                </div>
+              `;
+            }
+
+            row.innerHTML = `
+              ${avatarHtml}
+              <div class="axon-bubble">
+                <div class="axon-content">${formatMarkdown(msg.text)}</div>
+                ${cardHtml}
+                <div class="axon-bubble-meta">${msg.timestamp}</div>
+              </div>
+            `;
+            container.appendChild(row);
+          });
+
+          container.scrollTop = container.scrollHeight;
+        });
+
+        // Marca d'água
+        const watermark = document.getElementById('axon-watermark');
+        if (watermark) {
+          if (chat && chat.messages.length > 0) watermark.classList.add('is-hidden');
+          else watermark.classList.remove('is-hidden');
+        }
+      }
+
+      function showTyping() {
+        state.isTyping = true;
+        const containers = [
+          document.getElementById('axon-messages'),
+          document.getElementById('axon-popup-messages')
+        ];
+        containers.forEach(c => {
+          if (!c) return;
+          const typingRow = document.createElement('div');
+          typingRow.className = 'axon-msg-row axon axon-typing-row';
+          typingRow.innerHTML = `
+            <div class="axon-msg-avatar">${AXON_LOGO_SVG}</div>
+            <div class="axon-bubble" style="padding: 10px 14px;">
+              <div class="axon-typing">
+                <span class="axon-typing-dot"></span>
+                <span class="axon-typing-dot"></span>
+                <span class="axon-typing-dot"></span>
+              </div>
+            </div>
+          `;
+          c.appendChild(typingRow);
+          c.scrollTop = c.scrollHeight;
+        });
+      }
+
+      function hideTyping() {
+        state.isTyping = false;
+        document.querySelectorAll('.axon-typing-row').forEach(el => el.remove());
+      }
+
+      function clearInputs() {
+        ['axon-page-input', 'axon-popup-input'].forEach(id => {
+          const inp = document.getElementById(id);
+          if (inp) {
+            inp.value = '';
+            inp.style.height = 'auto';
+          }
+        });
+      }
+
+      function updatePendingBadge() {
+        const badge = document.getElementById('axon-fab-badge');
+        if (!badge) return;
+        let count = 0;
+        state.chats.forEach(c => {
+          c.messages.forEach(m => {
+            if (m.actionCard) count++;
+          });
+        });
+        if (count > 0) {
+          badge.textContent = count;
+          badge.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+
+      function renderAll() {
+        renderLogos();
+        renderRadar();
+        renderHistory();
+        renderMessages();
+        updatePendingBadge();
+      }
+
+      // ── MÉTODOS DE CONTROLE ──
+      function selectChat(id) {
+        state.activeId = id;
+        renderHistory();
+        renderMessages();
+        if (window.innerWidth < 768) {
+          const rail = document.getElementById('axon-rail');
+          if (rail) rail.classList.add('is-closed');
+        }
+      }
+
+      function deleteChat(id) {
+        state.chats = state.chats.filter(c => c.id !== id);
+        if (state.activeId === id) {
+          state.activeId = state.chats[0]?.id || null;
+        }
+        if (!state.activeId) createChat();
+        saveState();
+        renderAll();
+      }
+
+      function toggleRail() {
+        const rail = document.getElementById('axon-rail');
+        if (rail) rail.classList.toggle('is-closed');
+      }
+
+      function toggleTheme() {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        document.body.setAttribute('data-axon-theme', state.theme);
+        saveState();
+      }
+
+      // ── JANELA FLUTUANTE ARRASTÁVEL (DRAGGABLE) ──
+      function openPopup() {
+        const modal = document.getElementById('axon-popup-modal');
+        if (modal) {
+          modal.classList.add('is-open');
+          state.popupOpen = true;
+          if (!modal.style.top && !modal.style.left) {
+            modal.style.bottom = '90px';
+            modal.style.right = '24px';
+          }
+          renderMessages();
+        }
+      }
+
+      function closePopup() {
+        const modal = document.getElementById('axon-popup-modal');
+        if (modal) {
+          modal.classList.remove('is-open');
+          state.popupOpen = false;
+        }
+      }
+
+      function togglePopup() {
+        if (state.popupOpen) closePopup();
+        else openPopup();
+      }
+
+      // Sistema de Drag and Drop
+      function onDragStart(e) {
+        const modal = document.getElementById('axon-popup-modal');
+        if (!modal) return;
+        state.isDragging = true;
+        const rect = modal.getBoundingClientRect();
+        const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+        const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+        state.dragOffset.x = clientX - rect.left;
+        state.dragOffset.y = clientY - rect.top;
+
+        modal.style.bottom = 'auto';
+        modal.style.right = 'auto';
+        modal.style.left = rect.left + 'px';
+        modal.style.top = rect.top + 'px';
+      }
+
+      function onDragMove(e) {
+        if (!state.isDragging) return;
+        const modal = document.getElementById('axon-popup-modal');
+        if (!modal) return;
+        const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+        const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+
+        let newX = clientX - state.dragOffset.x;
+        let newY = clientY - state.dragOffset.y;
+
+        newX = Math.max(10, Math.min(window.innerWidth - modal.offsetWidth - 10, newX));
+        newY = Math.max(10, Math.min(window.innerHeight - modal.offsetHeight - 10, newY));
+
+        modal.style.left = newX + 'px';
+        modal.style.top = newY + 'px';
+      }
+
+      function onDragEnd() {
+        state.isDragging = false;
+      }
+
+      // ── VINCULAÇÃO DE EVENTOS ──
+      function bindEvents() {
+        const themeBtn1 = document.getElementById('axon-theme-toggle');
+        const themeBtn2 = document.getElementById('axon-theme-toggle-top');
+        if (themeBtn1) themeBtn1.onclick = toggleTheme;
+        if (themeBtn2) themeBtn2.onclick = toggleTheme;
+
+        const newBtn = document.getElementById('axon-btn-new-chat');
+        if (newBtn) newBtn.onclick = () => createChat();
+
+        const railBtn = document.getElementById('axon-toggle-rail');
+        if (railBtn) railBtn.onclick = toggleRail;
+
+        const fab = document.getElementById('axon-fab');
+        if (fab) fab.onclick = togglePopup;
+        const openPopupBtn = document.getElementById('axon-open-popup-btn');
+        if (openPopupBtn) openPopupBtn.onclick = openPopup;
+        const closePopupBtn = document.getElementById('axon-popup-close');
+        if (closePopupBtn) closePopupBtn.onclick = closePopup;
+        const minPopupBtn = document.getElementById('axon-popup-min');
+        if (minPopupBtn) minPopupBtn.onclick = closePopup;
+
+        const dragHeader = document.querySelector('[data-axon-drag]');
+        if (dragHeader) {
+          dragHeader.addEventListener('mousedown', onDragStart);
+          dragHeader.addEventListener('touchstart', onDragStart, { passive: true });
+        }
+        document.addEventListener('mousemove', onDragMove);
+        document.addEventListener('touchmove', onDragMove, { passive: true });
+        document.addEventListener('mouseup', onDragEnd);
+        document.addEventListener('touchend', onDragEnd);
+
+        ['axon-page', 'axon-popup'].forEach(prefix => {
+          const input = document.getElementById(`${prefix}-input`);
+          const sendBtn = document.getElementById(`${prefix}-send`);
+          if (input && sendBtn) {
+            input.addEventListener('input', () => {
+              input.style.height = 'auto';
+              input.style.height = Math.min(input.scrollHeight, 130) + 'px';
+              sendBtn.disabled = !input.value.trim();
+            });
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send(input.value);
+              }
+            });
+            sendBtn.onclick = () => send(input.value);
+          }
+        });
+
+        const searchInput = document.getElementById('axon-search-chats');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            const items = document.querySelectorAll('.axon-history-item');
+            items.forEach(item => {
+              const text = item.textContent.toLowerCase();
+              item.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+          });
+        }
+      }
+
+      function init() {
+        loadState();
+        document.body.setAttribute('data-axon-theme', state.theme);
+        if (state.chats.length === 0) createChat('Visão Geral & DRE');
+        else if (!state.activeId) state.activeId = state.chats[0].id;
+        bindEvents();
+        renderAll();
+      }
+
+      global.AxonIA = {
+        init,
+        send,
+        createChat,
+        deleteChat,
+        selectChat,
+        openPopup,
+        closePopup,
+        togglePopup,
+        toggleTheme,
+        toggleRail,
+        decideInsight,
+        configure: (opts = {}) => {
+          if (opts.apiEndpoint) state.apiEndpoint = opts.apiEndpoint;
+          if (opts.decideEndpoint) state.decideEndpoint = opts.decideEndpoint;
+        }
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+
+    })(window);
+  </script>
+</body>
+</html>

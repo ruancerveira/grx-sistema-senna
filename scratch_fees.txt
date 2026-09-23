@@ -1,0 +1,38 @@
+
+export interface PaymentFeeConfig {
+  module: "shop" | "plan" | "appointment";
+  method: "pix" | "debit" | "credit" | "cash";
+  feePercentage: number;
+}
+
+export async function getPaymentFeesConfig(): Promise<PaymentFeeConfig[]> {
+  const { data, error } = await admin().from("payment_fees_config").select("*");
+  if (error || !data) return [];
+  return data.map((r) => ({
+    module: r.module as any,
+    method: r.method as any,
+    feePercentage: Number(r.fee_percentage)
+  }));
+}
+
+export async function savePaymentFeesConfig(actor: string, configs: PaymentFeeConfig[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const db = admin();
+    // Apaga e reinsere para ser idempotente
+    await db.from("payment_fees_config").delete().neq("module", "impossible");
+    if (configs.length > 0) {
+      const rows = configs.map(c => ({
+        module: c.module,
+        method: c.method,
+        fee_percentage: c.feePercentage
+      }));
+      const { error } = await db.from("payment_fees_config").insert(rows);
+      if (error) return { ok: false, error: "Falha ao salvar taxas." };
+    }
+    await writeAudit(actor, "editar", "settings", null, "Taxas de pagamento atualizadas.");
+    return { ok: true };
+  } catch (err: any) {
+    return { ok: false, error: err.message };
+  }
+}
+

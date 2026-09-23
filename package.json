@@ -1,0 +1,43 @@
+{
+  "name": "grx-sistema-senna",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.112.3",
+    "date-fns": "^4.4.0",
+    "dotenv": "^18.0.0",
+    "framer-motion": "^13.1.0",
+    "lucide-react": "^1.31.0",
+    "mercadopago": "^3.4.0",
+    "next": "16.3.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-hot-toast": "^2.6.0",
+    "recharts": "^3.10.1",
+    "server-only": "^0.0.1",
+    "swr": "^2.5.1",
+    "vercel": "^59.20.0",
+    "web-push": "^3.6.7",
+    "zod": "^4.4.3",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.0",
+    "module-alias": "^2.3.4",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

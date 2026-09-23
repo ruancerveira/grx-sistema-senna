@@ -1,0 +1,75 @@
+export async function listSubscriptions(barberId: string): Promise<Subscription[]> {
+  const client = getSupabaseAdmin();
+  if (client === null) return [];
+  const { data, error } = await client
+    .from("subscriptions")
+    .select("*")
+    .eq("barber_id", barberId)
+    .order("updated_at", { ascending: false });
+  if (error) fail(error, "Falha ao carregar assinaturas.");
+  return (data ?? [])
+    .map(mapSubscription)
+    .filter((row): row is Subscription => {
+      if (row === null) return false;
+      // Não exportar ao sistema tentativas abandonadas ou pagamentos incompletos/recusados
+      if (row.status === "incomplete") {
+        return false;
+      }
+      return true;
+    });
+}
+
+function catalogPrice(services: Service[], serviceId: string): number | null {
+  return services.find((item) => item.id === serviceId)?.price ?? null;
+}
+
+export async function insertClient(actor: string, input: ClientInput, id?: string): Promise<void> {
+  const payload: any = {
+      name: input.name,
+      phone: input.phone,
+      address: input.address,
+      email: input.email,
+      plan_id: input.planId,
+      default_price: input.defaultPrice,
+      notes: input.notes,
+      custom_cuts: input.customCuts ?? 0,
+      custom_beards: input.customBeards ?? 0,
+      custom_eyebrows: input.customEyebrows ?? 0,
+      plan_start_date: input.planStartDate ?? null,
+      plan_end_date: input.planEndDate ?? null,
+      payment_method: input.paymentMethod ?? null,
+      fee_amount: input.feeAmount ?? null,
+      net_price: input.netPrice ?? null,
+  };
+  if (id) payload.id = id;
+
+  const { data, error } = await admin()
+    .from("clients")
+    .insert(payload)
+    .select("id")
+    .single();
+  if (error) fail(error, "Falha ao criar cliente.");
+  await writeAudit(actor, "criar", "cliente", data?.id ?? null, \Cliente "\" cadastrado.\);
+}
+
+export async function patchClient(actor: string, id: string, input: ClientInput): Promise<void> {
+  const { error } = await admin()
+    .from("clients")
+    .update({
+      name: input.name,
+      phone: input.phone,
+      address: input.address,
+      email: input.email,
+      plan_id: input.planId,
+      default_price: input.defaultPrice,
+      notes: input.notes,
+      custom_cuts: input.customCuts ?? 0,
+      custom_beards: input.customBeards ?? 0,
+      custom_eyebrows: input.customEyebrows ?? 0,
+      plan_start_date: input.planStartDate ?? null,
+      plan_end_date: input.planEndDate ?? null,
+    })
+    .eq("id", id);
+  if (error) fail(error, "Falha ao atualizar cliente.");
+  await writeAudit(actor, "editar", "cliente", id, \Cliente "\" atualizado.\);
+}

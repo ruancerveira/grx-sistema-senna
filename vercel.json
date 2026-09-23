@@ -1,0 +1,19 @@
+{
+  "git": {
+    "deploymentEnabled": true
+  },
+  "crons": [
+    {
+      "path": "/api/notifications/reminders",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/notifications/reminders",
+      "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/notifications/reminders",
+      "schedule": "0 21 * * *"
+    }
+  ]
+}
