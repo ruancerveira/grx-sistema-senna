@@ -184,13 +184,18 @@ export async function removePlan(actor: string, id: string): Promise<void> {
   await writeAudit(actor, "excluir", "plano", id, "Plano removido.");
 }
 
+function toServiceRow(input: any): Record<string, unknown> {
+  const { durationMin, ...rest } = input;
+  return { ...rest, ...(durationMin !== undefined ? { duration_min: durationMin } : {}) };
+}
+
 export async function insertService(actor: string, input: any): Promise<void> {
-  const { error } = await admin().from("services").insert(input);
+  const { error } = await admin().from("services").insert(toServiceRow(input));
   if (error) fail(error, "Falha ao criar serviço.");
   await writeAudit(actor, "criar", "servico", null, "Serviço criado.");
 }
 export async function patchService(actor: string, id: string, input: any): Promise<void> {
-  const { error } = await admin().from("services").update(input).eq("id", id);
+  const { error } = await admin().from("services").update(toServiceRow(input)).eq("id", id);
   if (error) fail(error, "Falha ao editar serviço.");
   await writeAudit(actor, "editar", "servico", id, "Serviço atualizado.");
 }
