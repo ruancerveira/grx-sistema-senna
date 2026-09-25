@@ -130,7 +130,7 @@ function ClosureSlot({ item, onRemove }: { item: any, onRemove?: (id: string) =>
           {onRemove && item.closureId && (
             <button
               onClick={() => onRemove(item.closureId)}
-              className="text-xs font-medium text-amber-400 hover:text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1"
+              className="text-xs font-medium text-amber-400 hover:text-amber-200 transition-colors flex items-center gap-1 bg-amber-500/10 px-2 py-1 rounded-md"
             >
               Reabrir
             </button>
