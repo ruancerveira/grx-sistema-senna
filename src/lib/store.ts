@@ -1159,8 +1159,11 @@ export const useBarberStore = create<BarberState>()(
         let paymentDesc = "";
         if (paymentMethod) paymentDesc = " (" + paymentMethod + ")";
         
+        // Atualiza otimisticamente — netPrice/feeAmount virão corretos no próximo pullStaffState
         set((state) => {
-          const nextAppointments = state.appointments.map((a) => (a.id === id ? { ...a, status, paymentMethod } : a));
+          const nextAppointments = state.appointments.map((a) =>
+            a.id === id ? { ...a, status, ...(paymentMethod ? { paymentMethod } : {}) } : a,
+          );
           return {
             appointments: nextAppointments,
             occupancy: nextAppointments.map(toSlotOccupancy),

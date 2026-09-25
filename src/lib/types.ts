@@ -230,19 +230,9 @@ export interface Expense {
   readonly createdAt: string;
 }
 
-export type AuditAction = "criar" | "editar" | "excluir" | "vender" | "login" | "logout";
+export type AuditAction = string;
 
-export type AuditEntity =
-  | "cliente"
-  | "plano"
-  | "agendamento"
-  | "produto"
-  | "venda"
-  | "despesa"
-  | "servico"
-  | "sessao"
-  | "agenda_closure"
-  | "settings";
+export type AuditEntity = string;
 
 export interface AuditEntry {
   readonly id: ID;

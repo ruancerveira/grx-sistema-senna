@@ -75,6 +75,9 @@ export const staffSnapshotSchema = z.object({
       priceKind: z.enum(PRICE_KINDS),
       status: z.enum(APPOINTMENT_STATUSES),
       notes: z.string().nullable(),
+      paymentMethod: z.string().optional(),
+      feeAmount: money.optional(),
+      netPrice: money.optional(),
       createdAt: z.string(),
     }),
   ),
@@ -97,6 +100,9 @@ export const staffSnapshotSchema = z.object({
       quantity: z.number(),
       unitCost: money,
       unitPrice: money,
+      paymentMethod: z.string().optional(),
+      feeAmount: money.optional(),
+      netPrice: money.optional(),
       soldAt: z.string(),
     }),
   ),
@@ -116,17 +122,8 @@ export const staffSnapshotSchema = z.object({
     z.object({
       id: z.string(),
       actor: z.string(),
-      action: z.enum(["criar", "editar", "excluir", "vender", "login", "logout"]),
-      entity: z.enum([
-        "cliente",
-        "plano",
-        "agendamento",
-        "produto",
-        "venda",
-        "despesa",
-        "servico",
-        "sessao",
-      ]),
+      action: z.string(),
+      entity: z.string(),
       entityId: z.string().nullable(),
       details: z.string(),
       timestamp: z.string(),
@@ -248,6 +245,7 @@ export async function fetchStaffState(fresh = false): Promise<StaffSnapshot | nu
       const parsed = staffSnapshotSchema.safeParse(raw);
       if (!parsed.success) {
         console.warn("[store-remote] Erro de validação no snapshot recebido:", parsed.error.issues);
+        fetch("/api/log", { method: "POST", body: JSON.stringify({ error: "ZOD_PARSE_FAILED", issues: parsed.error.issues }) }).catch(() => {});
         return null;
       }
       return parsed.data;

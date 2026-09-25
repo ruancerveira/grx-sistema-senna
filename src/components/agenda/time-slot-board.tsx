@@ -33,6 +33,7 @@ interface TimeSlotBoardProps {
   onComplete?: (id: string) => void;
   onCancel?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onRemoveClosure?: (id: string) => void;
   completingId?: string | null;
 }
 
@@ -56,6 +57,7 @@ export function TimeSlotBoard({
   onComplete,
   onCancel,
   onDelete,
+  onRemoveClosure,
   completingId,
 }: TimeSlotBoardProps): ReactNode {
   const selectable = new Set(selectableStarts ?? []);
@@ -87,7 +89,7 @@ export function TimeSlotBoard({
                 onSelect={() => onSelectFree(item.start)}
               />
             ) : item.kind === "closure" ? (
-              <ClosureSlot item={item} />
+              <ClosureSlot item={item} onRemove={onRemoveClosure} />
             ) : (
               <BusySlot
                 item={item}
@@ -108,10 +110,10 @@ export function TimeSlotBoard({
   );
 }
 
-function ClosureSlot({ item }: { item: any }) {
+function ClosureSlot({ item, onRemove }: { item: any, onRemove?: (id: string) => void }) {
   return (
     <div
-      className="relative ml-16 flex rounded-xl overflow-hidden border border-amber-500/20 bg-amber-500/5 shadow-inner"
+      className="relative ml-16 flex rounded-xl overflow-hidden border border-amber-500/20 bg-amber-500/5 shadow-inner group transition-colors hover:bg-amber-500/10"
       style={{
         height: item.spanSlots * SLOT_ROW_PX + (item.spanSlots - 1) * 6,
       }}
@@ -121,9 +123,19 @@ function ClosureSlot({ item }: { item: any }) {
       </div>
       <div className="absolute inset-y-0 left-0 w-1 bg-amber-500" />
       <div className="flex h-full w-full flex-col px-4 py-3 justify-center text-amber-200">
-        <span className="text-sm font-semibold tracking-wide flex items-center gap-2">
-          <XCircle className="h-4 w-4" /> Agenda Fechada
-        </span>
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold tracking-wide flex items-center gap-2">
+            <XCircle className="h-4 w-4" /> Agenda Fechada
+          </span>
+          {onRemove && item.closureId && (
+            <button
+              onClick={() => onRemove(item.closureId)}
+              className="text-xs font-medium text-amber-400 hover:text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1"
+            >
+              Reabrir
+            </button>
+          )}
+        </div>
         {item.reason && <p className="mt-1 truncate text-xs text-amber-500/80">{item.reason}</p>}
       </div>
     </div>

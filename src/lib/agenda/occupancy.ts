@@ -33,18 +33,19 @@ export type TimelineItem =
       end: string;
       spanSlots: number;
       reason: string | null;
+      closureId: string;
     };
 
 /** Grade pública: ocupado sem payload de agendamento. */
 export type PublicTimelineItem =
   | { kind: "free"; start: string; end: string }
   | { kind: "busy"; start: string; end: string; spanSlots: number }
-  | { kind: "closure"; start: string; end: string; spanSlots: number; reason: string | null };
+  | { kind: "closure"; start: string; end: string; spanSlots: number; reason: string | null; closureId: string };
 
 type DayBlock<T extends SlotOccupancy> =
   | { kind: "free"; start: string; end: string }
   | { kind: "busy"; start: string; end: string; spanSlots: number; record: T }
-  | { kind: "closure"; start: string; end: string; spanSlots: number; reason: string | null };
+  | { kind: "closure"; start: string; end: string; spanSlots: number; reason: string | null; closureId: string };
 
 const BLOCKING_STATUS: ReadonlySet<Appointment["status"]> = new Set([
   "agendado",
@@ -198,16 +199,11 @@ function collectDayBlocks<T extends SlotOccupancy>(
     });
 
     if (closure) {
-      // Calculamos o tamanho visual do bloqueio em slots de 30min
-      const cStart = timeToMinutes(closure.startTime);
-      const cEnd = timeToMinutes(closure.endTime);
-      // SpanSlots depends on how many slots it covers from this point on
-      const remainingMinutes = cEnd - slotMinutes;
-      const span = Math.ceil(remainingMinutes / AGENDA_CONFIG.slotMinutes);
-      
-      const end = addMinutesToTime(slot, span * AGENDA_CONFIG.slotMinutes);
+      // Rendereiza um bloco visual por vez (30 minutos) ao invés de juntar tudo num bloco gigante
+      const span = 1;
+      const end = addMinutesToTime(slot, AGENDA_CONFIG.slotMinutes);
       markConsumedSlots(slots, slot, span, consumed);
-      items.push({ kind: "closure", start: slot, end, spanSlots: span, reason: closure.reason });
+      items.push({ kind: "closure", start: slot, end, spanSlots: span, reason: closure.reason, closureId: closure.id });
       continue;
     }
 
@@ -242,7 +238,7 @@ export function buildDayTimeline(
       return { kind: "free", start: block.start, end: block.end };
     }
     if (block.kind === "closure") {
-      return { kind: "closure", start: block.start, end: block.end, spanSlots: block.spanSlots, reason: block.reason };
+      return { kind: "closure", start: block.start, end: block.end, spanSlots: block.spanSlots, reason: block.reason, closureId: block.closureId };
     }
     return {
       kind: "busy",
@@ -265,7 +261,7 @@ export function buildPublicDayTimeline(
       return { kind: "free", start: block.start, end: block.end };
     }
     if (block.kind === "closure") {
-      return { kind: "closure", start: block.start, end: block.end, spanSlots: block.spanSlots, reason: block.reason };
+      return { kind: "closure", start: block.start, end: block.end, spanSlots: block.spanSlots, reason: block.reason, closureId: block.closureId };
     }
     return {
       kind: "busy",

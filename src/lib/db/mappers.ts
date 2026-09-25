@@ -126,8 +126,8 @@ export function mapClient(row: unknown): Client | null {
     defaultPrice: asNumber(row.default_price),
     notes: asNullableString(row.notes),
     customCuts: row.custom_cuts != null ? asNumber(row.custom_cuts) : undefined,
-    customBeards: row.custom_cuts != null ? asNumber(row.custom_beards) : undefined, // oops this was custom_cuts check before, keeping as is
-    customEyebrows: row.custom_cuts != null ? asNumber(row.custom_eyebrows) : undefined,
+    customBeards: row.custom_beards != null ? asNumber(row.custom_beards) : undefined,
+    customEyebrows: row.custom_eyebrows != null ? asNumber(row.custom_eyebrows) : undefined,
     planStartDate: asNullableString(row.plan_start_date),
     planEndDate: asNullableString(row.plan_end_date),
     cancelRequestedAt: asNullableString(row.cancel_requested_at),
@@ -225,6 +225,8 @@ const AUDIT_ENTITIES: ReadonlySet<string> = new Set([
   "despesa",
   "servico",
   "sessao",
+  "agenda_closure",
+  "settings",
 ]);
 
 export function mapOccupancy(row: unknown): SlotOccupancy | null {

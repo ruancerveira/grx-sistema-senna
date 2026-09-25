@@ -15,7 +15,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     const fresh = request.nextUrl.searchParams.get("fresh") === "1";
+    console.log(`[API/STATE] Fetching state... fresh=${fresh}`);
     const snapshot = await loadSnapshot(fresh);
+    console.log(`[API/STATE] Snapshot loaded successfully. Returning OK. Appts: ${snapshot.appointments?.length}`);
     const response = jsonOk(snapshot);
     response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     return response;

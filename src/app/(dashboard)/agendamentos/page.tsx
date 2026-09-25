@@ -94,6 +94,8 @@ export default function AppointmentsPage(): ReactNode {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showCanceledSection, setShowCanceledSection] = useState<boolean>(false);
   const [isClosureModalOpen, setIsClosureModalOpen] = useState<boolean>(false);
+  const [reopeningClosureId, setReopeningClosureId] = useState<string | null>(null);
+  const [isReopening, setIsReopening] = useState<boolean>(false);
 
   const weekDays = useMemo(
     () => buildWeekDays(weekAnchor, today),
@@ -156,6 +158,41 @@ export default function AppointmentsPage(): ReactNode {
       setActionError(null);
     }
   }, [isDeleting]);
+
+  const closeReopenModal = useCallback((): void => {
+    if (!isReopening) {
+      setReopeningClosureId(null);
+      setActionError(null);
+    }
+  }, [isReopening]);
+
+  async function handleConfirmReopen() {
+    if (!reopeningClosureId) return;
+    setIsReopening(true);
+    try {
+      const res = await fetch("/api/staff/mutate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          op: "deleteAgendaClosure",
+          id: reopeningClosureId,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+
+      setReopeningClosureId(null);
+      setToastMessage("Agenda reaberta com sucesso!");
+      setTimeout(() => setToastMessage(null), 3000);
+      
+      const store = useBarberStore.getState();
+      await store.pullStaffState(true);
+    } catch (err: any) {
+      setActionError(err?.message || String(err) || "Erro ao reabrir agenda");
+    } finally {
+      setIsReopening(false);
+    }
+  }
 
   function selectWeekDate(iso: string): void {
     setSelectedDate(iso);
@@ -231,7 +268,9 @@ export default function AppointmentsPage(): ReactNode {
       const store = useBarberStore.getState();
       await store.pullStaffState(true);
     } catch (err: any) {
-      setActionError(err.message || "Erro ao fechar agenda");
+      console.error("DEBUG FATAL:", err);
+      fetch("/api/log", { method: "POST", body: JSON.stringify({ error: "FECHAR_AGENDA_ERROR", message: err?.message, stringified: String(err) }) }).catch(() => {});
+      setActionError(err?.message || String(err) || "Erro ao fechar agenda");
     }
   }
 
@@ -520,9 +559,36 @@ export default function AppointmentsPage(): ReactNode {
             setCancelingId(id);
           }}
           onDelete={setDeletingId}
+          onRemoveClosure={setReopeningClosureId}
           completingId={completingId}
         />
       )}
+
+      {/* Modal de Confirmação de Reabertura */}
+      <Modal
+        open={reopeningClosureId !== null}
+        title="Reabrir Agenda"
+        onClose={closeReopenModal}
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-zinc-300">
+            Deseja realmente remover o bloqueio e reabrir este horário na grade?
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={closeReopenModal} disabled={isReopening}>
+              Voltar
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => void handleConfirmReopen()}
+              disabled={isReopening}
+            >
+              {isReopening ? "Reabrindo..." : "Confirmar Reabertura"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
             <PaymentMethodModal
         isOpen={paymentModalApptId !== null}

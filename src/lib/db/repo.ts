@@ -53,28 +53,34 @@ export async function loadSnapshot(forceFresh = false): Promise<any> {
   ]);
 
   const mapClient = (c: any) => ({
-    id: c.id, name: c.name, phone: c.phone, address: c.address, email: c.email,
-    planId: c.plan_id, defaultPrice: c.default_price, notes: c.notes,
-    customCuts: c.custom_cuts, customBeards: c.custom_beards, customEyebrows: c.custom_eyebrows,
-    planStartDate: c.plan_start_date, planEndDate: c.plan_end_date, planCanceledAt: c.plan_canceled_at,
-    createdAt: c.created_at
+    id: c.id, name: c.name, phone: c.phone, address: c.address ?? "", email: c.email ?? null,
+    planId: c.plan_id ?? null, defaultPrice: Number(c.default_price ?? 0), notes: c.notes ?? null,
+    customCuts: c.custom_cuts != null ? Number(c.custom_cuts) : undefined,
+    customBeards: c.custom_beards != null ? Number(c.custom_beards) : undefined,
+    customEyebrows: c.custom_eyebrows != null ? Number(c.custom_eyebrows) : undefined,
+    planStartDate: c.plan_start_date ?? null, planEndDate: c.plan_end_date ?? null,
+    planCanceledAt: c.plan_canceled_at ?? null, createdAt: c.created_at
   });
   const mapAppt = (a: any) => ({
     priceKind: a.price_kind ?? "avulso", notes: a.notes ?? null,
     id: a.id, clientId: a.client_id, serviceId: a.service_id, date: a.date, time: (a.time || "").substring(0, 5),
-    price: a.price, listPrice: a.list_price, paymentMethod: a.payment_method, status: a.status, createdAt: a.created_at
+    price: Number(a.price), listPrice: Number(a.list_price ?? a.price), paymentMethod: a.payment_method ?? undefined, status: a.status, createdAt: a.created_at,
+    feeAmount: a.fee_amount != null ? Number(a.fee_amount) : undefined,
+    netPrice: (a.net_price != null && Number(a.net_price) > 0) ? Number(a.net_price) : undefined,
   });
   const mapService = (s: any) => ({
-    id: s.id, name: s.name, price: s.price, durationMin: s.duration_min, active: s.active
+    id: s.id, name: s.name, price: Number(s.price), durationMin: Number(s.duration_min), active: Boolean(s.active)
   });
   const mapPlan = (p: any) => ({
-    id: p.id, name: p.name, description: p.description, price: p.price,
-    cutsPerMonth: p.cuts_per_month, benefits: p.benefits, active: p.active,
-    customPrice: p.custom_price, startDate: p.start_date, endDate: p.end_date, createdAt: p.created_at
+    id: p.id, name: p.name, description: p.description ?? "", price: Number(p.price),
+    cutsPerMonth: p.cuts_per_month != null ? Number(p.cuts_per_month) : null,
+    benefits: Array.isArray(p.benefits) ? p.benefits : [],
+    active: Boolean(p.active), customPrice: Boolean(p.custom_price),
+    startDate: p.start_date ?? null, endDate: p.end_date ?? null, createdAt: p.created_at
   });
   const mapProduct = (p: any) => ({
-    id: p.id, name: p.name, costPrice: p.cost_price, salePrice: p.sale_price,
-    stock: p.stock, minStock: p.min_stock, active: p.active, createdAt: p.created_at
+    id: p.id, name: p.name, costPrice: Number(p.cost_price), salePrice: Number(p.sale_price),
+    stock: Number(p.stock), minStock: Number(p.min_stock ?? 0), active: Boolean(p.active), createdAt: p.created_at
   });
   const mapSale = (s: any) => ({
     id: s.id,
@@ -83,15 +89,15 @@ export async function loadSnapshot(forceFresh = false): Promise<any> {
     unitCost: Number(s.unit_cost ?? 0),
     unitPrice: Number(s.unit_price ?? 0),
     paymentMethod: s.payment_method ?? "balcao",
-    feeAmount: Number(s.fee_amount ?? 0),
-    netPrice: Number(s.net_price ?? 0),
+    feeAmount: s.fee_amount != null ? Number(s.fee_amount) : undefined,
+    netPrice: (s.net_price != null && Number(s.net_price) > 0) ? Number(s.net_price) : undefined,
     soldAt: s.sold_at || s.created_at || new Date().toISOString()
   });
   const mapExpense = (e: any) => ({
-    id: e.id, description: e.description, amount: e.amount, kind: e.kind,
-    category: e.category, date: e.date, recurring: e.recurring, createdAt: e.created_at
+    id: e.id, description: e.description, amount: Number(e.amount), kind: e.kind,
+    category: e.category, date: e.date, recurring: Boolean(e.recurring), createdAt: e.created_at
   });
-  const validEntities = ["cliente", "plano", "agendamento", "produto", "venda", "despesa", "servico", "sessao"];
+  const validEntities = ["cliente", "plano", "agendamento", "produto", "venda", "despesa", "servico", "sessao", "agenda_closure", "settings"];
   const mapAudit = (a: any) => ({
     id: a.id, actor: a.actor, action: a.action, 
     entity: validEntities.includes(a.entity) ? a.entity : "sessao", 
@@ -279,8 +285,43 @@ export async function removeProduct(actor: string, id: string) {
 }
 
 export async function setAppointmentStatus(actor: string, id: string, status: string, paymentMethod?: string) {
-  const { error } = await admin().from('appointments').update({ status }).eq('id', id);
-  if (error) fail(error, 'Falha ao atualizar status do agendamento.');
+  const db = admin();
+
+  if (status === "concluido" && paymentMethod) {
+    // Busca o preço atual do agendamento para calcular taxa
+    const { data: apptRaw } = await db.from("appointments").select("price, list_price").eq("id", id).maybeSingle();
+    const rawPrice = Number(apptRaw?.price ?? 0);
+
+    let feeAmount = 0;
+    let netPrice = rawPrice;
+
+    const { data: feeRow } = await db
+      .from("payment_fees_config")
+      .select("fee_percentage")
+      .eq("module", "appointment")
+      .eq("method", paymentMethod)
+      .maybeSingle();
+
+    if (feeRow) {
+      const pct = Number(feeRow.fee_percentage);
+      feeAmount = rawPrice * (pct / 100);
+      netPrice = rawPrice - feeAmount;
+    }
+
+    const { error } = await db.from("appointments").update({
+      status,
+      payment_method: paymentMethod,
+      fee_amount: feeAmount,
+      net_price: netPrice,
+    }).eq("id", id);
+    if (error) fail(error, "Falha ao atualizar status do agendamento.");
+  } else {
+    const updatePayload: Record<string, unknown> = { status };
+    if (paymentMethod) updatePayload.payment_method = paymentMethod;
+    const { error } = await db.from("appointments").update(updatePayload).eq("id", id);
+    if (error) fail(error, "Falha ao atualizar status do agendamento.");
+  }
+
   await writeAudit(actor, 'editar', 'agendamento', id, `Status alterado para ${status}`);
 
   if (status === "concluido") {
@@ -1214,4 +1255,44 @@ export async function importFullBackup(payload: any, mode: "merge" | "replace", 
   } catch (err: any) {
     return { ok: false, message: err.message || "Falha ao restaurar backup." };
   }
+}
+
+export async function insertAgendaClosure(
+  actor: string,
+  input: { date: string; startTime: string; endTime: string; reason: string | null },
+): Promise<void> {
+  const [sH, sM] = input.startTime.split(":").map(Number);
+  const [eH, eM] = input.endTime.split(":").map(Number);
+  let currentMin = sH * 60 + sM;
+  const endMin = eH * 60 + eM;
+  
+  const rows = [];
+  while (currentMin < endMin) {
+    const nextMin = currentMin + 30; // Intervalo de 30 minutos na tabela
+    if (nextMin > endMin) break;
+    
+    const startStr = `${String(Math.floor(currentMin / 60)).padStart(2, "0")}:${String(currentMin % 60).padStart(2, "0")}`;
+    const endStr = `${String(Math.floor(nextMin / 60)).padStart(2, "0")}:${String(nextMin % 60).padStart(2, "0")}`;
+    
+    rows.push({
+      date: input.date,
+      start_time: startStr,
+      end_time: endStr,
+      reason: input.reason ?? null,
+    });
+    
+    currentMin = nextMin;
+  }
+  
+  if (rows.length === 0) return;
+
+  const { error } = await admin().from("agenda_closures").insert(rows);
+  if (error) fail(error, "Falha ao fechar agenda.");
+  await writeAudit(actor, "criar", "agenda_closure", null, `Agenda fechada em ${input.date} das ${input.startTime} às ${input.endTime}.`);
+}
+
+export async function removeAgendaClosure(actor: string, id: string): Promise<void> {
+  const { error } = await admin().from("agenda_closures").delete().eq("id", id);
+  if (error) fail(error, "Falha ao reabrir agenda.");
+  await writeAudit(actor, "excluir", "agenda_closure", id, "Agenda reaberta (fechamento cancelado).");
 }

@@ -86,6 +86,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (session.role !== "admin") return jsonFail("Somente administradores.", 403);
         await repo.clearAuditOnly(actor);
         break;
+      case "createAgendaClosure":
+        await repo.insertAgendaClosure(actor, action.input);
+        break;
+      case "deleteAgendaClosure":
+        await repo.removeAgendaClosure(actor, action.id);
+        break;
       default:
         return jsonFail("Operação desconhecida", 400);
     }

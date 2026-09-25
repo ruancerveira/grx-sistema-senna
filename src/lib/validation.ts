@@ -504,7 +504,7 @@ export const backupExpenseSchema = z.object({
 export const backupAuditSchema = z.object({
   id: z.string(),
   actor: z.string(),
-  action: z.enum(["criar", "editar", "excluir", "vender", "login", "logout"]),
+  action: z.string(),
   entity: z.string(),
   entityId: z.string().nullable().optional(),
   details: z.string().optional().default(""),
