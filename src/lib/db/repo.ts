@@ -1553,6 +1553,9 @@ export async function importFullBackup(
     const data = payload?.data ?? (payload as unknown as BackupPayload["data"]);
 
     if (mode === "replace") {
+      if (process.env.SUPABASE_ALLOW_DESTRUCTIVE !== "true") {
+        throw new DbError("Restore em modo replace bloqueado por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)", 403);
+      }
       await db.from("appointments").delete().neq("id", "impossible");
       await db.from("sales").delete().neq("id", "impossible");
       await db.from("expenses").delete().neq("id", "impossible");
@@ -1642,6 +1645,9 @@ export async function importFullBackup(
 // Reset operacional (admin only)
 // ---------------------------------------------------------------------------
 export async function resetOperational(actor: string): Promise<void> {
+  if (process.env.SUPABASE_ALLOW_DESTRUCTIVE !== "true") {
+    throw new DbError("Operação destrutiva bloqueada por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)", 403);
+  }
   const db = admin();
   await db.from("appointments").delete().neq("id", "impossible");
   await db.from("sales").delete().neq("id", "impossible");
@@ -1651,6 +1657,9 @@ export async function resetOperational(actor: string): Promise<void> {
 }
 
 export async function clearAuditOnly(actor: string): Promise<void> {
+  if (process.env.SUPABASE_ALLOW_DESTRUCTIVE !== "true") {
+    throw new DbError("Operação destrutiva bloqueada por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)", 403);
+  }
   await admin().from("audit_log").delete().neq("id", "impossible");
   await writeAudit(actor, "excluir", "sessao", null, "Log de auditoria limpo.");
 }
