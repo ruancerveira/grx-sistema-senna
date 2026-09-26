@@ -1,6 +1,0 @@
-Fid":"7610f672-8e36-4513-9ec7-294e65a9360b","name":"Gerente","email":"ge
-2Ladmin"},"clients":[{
-{"state":{"session":{"id":"7610f672-8e36-4513-9ec7-294e65a9360b","name":"Gerente","email":"gerente@barberdash.com","role":"admin"},"clients":[{"i
-{"chats":[{"id":"axon_mrwk3pvj_0ip1j0","title":"ola","createdAt":1784753416639,"updatedAt":1785202402320,"messages":[{"role":"user
-gen-lang-client-0714635071
-o<1028,"lastUpdate
