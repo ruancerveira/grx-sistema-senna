@@ -27,11 +27,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (!result.ok) {
       return jsonFail(result.error ?? "Não foi possível cancelar o plano.", 400);
     }
-    return jsonOk({
-      ok: true,
-      requested: result.requested ?? false,
-      message: result.message ?? null,
-    });
+    return jsonOk({ ok: true });
   } catch (error) {
     return jsonFromUnknown(error);
   }
