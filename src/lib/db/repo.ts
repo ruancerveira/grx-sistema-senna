@@ -1556,81 +1556,79 @@ export async function importFullBackup(
       if (process.env.SUPABASE_ALLOW_DESTRUCTIVE !== "true") {
         throw new DbError("Restore em modo replace bloqueado por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)", 403);
       }
-      await db.from("appointments").delete().neq("id", "impossible");
-      await db.from("sales").delete().neq("id", "impossible");
-      await db.from("expenses").delete().neq("id", "impossible");
-      await db.from("clients").delete().neq("id", "impossible");
-      await db.from("services").delete().neq("id", "impossible");
-      await db.from("plans").delete().neq("id", "impossible");
-      await db.from("products").delete().neq("id", "impossible");
-    }
+      // Chama a função RPC PostgreSQL que executa o replace (wipe + inserts)
+      // dentro de uma única transação atômica
+      const { error } = await db.rpc("restore_backup_replace", { backup_data: data });
+      if (error) fail(error, "Falha na transação RPC de restore");
+    } else {
+      // Modo Merge continua fazendo upserts um a um
+      if (Array.isArray(data.plans) && data.plans.length > 0) {
+        const rows = data.plans.map((p) => ({
+          id: p.id, name: p.name, description: p.description || "",
+          price: p.price, cuts_per_month: p.cutsPerMonth,
+          benefits: p.benefits || [], active: p.active ?? true,
+          custom_price: p.customPrice ?? false,
+          start_date: p.startDate, end_date: p.endDate,
+        }));
+        await db.from("plans").upsert(rows, { onConflict: "id" });
+      }
 
-    if (Array.isArray(data.plans) && data.plans.length > 0) {
-      const rows = data.plans.map((p) => ({
-        id: p.id, name: p.name, description: p.description || "",
-        price: p.price, cuts_per_month: p.cutsPerMonth,
-        benefits: p.benefits || [], active: p.active ?? true,
-        custom_price: p.customPrice ?? false,
-        start_date: p.startDate, end_date: p.endDate,
-      }));
-      await db.from("plans").upsert(rows, { onConflict: "id" });
-    }
+      if (Array.isArray(data.services) && data.services.length > 0) {
+        const rows = data.services.map((s) => ({
+          id: s.id, name: s.name, price: s.price,
+          duration_min: s.durationMin, active: s.active ?? true,
+        }));
+        await db.from("services").upsert(rows, { onConflict: "id" });
+      }
 
-    if (Array.isArray(data.services) && data.services.length > 0) {
-      const rows = data.services.map((s) => ({
-        id: s.id, name: s.name, price: s.price,
-        duration_min: s.durationMin, active: s.active ?? true,
-      }));
-      await db.from("services").upsert(rows, { onConflict: "id" });
-    }
+      if (Array.isArray(data.clients) && data.clients.length > 0) {
+        const rows = data.clients.map((c) => ({
+          id: c.id, name: c.name, phone: c.phone, address: c.address || "",
+          email: c.email || null, plan_id: c.planId || null,
+          default_price: c.defaultPrice || 0, notes: c.notes || null,
+          custom_cuts: c.customCuts, custom_beards: c.customBeards,
+          custom_eyebrows: c.customEyebrows,
+          plan_start_date: c.planStartDate, plan_end_date: c.planEndDate,
+        }));
+        await db.from("clients").upsert(rows, { onConflict: "id" });
+      }
 
-    if (Array.isArray(data.clients) && data.clients.length > 0) {
-      const rows = data.clients.map((c) => ({
-        id: c.id, name: c.name, phone: c.phone, address: c.address || "",
-        email: c.email || null, plan_id: c.planId || null,
-        default_price: c.defaultPrice || 0, notes: c.notes || null,
-        custom_cuts: c.customCuts, custom_beards: c.customBeards,
-        custom_eyebrows: c.customEyebrows,
-        plan_start_date: c.planStartDate, plan_end_date: c.planEndDate,
-      }));
-      await db.from("clients").upsert(rows, { onConflict: "id" });
-    }
+      if (Array.isArray(data.products) && data.products.length > 0) {
+        const rows = data.products.map((p) => ({
+          id: p.id, name: p.name, cost_price: p.costPrice,
+          sale_price: p.salePrice, stock: p.stock,
+          min_stock: p.minStock || 0, active: p.active ?? true,
+        }));
+        await db.from("products").upsert(rows, { onConflict: "id" });
+      }
 
-    if (Array.isArray(data.products) && data.products.length > 0) {
-      const rows = data.products.map((p) => ({
-        id: p.id, name: p.name, cost_price: p.costPrice,
-        sale_price: p.salePrice, stock: p.stock,
-        min_stock: p.minStock || 0, active: p.active ?? true,
-      }));
-      await db.from("products").upsert(rows, { onConflict: "id" });
-    }
+      if (Array.isArray(data.appointments) && data.appointments.length > 0) {
+        const rows = data.appointments.map((a) => ({
+          id: a.id, client_id: a.clientId, service_id: a.serviceId,
+          date: a.date, time: a.time, price: a.price,
+          list_price: a.listPrice ?? a.price, price_kind: a.priceKind ?? "avulso",
+          status: a.status ?? "agendado", notes: a.notes || null,
+        }));
+        await db.from("appointments").upsert(rows, { onConflict: "id" });
+      }
 
-    if (Array.isArray(data.appointments) && data.appointments.length > 0) {
-      const rows = data.appointments.map((a) => ({
-        id: a.id, client_id: a.clientId, service_id: a.serviceId,
-        date: a.date, time: a.time, price: a.price,
-        list_price: a.listPrice ?? a.price, price_kind: a.priceKind ?? "avulso",
-        status: a.status ?? "agendado", notes: a.notes || null,
-      }));
-      await db.from("appointments").upsert(rows, { onConflict: "id" });
-    }
+      if (Array.isArray(data.sales) && data.sales.length > 0) {
+        const rows = data.sales.map((s) => ({
+          id: s.id, product_id: s.productId, quantity: s.quantity,
+          unit_cost: s.unitCost || 0, unit_price: s.unitPrice,
+          payment_method: "balcao",
+        }));
+        await db.from("sales").upsert(rows, { onConflict: "id" });
+      }
 
-    if (Array.isArray(data.sales) && data.sales.length > 0) {
-      const rows = data.sales.map((s) => ({
-        id: s.id, product_id: s.productId, quantity: s.quantity,
-        unit_cost: s.unitCost || 0, unit_price: s.unitPrice,
-        payment_method: "balcao",
-      }));
-      await db.from("sales").upsert(rows, { onConflict: "id" });
-    }
-
-    if (Array.isArray(data.expenses) && data.expenses.length > 0) {
-      const rows = data.expenses.map((e) => ({
-        id: e.id, description: e.description, amount: e.amount,
-        kind: e.kind, category: e.category, date: e.date,
-        recurring: e.recurring || false,
-      }));
-      await db.from("expenses").upsert(rows, { onConflict: "id" });
+      if (Array.isArray(data.expenses) && data.expenses.length > 0) {
+        const rows = data.expenses.map((e) => ({
+          id: e.id, description: e.description, amount: e.amount,
+          kind: e.kind, category: e.category, date: e.date,
+          recurring: e.recurring || false,
+        }));
+        await db.from("expenses").upsert(rows, { onConflict: "id" });
+      }
     }
 
     await writeAudit(actor, "criar", "sessao", null, `Backup restaurado no modo ${mode}.`);
