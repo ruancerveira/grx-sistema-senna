@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+
 import { useSyncExternalStore } from "react";
 import { canStartServiceAt, resolveDuration, toSlotOccupancy } from "@/lib/agenda";
 import type { SlotOccupancy } from "@/lib/agenda";
@@ -339,8 +339,7 @@ function validateAppointmentSlot(
 }
 
 export const useBarberStore = create<BarberState>()(
-  persist(
-    (set, get) => {
+  (set, get) => {
       const runRemote = async (
         op: () => Promise<StoreResult>,
         rollback?: () => void,
@@ -356,7 +355,7 @@ export const useBarberStore = create<BarberState>()(
 
       return {
       session: null,
-      syncMode: "unknown",
+      syncMode: "remote",
       syncReady: false,
       occupancy: [],
       clients: [],
@@ -378,7 +377,7 @@ export const useBarberStore = create<BarberState>()(
           }
           const database = await fetchHealth();
           if (!database) {
-            set({ syncMode: "local", syncReady: true });
+            set({ syncMode: "remote", syncReady: true });
             return;
           }
           const me = await fetchMe();
@@ -391,7 +390,7 @@ export const useBarberStore = create<BarberState>()(
           set({ session: me, syncMode: "remote", syncReady: true });
         } catch (error) {
           console.error("[store.bootstrap]", error);
-          set({ syncMode: "local", syncReady: true });
+          set({ syncMode: "remote", syncReady: true });
         }
       },
 
@@ -1751,83 +1750,8 @@ export const useBarberStore = create<BarberState>()(
         });
       },
     };
-    },
-    {
-      name: STORE_PERSIST_KEY,
-      version: 10,
-      partialize: (state) => {
-        if (state.syncMode === "remote") {
-          return {
-            syncMode: "remote" as const,
-            session: state.session,
-          };
-        }
-        return {
-          session: state.session,
-          syncMode: "local" as const,
-          clients: state.clients,
-          plans: sortPlansStable(state.plans),
-          services: state.services,
-          appointments: state.appointments,
-          products: state.products,
-          sales: state.sales,
-          expenses: state.expenses,
-          audit: state.audit,
-        };
-      },
-      migrate: (persistedState: unknown): unknown => {
-        if (!isRecord(persistedState)) return persistedState;
-        const next: Record<string, unknown> = {};
-        for (const key of Object.keys(persistedState)) {
-          if (key === "syncReady" || key === "occupancy") continue;
-          next[key] = persistedState[key];
-        }
-        const parsedPlans = planRowSchema.array().safeParse(next.plans);
-        if (parsedPlans.success) {
-          next.plans = sortPlansStable(parsedPlans.data);
-        }
-        return next;
-      },
-    },
-  ),
+    }
 );
-
-/** Aplica a agenda gravada no localStorage sem rehidratar o persist (não zera hasHydrated). */
-export function applyRemoteAgendaFromStorage(): void {
-  if (useBarberStore.getState().syncMode === "remote") return;
-  const persisted = readPersistedAgenda();
-  if (persisted === null) return;
-  const current = useBarberStore.getState();
-  const sameAgenda =
-    agendaFingerprint(current.appointments) === agendaFingerprint(persisted.appointments);
-  const sameClients = clientFingerprint(current.clients) === clientFingerprint(persisted.clients);
-  if (sameAgenda && sameClients) return;
-  useBarberStore.setState({
-    appointments: persisted.appointments,
-    clients: persisted.clients,
-  });
-}
-
-/**
- * Hook de hidratação: evita mismatch entre SSR e client, já que o estado
- * persiste em localStorage e só existe no navegador. useSyncExternalStore
- * garante snapshot false no servidor e true assim que o persist hidrata.
- */
-function subscribeToHydration(callback: () => void): () => void {
-  return useBarberStore.persist.onFinishHydration(callback);
-}
-
-export function useStoreHydrated(): boolean {
-  return useSyncExternalStore(
-    subscribeToHydration,
-    () => useBarberStore.persist.hasHydrated(),
-    () => false,
-  );
-}
-
-export function useStoreReady(): boolean {
-  const hydrated = useStoreHydrated();
-  const syncReady = useBarberStore((state) => state.syncReady);
-  return hydrated && syncReady;
-}
-
+export function applyRemoteAgendaFromStorage(): void {}
+export function useStoreHydrated(): boolean { return true; }
+export function useStoreReady(): boolean { return useBarberStore((state) => state.syncReady); }
