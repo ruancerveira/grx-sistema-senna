@@ -217,6 +217,22 @@ export function CustomerMyPlanTab({
   }
 
   // ESTADO 1: Cliente sem plano ativo
+  const displayBenefits = useMemo(() => {
+    if (
+      hasCustomFrequency &&
+      (customDetails.cuts > 0 || customDetails.beards > 0 || customDetails.eyebrows > 0)
+    ) {
+      const items: string[] = [];
+      if (customDetails.cuts > 0) items.push(`${customDetails.cuts} cortes no ciclo de vigência`);
+      if (customDetails.beards > 0) items.push(`${customDetails.beards} barbas no ciclo de vigência`);
+      if (customDetails.eyebrows > 0) items.push(`${customDetails.eyebrows} sobrancelhas no ciclo de vigência`);
+      items.push("Agendamentos inclusos a R$ 0,00 nas quantidades contratadas");
+      items.push("Agendamento prioritário e sem filas");
+      return items;
+    }
+    return currentPlan.benefits;
+  }, [hasCustomFrequency, customDetails, currentPlan.benefits]);
+
   if (!currentPlan) {
     return (
       <div className="space-y-6">
@@ -361,21 +377,7 @@ export function CustomerMyPlanTab({
     ? 100
     : Math.min(100, Math.round((cutsInCycle / Math.max(1, cutsLimit)) * 100));
 
-  const displayBenefits = useMemo(() => {
-    if (
-      hasCustomFrequency &&
-      (customDetails.cuts > 0 || customDetails.beards > 0 || customDetails.eyebrows > 0)
-    ) {
-      const items: string[] = [];
-      if (customDetails.cuts > 0) items.push(`${customDetails.cuts} cortes no ciclo de vigência`);
-      if (customDetails.beards > 0) items.push(`${customDetails.beards} barbas no ciclo de vigência`);
-      if (customDetails.eyebrows > 0) items.push(`${customDetails.eyebrows} sobrancelhas no ciclo de vigência`);
-      items.push("Agendamentos inclusos a R$ 0,00 nas quantidades contratadas");
-      items.push("Agendamento prioritário e sem filas");
-      return items;
-    }
-    return currentPlan.benefits;
-  }, [hasCustomFrequency, customDetails, currentPlan.benefits]);
+  
 
   return (
     <div className="space-y-6">
