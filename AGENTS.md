@@ -7,4 +7,18 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
-\n\n<RULE[user_global]>\n# REGRAS DE TESTE E2E & BANCO DE DADOS\n- NENHUM teste automatizado (seja via navegador, QA subagent, script, ou E2E) deve rodar contra o banco configurado no .env.local enquanto ele apontar para produção.\n- Crie e exija um projeto Supabase de STAGING isolado e utilize um .env.staging explicitamente ao instanciar testes automatizados. Produção não é playground.\n</RULE[user_global]>
+
+## REGRAS INVIOLÁVEIS
+
+1. NUNCA editar arquivos de produção via regex, fs.readFileSync + replace, ou qualquer script de patch. Toda edição é direta e verificada, bloco por bloco.
+
+2. NUNCA rodar testes automatizados, scripts E2E ou agentes de navegação apontando para .env.local se ele usar banco de produção. Testes sempre usam .env.staging.
+
+3. NUNCA rodar migration em produção sem:
+   a) Backup confirmado
+   b) Migration testada no staging com dados reais
+   c) Horário de baixo movimento (sem agendamentos sendo criados)
+
+4. NUNCA marcar uma fase como "liquidada" sem output real de testes (npm run test --run, não descrição narrativa).
+
+5. Qualquer função nova ou movida precisa de pelo menos 1 teste de caracterização antes do swap.
