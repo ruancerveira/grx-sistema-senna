@@ -78,6 +78,7 @@ export function BookingWizard({
   const syncMode = useBarberStore((state) => state.syncMode);
   const services = useBarberStore((state) => state.services);
   const appointments = useBarberStore((state) => state.appointments);
+  const agendaClosures = useBarberStore((state) => state.agendaClosures);
   const occupancyRemote = useBarberStore((state) => state.occupancy);
   const occupancy = useMemo(() => {
     if (syncMode === "remote") return occupancyRemote;
@@ -300,6 +301,7 @@ export function BookingWizard({
               submitting={submitting}
               isReschedule={Boolean(reschedulingAppointment)}
               isCovered={isCovered}
+              closures={agendaClosures}
             />
           ) : (
             <EmptyState

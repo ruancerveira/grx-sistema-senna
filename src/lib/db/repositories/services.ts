@@ -1,0 +1,48 @@
+import { admin, fail, writeAudit } from './core';
+import type { ServiceInput } from "@/lib/validation";
+
+export interface RawService {
+  id: string;
+  name: string;
+  price: number | string;
+  duration_min: number | string;
+  active: boolean;
+}
+
+export function mapService(s: RawService) {
+  return {
+    id: s.id,
+    name: s.name,
+    price: Number(s.price),
+    durationMin: Number(s.duration_min),
+    active: Boolean(s.active),
+  };
+}
+
+export async function insertService(actor: string, input: ServiceInput): Promise<void> {
+  const { error } = await admin().from("services").insert({
+    name: input.name,
+    price: input.price,
+    duration_min: input.durationMin,
+    active: input.active,
+  });
+  if (error) fail(error, "Falha ao criar serviço.");
+  await writeAudit(actor, "criar", "servico", null, `Serviço "${input.name}" criado.`);
+}
+
+export async function patchService(actor: string, id: string, input: ServiceInput): Promise<void> {
+  const { error } = await admin().from("services").update({
+    name: input.name,
+    price: input.price,
+    duration_min: input.durationMin,
+    active: input.active,
+  }).eq("id", id);
+  if (error) fail(error, "Falha ao editar serviço.");
+  await writeAudit(actor, "editar", "servico", id, `Serviço "${input.name}" atualizado.`);
+}
+
+export async function removeService(actor: string, id: string): Promise<void> {
+  const { error } = await admin().from("services").delete().eq("id", id);
+  if (error) fail(error, "Falha ao remover serviço.");
+  await writeAudit(actor, "excluir", "servico", id, "Serviço removido.");
+}

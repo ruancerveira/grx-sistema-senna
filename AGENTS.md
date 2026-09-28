@@ -7,3 +7,4 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+\n\n<RULE[user_global]>\n# REGRAS DE TESTE E2E & BANCO DE DADOS\n- NENHUM teste automatizado (seja via navegador, QA subagent, script, ou E2E) deve rodar contra o banco configurado no .env.local enquanto ele apontar para produção.\n- Crie e exija um projeto Supabase de STAGING isolado e utilize um .env.staging explicitamente ao instanciar testes automatizados. Produção não é playground.\n</RULE[user_global]>

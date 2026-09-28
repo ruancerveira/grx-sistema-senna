@@ -35,3 +35,50 @@ export function fail(error: unknown, msg: string): never {
   throw new DbError(msg, 500);
 }
 
+
+// Importamos tipos do validation
+import type { ID, AuditAction, AuditEntity } from '@/lib/types';
+
+// Tipos Raw do BD
+export interface RawClient {
+  id: string;
+  name: string;
+  phone: string;
+  address: string | null;
+  email: string | null;
+  plan_id: string | null;
+  default_price: number | string;
+  notes: string | null;
+  custom_cuts: number | string | null;
+  custom_beards: number | string | null;
+  custom_eyebrows: number | string | null;
+  plan_start_date: string | null;
+  plan_end_date: string | null;
+  plan_canceled_at: string | null;
+  payment_method: string | null;
+  fee_amount: number | string | null;
+  net_price: number | string | null;
+  created_at: string;
+}
+
+export async function writeAudit(
+  actor: string,
+  action: AuditAction,
+  entity: AuditEntity,
+  entityId: ID | null,
+  details: string,
+): Promise<void> {
+  const db = admin();
+  const row = {
+    actor,
+    action,
+    entity,
+    entity_id: entityId,
+    details,
+  };
+  const { error } = await db.from('audit_log').insert(row);
+  if (error) {
+    console.error('[Audit] Falha ao registrar log:', error);
+  }
+}
+

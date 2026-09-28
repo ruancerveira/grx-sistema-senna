@@ -1,0 +1,345 @@
+import { admin, writeAudit, safeNotify } from './core';
+import type { Subscription } from "@/lib/types";
+
+export interface RawSubscription {
+  id: string;
+  barber_id: string;
+  plan_id: string;
+  customer_email: string | null;
+  customer_phone: string | null;
+  mp_payer_id: string | null;
+  mp_preapproval_id: string;
+  status: string;
+  rejection_code: string | null;
+  amount: number | string;
+  next_payment_date: string | null;
+  charged_amount: number | string | null;
+  charged_quantity: number | string | null;
+  last_charged_date: string | null;
+  custom_cuts: number | null;
+  custom_beards: number | null;
+  custom_eyebrows: number | null;
+  start_date: string | null;
+  end_date: string | null;
+  cancel_requested_at: string | null;
+  canceled_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UpsertSubscriptionInput {
+  barberId: string;
+  planId: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  mpPayerId?: string | null;
+  mpPreapprovalId: string;
+  status: string;
+  rejectionCode?: string | null;
+  amount: number;
+  nextPaymentDate?: string | null;
+  chargedAmount?: number;
+  chargedQuantity?: number;
+  lastChargedDate?: string | null;
+  customCuts?: number | null;
+  customBeards?: number | null;
+  customEyebrows?: number | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  cancelRequestedAt?: string | null;
+  canceledAt?: string | null;
+}
+
+export async function sellPlan(
+  actor: string,
+  clientId: string,
+  planId: string,
+  paymentMethod: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = admin();
+  const { data: plan } = await db.from("plans").select("price").eq("id", planId).single();
+  const planData = plan as { price: number } | null;
+  if (!planData) return { ok: false, error: "Plano não encontrado." };
+
+  let feeAmount = 0;
+  let netPrice = Number(planData.price);
+
+  if (paymentMethod) {
+    const { data: fee } = await db
+      .from("payment_fees_config")
+      .select("fee_percentage")
+      .eq("module", "plan")
+      .eq("method", paymentMethod)
+      .maybeSingle();
+    const feeData = fee as { fee_percentage: number } | null;
+    if (feeData) {
+      const pct = Number(feeData.fee_percentage);
+      feeAmount = netPrice * (pct / 100);
+      netPrice = netPrice - feeAmount;
+    }
+  }
+
+  const { error } = await db.from("clients").update({
+    plan_id: planId,
+    payment_method: paymentMethod,
+    fee_amount: feeAmount,
+    net_price: netPrice,
+  }).eq("id", clientId);
+
+  if (error) return { ok: false, error: "Falha ao vincular plano." };
+  await writeAudit(actor, "editar", "cliente", clientId, `Plano vinculado (Venda via ${paymentMethod}).`);
+  return { ok: true };
+}
+
+export async function cancelCustomerPlan(
+  phone: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = admin();
+  const { data: allClients } = await db.from("clients").select("id, phone, name");
+  const clients = (allClients ?? []) as { id: string; phone: string; name: string }[];
+
+  const phoneDigits = (phone || "").replace(/\D/g, "");
+  const normSuffix = phoneDigits.slice(-8);
+
+  const client = clients.find((c) => {
+    const cDigits = (c.phone || "").replace(/\D/g, "");
+    return (
+      cDigits === phoneDigits ||
+      (cDigits.length >= 8 && phoneDigits.length >= 8 &&
+        (cDigits.endsWith(normSuffix) || phoneDigits.endsWith(cDigits.slice(-8))))
+    );
+  });
+
+  if (!client) return { ok: false, error: "Cliente não encontrado." };
+
+  const { error } = await db.from("clients").update({
+    plan_id: null,
+    plan_canceled_at: new Date().toISOString(),
+  }).eq("id", client.id);
+
+  if (error) return { ok: false, error: "Falha ao cancelar plano." };
+  await writeAudit("Portal do Cliente", "editar", "cliente", client.id, "Plano cancelado pelo cliente.");
+
+  await safeNotify({
+    recipientType: "manager", recipientId: "all",
+    title: "⚠️ Assinatura Cancelada",
+    body: `O cliente ${client.name || phone} cancelou o plano de assinatura.`,
+    category: "plan_cancellation_requested", url: "/clientes",
+    data: { clientId: client.id, phone },
+  });
+
+  return { ok: true };
+}
+
+export async function syncCustomerEmailPlan(
+  phone: string,
+  email: string,
+): Promise<{ ok: true; data: { planName: string | null } } | { ok: false; error: string }> {
+  const db = admin();
+  const { data: allClients } = await db.from("clients").select("id, phone, plan_id");
+  const clients = (allClients ?? []) as { id: string; phone: string; plan_id: string | null }[];
+
+  const phoneDigits = (phone || "").replace(/\D/g, "");
+  const normSuffix = phoneDigits.slice(-8);
+
+  const client = clients.find((c) => {
+    const cDigits = (c.phone || "").replace(/\D/g, "");
+    return (
+      cDigits === phoneDigits ||
+      (cDigits.length >= 8 && phoneDigits.length >= 8 &&
+        (cDigits.endsWith(normSuffix) || phoneDigits.endsWith(cDigits.slice(-8))))
+    );
+  });
+
+  if (!client) return { ok: false, error: "Cliente não encontrado." };
+
+  await db.from("clients").update({ email }).eq("id", client.id);
+
+  let planName: string | null = null;
+  if (client.plan_id) {
+    const { data: p } = await db.from("plans").select("name").eq("id", client.plan_id).maybeSingle();
+    planName = (p as { name: string } | null)?.name ?? null;
+  }
+
+  return { ok: true, data: { planName } };
+}
+
+export async function listSubscriptions(barberId?: string): Promise<Subscription[]> {
+  const db = admin();
+  let query = db.from("subscriptions").select("*").order("created_at", { ascending: false });
+  if (barberId) query = query.eq("barber_id", barberId);
+
+  const { data, error } = await query;
+  if (error || !data) return [];
+
+  return (data as RawSubscription[]).map((r) => ({
+    id: r.id,
+    barberId: r.barber_id,
+    planId: r.plan_id,
+    customerEmail: r.customer_email,
+    mpPayerId: r.mp_payer_id,
+    mpPreapprovalId: r.mp_preapproval_id,
+    status: r.status as Subscription["status"],
+    rejectionCode: r.rejection_code,
+    amount: Number(r.amount) || 0,
+    nextPaymentDate: r.next_payment_date,
+    chargedAmount: Number(r.charged_amount || 0),
+    chargedQuantity: Number(r.charged_quantity || 0),
+    lastChargedDate: r.last_charged_date,
+    customCuts: r.custom_cuts ?? undefined,
+    customBeards: r.custom_beards ?? undefined,
+    customEyebrows: r.custom_eyebrows ?? undefined,
+    startDate: r.start_date ?? undefined,
+    endDate: r.end_date ?? undefined,
+    cancelRequestedAt: r.cancel_requested_at ?? undefined,
+    canceledAt: r.canceled_at ?? undefined,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }));
+}
+
+export async function upsertSubscription(
+  sub: UpsertSubscriptionInput,
+): Promise<RawSubscription | null> {
+  const db = admin();
+  const row: Record<string, unknown> = {
+    barber_id: sub.barberId,
+    plan_id: sub.planId,
+    customer_email: sub.customerEmail || null,
+    mp_payer_id: sub.mpPayerId || null,
+    mp_preapproval_id: sub.mpPreapprovalId,
+    status: sub.status,
+    amount: Number(sub.amount) || 0,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (sub.customerPhone !== undefined) row.customer_phone = sub.customerPhone;
+  if (sub.nextPaymentDate !== undefined) row.next_payment_date = sub.nextPaymentDate;
+  if (sub.chargedAmount !== undefined) row.charged_amount = Number(sub.chargedAmount) || 0;
+  if (sub.chargedQuantity !== undefined) row.charged_quantity = Number(sub.chargedQuantity) || 0;
+  if (sub.lastChargedDate !== undefined) row.last_charged_date = sub.lastChargedDate;
+  if (sub.rejectionCode !== undefined) row.rejection_code = sub.rejectionCode;
+  if (sub.customCuts !== undefined) row.custom_cuts = sub.customCuts;
+  if (sub.customBeards !== undefined) row.custom_beards = sub.customBeards;
+  if (sub.customEyebrows !== undefined) row.custom_eyebrows = sub.customEyebrows;
+  if (sub.startDate !== undefined) row.start_date = sub.startDate;
+  if (sub.endDate !== undefined) row.end_date = sub.endDate;
+  if (sub.cancelRequestedAt !== undefined) row.cancel_requested_at = sub.cancelRequestedAt;
+  if (sub.canceledAt !== undefined) row.canceled_at = sub.canceledAt;
+
+  const { data, error } = await db
+    .from("subscriptions")
+    .upsert(row, { onConflict: "mp_preapproval_id" })
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    console.error("[repo:upsertSubscription] Erro:", error);
+    return null;
+  }
+  return data as RawSubscription | null;
+}
+
+export async function deleteSubscriptionByPreapprovalId(id: string): Promise<boolean> {
+  const { error } = await admin().from("subscriptions").delete().eq("mp_preapproval_id", id);
+  return !error;
+}
+
+export async function findSubscriptionEmail(mpPreapprovalId: string): Promise<string | null> {
+  const { data } = await admin()
+    .from("subscriptions")
+    .select("customer_email")
+    .eq("mp_preapproval_id", mpPreapprovalId)
+    .maybeSingle();
+  return (data as { customer_email: string } | null)?.customer_email || null;
+}
+
+export async function cancelSubscriptionStaff(
+  actor: string,
+  input: { type: "mercadopago" | "manual"; targetId: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = admin();
+  const now = new Date().toISOString();
+
+  if (input.type === "mercadopago") {
+    const { data: sub, error: findErr } = await db
+      .from("subscriptions")
+      .select("*")
+      .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`)
+      .maybeSingle();
+
+    if (findErr || !sub) return { ok: false, error: "Assinatura não encontrada." };
+
+    const { error: updateErr } = await db
+      .from("subscriptions")
+      .update({ status: "canceled", canceled_at: now, updated_at: now })
+      .eq("id", (sub as RawSubscription).id);
+
+    if (updateErr) return { ok: false, error: "Falha ao cancelar assinatura." };
+
+    const subData = sub as RawSubscription;
+    if (subData.customer_email) {
+      await db.from("clients").update({ plan_canceled_at: now }).ilike("email", subData.customer_email);
+    }
+
+    await writeAudit(actor, "cancelar", "assinatura", subData.id,
+      `Assinatura Mercado Pago cancelada (${subData.customer_email || subData.mp_preapproval_id}).`);
+    return { ok: true };
+
+  } else {
+    const { data: client, error: findErr } = await db
+      .from("clients")
+      .select("id, name, plan_id")
+      .eq("id", input.targetId)
+      .maybeSingle();
+
+    if (findErr || !client) return { ok: false, error: "Cliente não encontrado." };
+
+    const clientData = client as { id: string; name: string; plan_id: string | null };
+    const { error: updateErr } = await db
+      .from("clients")
+      .update({ plan_id: null, plan_canceled_at: now })
+      .eq("id", clientData.id);
+
+    if (updateErr) return { ok: false, error: "Falha ao remover plano do cliente." };
+
+    await writeAudit(actor, "cancelar", "cliente", clientData.id,
+      `Plano cancelado/removido do cliente "${clientData.name}".`);
+    return { ok: true };
+  }
+}
+
+export async function updateSubscriberDatesStaff(
+  actor: string,
+  input: {
+    type: "mercadopago" | "manual";
+    targetId: string;
+    startDate: string | null;
+    endDate: string | null;
+  },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const db = admin();
+
+  if (input.type === "mercadopago") {
+    const { error } = await db
+      .from("subscriptions")
+      .update({ start_date: input.startDate, end_date: input.endDate, updated_at: new Date().toISOString() })
+      .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`);
+
+    if (error) return { ok: false, error: "Falha ao atualizar vigência da assinatura." };
+    await writeAudit(actor, "editar", "assinatura", input.targetId,
+      `Datas de vigência atualizadas: ${input.startDate ?? "—"} até ${input.endDate ?? "—"}`);
+    return { ok: true };
+
+  } else {
+    const { error } = await db
+      .from("clients")
+      .update({ plan_start_date: input.startDate, plan_end_date: input.endDate })
+      .eq("id", input.targetId);
+
+    if (error) return { ok: false, error: "Falha ao atualizar vigência do cliente." };
+    await writeAudit(actor, "editar", "cliente", input.targetId,
+      `Datas de vigência atualizadas: ${input.startDate ?? "—"} até ${input.endDate ?? "—"}`);
+    return { ok: true };
+  }
+}

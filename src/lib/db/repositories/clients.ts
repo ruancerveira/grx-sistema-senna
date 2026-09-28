@@ -1,0 +1,78 @@
+import 'server-only';
+import type { ClientInput } from '@/lib/validation';
+import { admin, writeAudit, fail, type RawClient } from './core';
+
+export function mapClient(c: RawClient) {
+  return {
+    id: c.id,
+    name: c.name,
+    phone: c.phone,
+    address: c.address ?? "",
+    email: c.email ?? null,
+    planId: c.plan_id ?? null,
+    defaultPrice: Number(c.default_price ?? 0),
+    notes: c.notes ?? null,
+    customCuts: c.custom_cuts != null ? Number(c.custom_cuts) : undefined,
+    customBeards: c.custom_beards != null ? Number(c.custom_beards) : undefined,
+    customEyebrows: c.custom_eyebrows != null ? Number(c.custom_eyebrows) : undefined,
+    planStartDate: c.plan_start_date ?? undefined,
+    planEndDate: c.plan_end_date ?? undefined,
+    planCanceledAt: c.plan_canceled_at ?? undefined,
+    createdAt: c.created_at,
+  };
+}
+
+export async function insertClient(
+  actor: string,
+  input: ClientInput,
+  id?: string,
+): Promise<void> {
+  const payload: Record<string, unknown> = {
+    name: input.name,
+    phone: input.phone,
+    address: input.address,
+    email: input.email,
+    plan_id: input.planId,
+    default_price: input.defaultPrice,
+    notes: input.notes,
+    custom_cuts: input.customCuts ?? 0,
+    custom_beards: input.customBeards ?? 0,
+    custom_eyebrows: input.customEyebrows ?? 0,
+    plan_start_date: input.planStartDate ?? null,
+    plan_end_date: input.planEndDate ?? null,
+  };
+  if (id) payload.id = id;
+
+  const { data, error } = await admin().from("clients").insert(payload).select("id").single();
+  if (error) fail(error, "Falha ao criar cliente.");
+  await writeAudit(actor, "criar", "cliente", data?.id ?? null, `Cliente "${input.name}" cadastrado.`);
+}
+
+export async function patchClient(
+  actor: string,
+  id: string,
+  input: ClientInput,
+): Promise<void> {
+  const { error } = await admin().from("clients").update({
+    name: input.name,
+    phone: input.phone,
+    address: input.address,
+    email: input.email,
+    plan_id: input.planId,
+    default_price: input.defaultPrice,
+    notes: input.notes,
+    custom_cuts: input.customCuts ?? 0,
+    custom_beards: input.customBeards ?? 0,
+    custom_eyebrows: input.customEyebrows ?? 0,
+    plan_start_date: input.planStartDate ?? null,
+    plan_end_date: input.planEndDate ?? null,
+  }).eq("id", id);
+  if (error) fail(error, "Falha ao atualizar cliente.");
+  await writeAudit(actor, "editar", "cliente", id, `Cliente "${input.name}" atualizado.`);
+}
+
+export async function removeClient(actor: string, id: string): Promise<void> {
+  const { error } = await admin().from("clients").delete().eq("id", id);
+  if (error) fail(error, "Falha ao remover cliente.");
+  await writeAudit(actor, "excluir", "cliente", id, "Cliente removido.");
+}

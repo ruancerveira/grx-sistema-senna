@@ -35,6 +35,7 @@ interface BookingSlotStepProps {
   submitting?: boolean;
   isReschedule?: boolean;
   isCovered?: boolean;
+  closures?: import("@/lib/types").AgendaClosure[];
 }
 
 export function BookingSlotStep({
@@ -50,6 +51,7 @@ export function BookingSlotStep({
   submitting = false,
   isReschedule = false,
   isCovered = false,
+  closures = [],
 }: BookingSlotStepProps): ReactNode {
   const today = todayISO();
   const weekDays = useMemo(() => buildWeekDays(weekAnchor, today), [today, weekAnchor]);
@@ -62,10 +64,10 @@ export function BookingSlotStep({
     [occupancy, weekDays],
   );
   const timeline = useMemo(() => {
-    return buildPublicDayTimeline(selectedDate, occupancy, services).filter((item) =>
+    return buildPublicDayTimeline(selectedDate, occupancy, services, closures).filter((item) =>
       isFutureSlot(selectedDate, item.start),
     );
-  }, [occupancy, selectedDate, services]);
+  }, [occupancy, selectedDate, services, closures]);
   const selectableStarts = useMemo(
     () =>
       listAvailableStarts({
@@ -73,8 +75,9 @@ export function BookingSlotStep({
         durationMin: service.durationMin,
         appointments: occupancy,
         services,
+        closures,
       }).filter((time) => isFutureSlot(selectedDate, time)),
-    [occupancy, selectedDate, service.durationMin, services],
+    [occupancy, selectedDate, service.durationMin, services, closures],
   );
 
   function selectWeekDate(iso: string): void {
