@@ -1,15 +1,52 @@
-import { admin, fail, DbError, writeAudit } from './repositories/core';
-import { mapClient } from './repositories/clients';
-import { type RawClient } from './repositories/core';
-import { mapAppointment as mapAppt, mapOccupancy, mapClosure, type RawAppointment, type RawOccupancy, type RawClosure } from './repositories/appointments';
-import { mapService, type RawService } from './repositories/services';
-import { mapProduct, mapSale, type RawProduct, type RawSale } from './repositories/products';
-import { mapPlan, mapExpense, mapAudit, type RawPlan, type RawExpense, type RawAudit } from './repositories/finances';
-import { type RawSubscription } from './repositories/subscriptions';
-import type { Plan, Subscription, AppointmentStatus, PriceKind, ExpenseKind } from '@/lib/types';
-import type { ClientInput, PlanInput, ServiceInput, AppointmentInput, ProductInput, ExpenseInput, AgendaClosureInput, BackupPayload } from '@/lib/validation';
+import { admin, fail, DbError, writeAudit } from "./repositories/core";
+import { listBarbers } from "./repositories/barbers";
+import { mapClient } from "./repositories/clients";
+import { type RawClient } from "./repositories/core";
+import {
+  mapAppointment as mapAppt,
+  mapOccupancy,
+  mapClosure,
+  type RawAppointment,
+  type RawOccupancy,
+  type RawClosure,
+} from "./repositories/appointments";
+import { mapService, type RawService } from "./repositories/services";
+import {
+  mapProduct,
+  mapSale,
+  type RawProduct,
+  type RawSale,
+} from "./repositories/products";
+import {
+  mapPlan,
+  mapExpense,
+  mapAudit,
+  type RawPlan,
+  type RawExpense,
+  type RawAudit,
+} from "./repositories/finances";
+import { type RawSubscription } from "./repositories/subscriptions";
+import type {
+  Barber,
+  Plan,
+  Subscription,
+  AppointmentStatus,
+  PriceKind,
+  ExpenseKind,
+} from "@/lib/types";
+import type {
+  ClientInput,
+  PlanInput,
+  ServiceInput,
+  AppointmentInput,
+  ProductInput,
+  ExpenseInput,
+  AgendaClosureInput,
+  BackupPayload,
+} from "@/lib/validation";
 
 export interface StoreSnapshot {
+  barbers: import("@/lib/types").Barber[];
   clients: ReturnType<typeof mapClient>[];
   appointments: ReturnType<typeof mapAppt>[];
   services: ReturnType<typeof mapService>[];
@@ -22,28 +59,46 @@ export interface StoreSnapshot {
   agendaClosures: ReturnType<typeof mapClosure>[];
 }
 
-export * from './repositories/core';
-export * from './repositories/clients';
-export * from './repositories/appointments';
-export * from './repositories/services';
-export * from './repositories/products';
-export * from './repositories/finances';
-export * from './repositories/subscriptions';
+export * from "./repositories/core";
+export * from "./repositories/barbers";
+export * from "./repositories/clients";
+export * from "./repositories/appointments";
+export * from "./repositories/services";
+export * from "./repositories/products";
+export * from "./repositories/finances";
+export * from "./repositories/subscriptions";
 
-export async function loadSnapshot(_forceFresh = false): Promise<StoreSnapshot> {
+export async function loadSnapshot(
+  _forceFresh = false,
+): Promise<StoreSnapshot> {
   const db = admin();
-  const [clients, appointments, services, plans, products, sales, expenses, audit, closures] =
-    await Promise.all([
-      db.from("clients").select("*"),
-      db.from("appointments").select("*"),
-      db.from("services").select("*"),
-      db.from("plans").select("*"),
-      db.from("products").select("*"),
-      db.from("sales").select("*"),
-      db.from("expenses").select("*"),
-      db.from("audit_log").select("*").order("created_at", { ascending: false }).limit(200),
-      db.from("agenda_closures").select("*"),
-    ]);
+  const [
+    barbers,
+    clients,
+    appointments,
+    services,
+    plans,
+    products,
+    sales,
+    expenses,
+    audit,
+    closures,
+  ] = await Promise.all([
+    listBarbers(),
+    db.from("clients").select("*"),
+    db.from("appointments").select("*"),
+    db.from("services").select("*"),
+    db.from("plans").select("*"),
+    db.from("products").select("*"),
+    db.from("sales").select("*"),
+    db.from("expenses").select("*"),
+    db
+      .from("audit_log")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(200),
+    db.from("agenda_closures").select("*"),
+  ]);
 
   const rawClients = (clients.data ?? []) as RawClient[];
   const rawAppts = (appointments.data ?? []) as RawAppointment[];
@@ -56,6 +111,7 @@ export async function loadSnapshot(_forceFresh = false): Promise<StoreSnapshot> 
   const rawClosures = (closures.data ?? []) as RawClosure[];
 
   return {
+    barbers,
     clients: rawClients.map(mapClient),
     appointments: rawAppts.map(mapAppt),
     services: rawServices.map(mapService),
@@ -64,23 +120,34 @@ export async function loadSnapshot(_forceFresh = false): Promise<StoreSnapshot> 
     sales: rawSales.map(mapSale),
     expenses: rawExpenses.map(mapExpense),
     audit: rawAudit.map(mapAudit),
-    occupancy: rawAppts.map((a) => mapOccupancy({
-      id: a.id, date: a.date, time: a.time,
-      service_id: a.service_id, status: a.status,
-    })),
+    occupancy: rawAppts.map((a) =>
+      mapOccupancy({
+        id: a.id,
+        barber_id: a.barber_id,
+        date: a.date,
+        time: a.time,
+        service_id: a.service_id,
+        status: a.status,
+      }),
+    ),
     agendaClosures: rawClosures.map(mapClosure),
   };
 }
 
 export async function loadPublicCatalog(_forceFresh = false) {
   const db = admin();
-  const [services, closures, appointments] = await Promise.all([
+  const [services, closures, appointments, barbers] = await Promise.all([
     db.from("services").select("*").eq("active", true),
     db.from("agenda_closures").select("*"),
-    db.from("appointments").select("id, date, time, service_id, status").eq("status", "agendado"),
+    db
+      .from("appointments")
+      .select("id, barber_id, date, time, service_id, status")
+      .eq("status", "agendado"),
+    listBarbers(),
   ]);
 
   return {
+    barbers: barbers.filter((b) => b.active),
     services: ((services.data ?? []) as RawService[]).map(mapService),
     agendaClosures: ((closures.data ?? []) as RawClosure[]).map(mapClosure),
     occupancy: ((appointments.data ?? []) as RawOccupancy[]).map(mapOccupancy),
@@ -95,27 +162,37 @@ export async function loadCustomerPortalData(
   phone: string,
   name?: string,
   email?: string,
+  preferredBarberId?: string | null,
 ): Promise<{
-  client: ReturnType<typeof mapClient> & { planName: string | null } | null;
+  client: (ReturnType<typeof mapClient> & { planName: string | null }) | null;
   subscription: null;
   appointments: ReturnType<typeof mapAppt>[];
   services: ReturnType<typeof mapService>[];
   plans: Plan[];
   occupancy: ReturnType<typeof mapOccupancy>[];
+  barbers: Barber[];
 }> {
   const db = admin();
 
-  const [servicesRes, plansRes, activeApptsRes, allClientsRes] = await Promise.all([
-    db.from("services").select("*").eq("active", true),
-    db.from("plans").select("*").eq("active", true),
-    db.from("appointments").select("id, date, time, service_id, status").eq("status", "agendado"),
-    db.from("clients").select("*"),
-  ]);
+  const [servicesRes, plansRes, activeApptsRes, allClientsRes, allBarbers] =
+    await Promise.all([
+      db.from("services").select("*").eq("active", true),
+      db.from("plans").select("*").eq("active", true),
+      db
+        .from("appointments")
+        .select("id, date, time, service_id, status")
+        .eq("status", "agendado"),
+      db.from("clients").select("*"),
+      listBarbers(),
+    ]);
 
   const services = ((servicesRes.data ?? []) as RawService[]).map(mapService);
   const plans = ((plansRes.data ?? []) as RawPlan[]).map(mapPlan);
-  const occupancy = ((activeApptsRes.data ?? []) as RawOccupancy[]).map(mapOccupancy);
+  const occupancy = ((activeApptsRes.data ?? []) as RawOccupancy[]).map(
+    mapOccupancy,
+  );
   const allClients = (allClientsRes.data ?? []) as RawClient[];
+  const barbers = (allBarbers ?? []).filter((b) => b.active);
 
   const phoneDigits = (phone || "").replace(/\D/g, "");
   const normSuffix = phoneDigits.slice(-8);
@@ -125,28 +202,56 @@ export async function loadCustomerPortalData(
     if (!cDigits || !phoneDigits) return false;
     return (
       cDigits === phoneDigits ||
-      (cDigits.length >= 8 && phoneDigits.length >= 8 &&
-        (cDigits.endsWith(normSuffix) || phoneDigits.endsWith(cDigits.slice(-8))))
+      (cDigits.length >= 8 &&
+        phoneDigits.length >= 8 &&
+        (cDigits.endsWith(normSuffix) ||
+          phoneDigits.endsWith(cDigits.slice(-8))))
     );
   });
 
   if (!rawClient && name && name.trim().length >= 2) {
-    const { data: newClient } = await db.from("clients").insert({
-      name: name.trim(),
-      phone,
-      email: email?.trim() || null,
-      notes: "Auto-cadastro via portal do cliente",
-    }).select("*").single();
+    const { data: newClient } = await db
+      .from("clients")
+      .insert({
+        name: name.trim(),
+        phone,
+        email: email?.trim() || null,
+        preferred_barber_id: preferredBarberId || null,
+        notes: "Auto-cadastro via portal do cliente",
+      })
+      .select("*")
+      .single();
 
     if (newClient) {
       rawClient = newClient as RawClient;
-      await writeAudit("Portal do Cliente", "criar", "cliente", rawClient.id,
-        `Novo cliente cadastrado no portal: ${name.trim()}`);
+      await writeAudit(
+        "Portal do Cliente",
+        "criar",
+        "cliente",
+        rawClient.id,
+        `Novo cliente cadastrado no portal: ${name.trim()}`,
+      );
+    }
+  } else if (rawClient && preferredBarberId && rawClient.preferred_barber_id !== preferredBarberId) {
+    const { error: updateErr } = await db
+      .from("clients")
+      .update({ preferred_barber_id: preferredBarberId })
+      .eq("id", rawClient.id);
+    if (!updateErr) {
+      rawClient.preferred_barber_id = preferredBarberId;
     }
   }
 
   if (!rawClient) {
-    return { client: null, subscription: null, appointments: [], services, plans, occupancy };
+    return {
+      client: null,
+      subscription: null,
+      appointments: [],
+      services,
+      plans,
+      occupancy,
+      barbers,
+    };
   }
 
   const { data: clientAppts } = await db
@@ -157,7 +262,9 @@ export async function loadCustomerPortalData(
 
   const appointments = ((clientAppts ?? []) as RawAppointment[]).map(mapAppt);
   const mappedClient = mapClient(rawClient);
-  const clientPlan = rawClient.plan_id ? plans.find((p) => p.id === rawClient.plan_id) : null;
+  const clientPlan = rawClient.plan_id
+    ? plans.find((p) => p.id === rawClient.plan_id)
+    : null;
 
   return {
     client: { ...mappedClient, planName: clientPlan?.name ?? null },
@@ -166,6 +273,7 @@ export async function loadCustomerPortalData(
     services,
     plans,
     occupancy,
+    barbers,
   };
 }
 
@@ -189,7 +297,13 @@ export async function exportFullBackup(actor: string): Promise<BackupPayload> {
       audit: snapshot.audit,
     },
   };
-  await writeAudit(actor, "criar", "sessao", null, "Backup completo exportado.");
+  await writeAudit(
+    actor,
+    "criar",
+    "sessao",
+    null,
+    "Backup completo exportado.",
+  );
   return backup as unknown as BackupPayload;
 }
 
@@ -204,68 +318,101 @@ export async function importFullBackup(
 
     if (mode === "replace") {
       if (process.env.SUPABASE_ALLOW_DESTRUCTIVE !== "true") {
-        throw new DbError("Restore em modo replace bloqueado por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)", 403);
+        throw new DbError(
+          "Restore em modo replace bloqueado por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)",
+          403,
+        );
       }
       // Chama a função RPC PostgreSQL que executa o replace (wipe + inserts)
       // dentro de uma única transação atômica
-      const { error } = await db.rpc("restore_backup_replace", { backup_data: data });
+      const { error } = await db.rpc("restore_backup_replace", {
+        backup_data: data,
+      });
       if (error) fail(error, "Falha na transação RPC de restore");
     } else {
       // Modo Merge continua fazendo upserts um a um
       if (Array.isArray(data.plans) && data.plans.length > 0) {
         const rows = data.plans.map((p) => ({
-          id: p.id, name: p.name, description: p.description || "",
-          price: p.price, cuts_per_month: p.cutsPerMonth,
-          benefits: p.benefits || [], active: p.active ?? true,
+          id: p.id,
+          name: p.name,
+          description: p.description || "",
+          price: p.price,
+          cuts_per_month: p.cutsPerMonth,
+          benefits: p.benefits || [],
+          active: p.active ?? true,
           custom_price: p.customPrice ?? false,
-          start_date: p.startDate, end_date: p.endDate,
+          start_date: p.startDate,
+          end_date: p.endDate,
         }));
         await db.from("plans").upsert(rows, { onConflict: "id" });
       }
 
       if (Array.isArray(data.services) && data.services.length > 0) {
         const rows = data.services.map((s) => ({
-          id: s.id, name: s.name, price: s.price,
-          duration_min: s.durationMin, active: s.active ?? true,
+          id: s.id,
+          name: s.name,
+          price: s.price,
+          duration_min: s.durationMin,
+          active: s.active ?? true,
         }));
         await db.from("services").upsert(rows, { onConflict: "id" });
       }
 
       if (Array.isArray(data.clients) && data.clients.length > 0) {
         const rows = data.clients.map((c) => ({
-          id: c.id, name: c.name, phone: c.phone, address: c.address || "",
-          email: c.email || null, plan_id: c.planId || null,
-          default_price: c.defaultPrice || 0, notes: c.notes || null,
-          custom_cuts: c.customCuts, custom_beards: c.customBeards,
+          id: c.id,
+          name: c.name,
+          phone: c.phone,
+          address: c.address || "",
+          email: c.email || null,
+          plan_id: c.planId || null,
+          default_price: c.defaultPrice || 0,
+          notes: c.notes || null,
+          custom_cuts: c.customCuts,
+          custom_beards: c.customBeards,
           custom_eyebrows: c.customEyebrows,
-          plan_start_date: c.planStartDate, plan_end_date: c.planEndDate,
+          plan_start_date: c.planStartDate,
+          plan_end_date: c.planEndDate,
         }));
         await db.from("clients").upsert(rows, { onConflict: "id" });
       }
 
       if (Array.isArray(data.products) && data.products.length > 0) {
         const rows = data.products.map((p) => ({
-          id: p.id, name: p.name, cost_price: p.costPrice,
-          sale_price: p.salePrice, stock: p.stock,
-          min_stock: p.minStock || 0, active: p.active ?? true,
+          id: p.id,
+          name: p.name,
+          cost_price: p.costPrice,
+          sale_price: p.salePrice,
+          stock: p.stock,
+          min_stock: p.minStock || 0,
+          active: p.active ?? true,
         }));
         await db.from("products").upsert(rows, { onConflict: "id" });
       }
 
       if (Array.isArray(data.appointments) && data.appointments.length > 0) {
         const rows = data.appointments.map((a) => ({
-          id: a.id, client_id: a.clientId, service_id: a.serviceId,
-          date: a.date, time: a.time, price: a.price,
-          list_price: a.listPrice ?? a.price, price_kind: a.priceKind ?? "avulso",
-          status: a.status ?? "agendado", notes: a.notes || null,
+          id: a.id,
+          client_id: a.clientId,
+          service_id: a.serviceId,
+          date: a.date,
+          time: a.time,
+          price: a.price,
+          list_price: a.listPrice ?? a.price,
+          price_kind: a.priceKind ?? "avulso",
+          status: a.status ?? "agendado",
+          notes: a.notes || null,
         }));
         await db.from("appointments").upsert(rows, { onConflict: "id" });
       }
 
       if (Array.isArray(data.sales) && data.sales.length > 0) {
         const rows = data.sales.map((s) => ({
-          id: s.id, product_id: s.productId, quantity: s.quantity,
-          unit_cost: s.unitCost || 0, unit_price: s.unitPrice,
+          id: s.id,
+          product_id: s.productId,
+          quantity: s.quantity,
+          unit_cost: s.unitCost || 0,
+          unit_price: s.unitPrice,
           payment_method: "balcao",
         }));
         await db.from("sales").upsert(rows, { onConflict: "id" });
@@ -273,18 +420,29 @@ export async function importFullBackup(
 
       if (Array.isArray(data.expenses) && data.expenses.length > 0) {
         const rows = data.expenses.map((e) => ({
-          id: e.id, description: e.description, amount: e.amount,
-          kind: e.kind, category: e.category, date: e.date,
+          id: e.id,
+          description: e.description,
+          amount: e.amount,
+          kind: e.kind,
+          category: e.category,
+          date: e.date,
           recurring: e.recurring || false,
         }));
         await db.from("expenses").upsert(rows, { onConflict: "id" });
       }
     }
 
-    await writeAudit(actor, "criar", "sessao", null, `Backup restaurado no modo ${mode}.`);
+    await writeAudit(
+      actor,
+      "criar",
+      "sessao",
+      null,
+      `Backup restaurado no modo ${mode}.`,
+    );
     return { ok: true, message: `Backup restaurado com sucesso (${mode}).` };
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Falha ao restaurar backup.";
+    const message =
+      err instanceof Error ? err.message : "Falha ao restaurar backup.";
     return { ok: false, message };
   }
 }
@@ -295,19 +453,34 @@ export async function importFullBackup(
 
 export async function resetOperational(actor: string): Promise<void> {
   if (process.env.SUPABASE_ALLOW_DESTRUCTIVE !== "true") {
-    throw new DbError("Operação destrutiva bloqueada por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)", 403);
+    throw new DbError(
+      "Operação destrutiva bloqueada por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)",
+      403,
+    );
   }
   const db = admin();
   await db.from("appointments").delete().neq("id", "impossible");
   await db.from("sales").delete().neq("id", "impossible");
   await db.from("expenses").delete().neq("id", "impossible");
-  await db.from("clients").update({ plan_id: null, plan_start_date: null, plan_end_date: null }).neq("id", "impossible");
-  await writeAudit(actor, "excluir", "sessao", null, "Dados operacionais resetados.");
+  await db
+    .from("clients")
+    .update({ plan_id: null, plan_start_date: null, plan_end_date: null })
+    .neq("id", "impossible");
+  await writeAudit(
+    actor,
+    "excluir",
+    "sessao",
+    null,
+    "Dados operacionais resetados.",
+  );
 }
 
 export async function clearAuditOnly(actor: string): Promise<void> {
   if (process.env.SUPABASE_ALLOW_DESTRUCTIVE !== "true") {
-    throw new DbError("Operação destrutiva bloqueada por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)", 403);
+    throw new DbError(
+      "Operação destrutiva bloqueada por segurança. (SUPABASE_ALLOW_DESTRUCTIVE=false)",
+      403,
+    );
   }
   await admin().from("audit_log").delete().neq("id", "impossible");
   await writeAudit(actor, "excluir", "sessao", null, "Log de auditoria limpo.");
@@ -316,4 +489,3 @@ export async function clearAuditOnly(actor: string): Promise<void> {
 // ---------------------------------------------------------------------------
 // Fechamentos de agenda
 // ---------------------------------------------------------------------------
-

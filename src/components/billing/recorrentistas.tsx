@@ -103,6 +103,7 @@ export function Recorrentistas(): ReactNode {
       }
 
       const plan = plansMap.get(sub.planId);
+      if (!plan) continue;
       const linkedClient = email
         ? clients.find((c) => c.email?.toLowerCase().trim() === email)
         : null;
@@ -163,6 +164,7 @@ export function Recorrentistas(): ReactNode {
       }
 
       const plan = plansMap.get(client.planId);
+      if (!plan) continue;
       const amount = client.defaultPrice > 0 ? client.defaultPrice : (plan?.price ?? 0);
 
       let normalizedStatus: "active" | "pending" | "canceled" = "active";

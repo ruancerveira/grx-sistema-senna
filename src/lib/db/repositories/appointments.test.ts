@@ -3,7 +3,9 @@ import {
   mapAppointment,
   mapClosure,
   mapOccupancy,
+  insertAppointment,
   bookPublic,
+  listAvailableStarts,
   cancelCustomerAppointment,
   rescheduleCustomerAppointment,
   setAppointmentStatus,
@@ -74,8 +76,35 @@ describe("Domain: Appointments", () => {
       const result = await bookPublic({ name: "Ruan", phone: "11999999999", serviceId: "srv-1", date: "2024-01-01", time: "10:00" });
       
       expect(result.ok).toBe(true);
+      expect(chainSuccess.insert).toHaveBeenCalledWith(expect.objectContaining({ barber_id: "senna" }));
       expect(core.safeNotify).toHaveBeenCalledTimes(2);
       expect(core.safeNotify).toHaveBeenCalledWith(expect.objectContaining({ title: "🎉 Corte Agendado com Sucesso!" }));
+    });
+
+    it("deve salvar barberId customizado quando informado no bookPublic", async () => {
+      const chainSuccess = makeChain(null, null);
+      const clientChain = makeChain([{ id: "cli-1", phone: "11999999999", name: "Cliente" }]);
+      const serviceChain = makeChain({ price: 50 });
+      
+      vi.mocked(core.admin).mockReturnValue({
+        from: (table: string) => {
+          if (table === "clients") return clientChain;
+          if (table === "services") return serviceChain;
+          if (table === "appointments") return chainSuccess;
+        }
+      } as any);
+
+      const result = await bookPublic({
+        name: "Ruan",
+        phone: "11999999999",
+        serviceId: "srv-1",
+        date: "2024-01-01",
+        time: "10:00",
+        barberId: "barber-2",
+      });
+      
+      expect(result.ok).toBe(true);
+      expect(chainSuccess.insert).toHaveBeenCalledWith(expect.objectContaining({ barber_id: "barber-2" }));
     });
   });
 
@@ -138,6 +167,128 @@ describe("Domain: Appointments", () => {
       await setAppointmentStatus("admin", "app-1", "concluido", "dinheiro");
       
       expect(core.safeNotify).toHaveBeenCalledWith(expect.objectContaining({ title: "💈 Atendimento Concluído!", recipientId: "11999999999" }));
+    });
+  });
+
+  describe("insertAppointment", () => {
+    it("deve atribuir barber_id 'senna' por padrão quando não especificado", async () => {
+      const chain = makeChain(null, null);
+      vi.mocked(core.admin).mockReturnValue({
+        from: () => chain,
+      } as any);
+
+      await insertAppointment("admin", {
+        clientId: "cli-1",
+        serviceId: "srv-1",
+        date: "2024-05-10",
+        time: "14:00",
+        price: 50,
+        status: "agendado",
+        notes: null,
+      });
+
+      expect(chain.insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          barber_id: "senna",
+          client_id: "cli-1",
+        })
+      );
+    });
+
+    it("deve respeitar barberId customizado quando fornecido", async () => {
+      const chain = makeChain(null, null);
+      vi.mocked(core.admin).mockReturnValue({
+        from: () => chain,
+      } as any);
+
+      await insertAppointment("admin", {
+        clientId: "cli-1",
+        serviceId: "srv-1",
+        date: "2024-05-10",
+        time: "14:00",
+        price: 50,
+        status: "agendado",
+        notes: null,
+        barberId: "barber-2",
+      } as any);
+
+      expect(chain.insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          barber_id: "barber-2",
+          client_id: "cli-1",
+        })
+      );
+    });
+  });
+
+  describe("listAvailableStarts", () => {
+    it("deve consultar agendamentos filtrando por barber_id 'senna' por padrão", async () => {
+      const selectChain = makeChain([]);
+      vi.mocked(core.admin).mockReturnValue({
+        from: () => selectChain,
+      } as any);
+
+      await listAvailableStarts("2024-05-10");
+
+      expect(selectChain.eq).toHaveBeenCalledWith("date", "2024-05-10");
+      expect(selectChain.eq).toHaveBeenCalledWith("barber_id", "senna");
+      expect(selectChain.in).toHaveBeenCalledWith("status", ["agendado", "confirmado"]);
+    });
+
+    it("deve consultar agendamentos filtrando pelo barberId customizado quando especificado", async () => {
+      const selectChain = makeChain([]);
+      vi.mocked(core.admin).mockReturnValue({
+        from: () => selectChain,
+      } as any);
+
+      await listAvailableStarts("2024-05-10", "barber-2");
+
+      expect(selectChain.eq).toHaveBeenCalledWith("date", "2024-05-10");
+      expect(selectChain.eq).toHaveBeenCalledWith("barber_id", "barber-2");
+    });
+  });
+
+  describe("Mappers", () => {
+    it("deve mapear barber_id customizado corretamente", () => {
+      const mapped = mapAppointment({
+        id: "app-1",
+        client_id: "cli-1",
+        barber_id: "barber-2",
+        service_id: "srv-1",
+        date: "2024-05-10",
+        time: "14:00",
+        price: 50,
+        list_price: 50,
+        price_kind: "avulso",
+        status: "agendado",
+        notes: null,
+        payment_method: null,
+        fee_amount: null,
+        net_price: null,
+        created_at: "2024-05-10T10:00:00Z",
+      });
+      expect(mapped.barberId).toBe("barber-2");
+    });
+
+    it("deve aplicar fallback 'senna' quando barber_id for nulo ou indefinido", () => {
+      const mapped = mapAppointment({
+        id: "app-1",
+        client_id: "cli-1",
+        barber_id: null,
+        service_id: "srv-1",
+        date: "2024-05-10",
+        time: "14:00",
+        price: 50,
+        list_price: 50,
+        price_kind: "avulso",
+        status: "agendado",
+        notes: null,
+        payment_method: null,
+        fee_amount: null,
+        net_price: null,
+        created_at: "2024-05-10T10:00:00Z",
+      });
+      expect(mapped.barberId).toBe("senna");
     });
   });
 });

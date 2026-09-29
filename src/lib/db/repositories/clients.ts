@@ -18,6 +18,7 @@ export function mapClient(c: RawClient) {
     planStartDate: c.plan_start_date ?? undefined,
     planEndDate: c.plan_end_date ?? undefined,
     planCanceledAt: c.plan_canceled_at ?? undefined,
+    preferredBarberId: c.preferred_barber_id ?? null,
     createdAt: c.created_at,
   };
 }
@@ -40,6 +41,7 @@ export async function insertClient(
     custom_eyebrows: input.customEyebrows ?? 0,
     plan_start_date: input.planStartDate ?? null,
     plan_end_date: input.planEndDate ?? null,
+    preferred_barber_id: input.preferredBarberId ?? null,
   };
   if (id) payload.id = id;
 
@@ -53,7 +55,7 @@ export async function patchClient(
   id: string,
   input: ClientInput,
 ): Promise<void> {
-  const { error } = await admin().from("clients").update({
+  const updatePayload: Record<string, unknown> = {
     name: input.name,
     phone: input.phone,
     address: input.address,
@@ -66,7 +68,12 @@ export async function patchClient(
     custom_eyebrows: input.customEyebrows ?? 0,
     plan_start_date: input.planStartDate ?? null,
     plan_end_date: input.planEndDate ?? null,
-  }).eq("id", id);
+  };
+  if (input.preferredBarberId !== undefined) {
+    updatePayload.preferred_barber_id = input.preferredBarberId;
+  }
+
+  const { error } = await admin().from("clients").update(updatePayload).eq("id", id);
   if (error) fail(error, "Falha ao atualizar cliente.");
   await writeAudit(actor, "editar", "cliente", id, `Cliente "${input.name}" atualizado.`);
 }

@@ -131,10 +131,17 @@ export function useRealtimeNotifications(
             );
           })();
 
+        const isManagerMatch =
+          recipientType === "manager" &&
+          (row.recipient_type === "manager" || row.recipient_type === "all") &&
+          (row.recipient_id === actualRecipientId ||
+            row.recipient_id === "all" ||
+            row.recipient_id === "*");
+
         const matches =
           row.recipient_type === "all" ||
           row.recipient_id === "*" ||
-          (recipientType === "manager" && (row.recipient_type === "manager" || row.recipient_id === "all")) ||
+          isManagerMatch ||
           (row.recipient_type === recipientType && (row.recipient_id === actualRecipientId || row.recipient_id === "all")) ||
           isClientPhoneMatch;
 

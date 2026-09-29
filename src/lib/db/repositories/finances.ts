@@ -4,6 +4,7 @@ import type { Plan, ExpenseKind } from "@/lib/types";
 
 export interface RawPlan {
   id: string;
+  barber_id?: string | null;
   name: string;
   description: string | null;
   price: number | string;
@@ -52,6 +53,7 @@ export interface RawPaymentFeeConfig {
 export function mapPlan(p: RawPlan): Plan {
   return {
     id: p.id,
+    barberId: p.barber_id ?? "senna",
     name: p.name,
     description: p.description ?? "",
     price: Number(p.price),
@@ -98,8 +100,11 @@ export function mapAudit(a: RawAudit) {
 // ---------------------------------------------------------------------------
 // Planos Base
 // ---------------------------------------------------------------------------
-export async function insertPlan(actor: string, input: PlanInput): Promise<void> {
+export async function insertPlan(actor: string, input: PlanInput, id?: string): Promise<void> {
+  const planId = id ?? (input as { id?: string }).id ?? `plan-${crypto.randomUUID()}`;
   const { error } = await admin().from("plans").insert({
+    id: planId,
+    barber_id: (input as { barberId?: string }).barberId ?? "senna",
     name: input.name,
     description: input.description,
     price: input.price,
@@ -111,11 +116,11 @@ export async function insertPlan(actor: string, input: PlanInput): Promise<void>
     end_date: input.endDate,
   });
   if (error) fail(error, "Falha ao criar plano.");
-  await writeAudit(actor, "criar", "plano", null, `Plano "${input.name}" criado.`);
+  await writeAudit(actor, "criar", "plano", planId, `Plano "${input.name}" criado.`);
 }
 
 export async function patchPlan(actor: string, id: string, input: PlanInput): Promise<void> {
-  const { error } = await admin().from("plans").update({
+  const updatePayload: Record<string, unknown> = {
     name: input.name,
     description: input.description,
     price: input.price,
@@ -125,7 +130,11 @@ export async function patchPlan(actor: string, id: string, input: PlanInput): Pr
     custom_price: input.customPrice,
     start_date: input.startDate,
     end_date: input.endDate,
-  }).eq("id", id);
+  };
+  if ((input as { barberId?: string }).barberId) {
+    updatePayload.barber_id = (input as { barberId?: string }).barberId;
+  }
+  const { error } = await admin().from("plans").update(updatePayload).eq("id", id);
   if (error) fail(error, "Falha ao editar plano.");
   await writeAudit(actor, "editar", "plano", id, `Plano "${input.name}" atualizado.`);
 }

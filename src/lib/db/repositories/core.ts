@@ -17,7 +17,7 @@ export function admin(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new DbError('Credenciais de servidor Supabase ausentes.', 503);
-  _adminClient = createClient(url, key, { auth: { persistSession: false } });
+  _adminClient = createClient(url, key, { auth: { persistSession: false }, db: { schema: (process.env.SUPABASE_DB_SCHEMA || 'public') as 'public' } });
   return _adminClient;
 }
 
@@ -58,6 +58,7 @@ export interface RawClient {
   payment_method: string | null;
   fee_amount: number | string | null;
   net_price: number | string | null;
+  preferred_barber_id?: string | null;
   created_at: string;
 }
 

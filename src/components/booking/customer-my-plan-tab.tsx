@@ -218,8 +218,13 @@ export function CustomerMyPlanTab({
 
   // ESTADO 1: Cliente sem plano ativo
   const displayBenefits = useMemo(() => {
+    if (!currentPlan) return [];
+    
+    // Check hasCustomFrequency locally or safely
+    const custom = currentPlan.customPrice || currentPlan.name.toLowerCase().includes("personalizado") || customDetails.cuts > 0;
+    
     if (
-      hasCustomFrequency &&
+      custom &&
       (customDetails.cuts > 0 || customDetails.beards > 0 || customDetails.eyebrows > 0)
     ) {
       const items: string[] = [];
@@ -231,7 +236,7 @@ export function CustomerMyPlanTab({
       return items;
     }
     return currentPlan.benefits;
-  }, [hasCustomFrequency, customDetails, currentPlan.benefits]);
+  }, [customDetails, currentPlan]);
 
   if (!currentPlan) {
     return (

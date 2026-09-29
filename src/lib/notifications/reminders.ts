@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { createAndDispatchNotification } from "@/lib/push/server";
 import { todayISO, tomorrowISO } from "@/lib/utils";
 import { normalizePhone } from "@/lib/phone";
+import { findBarber, listBarbers } from "@/lib/db/repositories/barbers";
 
 export interface RemindersDispatchResult {
   success: boolean;
@@ -44,10 +45,18 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
   let tomorrowCount = 0;
   let todayCount = 0;
 
+  let barbersMap = new Map<string, { id: string; name: string }>();
+  try {
+    const barbers = await listBarbers();
+    barbersMap = new Map(barbers.map((b) => [b.id, b]));
+  } catch {
+    // fallback seguro caso ocorra erro ao listar
+  }
+
   // 1. Lembretes D-1 (Amanhã)
   const { data: tomorrowAppts } = await db
     .from("appointments")
-    .select("id, date, time, status, clients(name, phone), services(name)")
+    .select("id, date, time, status, barber_id, clients(name, phone), services(name)")
     .eq("date", tomorrow)
     .in("status", ["agendado", "confirmado"]);
 
@@ -78,12 +87,13 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
 
       const clientName = client.name ? client.name.split(" ")[0] : "Cliente";
       const serviceName = service?.name || "Corte";
+      const barberName = barbersMap.get(appt.barber_id ?? "senna")?.name || "Studio Senna";
 
       const res = await createAndDispatchNotification({
         recipientType: "client",
         recipientId: phone,
         title: "✂️ Studio Senna: Seu corte é amanhã!",
-        body: `Olá, ${clientName}! Seu horário para ${serviceName} é amanhã às ${appt.time}. Toque para confirmar sua presença.`,
+        body: `Olá, ${clientName}! Seu horário para ${serviceName} com ${barberName} é amanhã às ${appt.time}. Toque para confirmar sua presença.`,
         category: "appointment_reminder",
         url: "/agendar?tab=appointments",
         data: {
@@ -92,6 +102,7 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
           time: appt.time,
           reminderType: "d1",
           clientPhone: phone,
+          barberId: appt.barber_id ?? "senna",
         },
         priority: "high",
       });
@@ -106,7 +117,7 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
   // 2. Lembretes D-0 (Hoje)
   const { data: todayAppts } = await db
     .from("appointments")
-    .select("id, date, time, status, clients(name, phone), services(name)")
+    .select("id, date, time, status, barber_id, clients(name, phone), services(name)")
     .eq("date", today)
     .in("status", ["agendado", "confirmado"]);
 
@@ -137,12 +148,13 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
 
       const clientName = client.name ? client.name.split(" ")[0] : "Cliente";
       const serviceName = service?.name || "Corte";
+      const barberName = barbersMap.get(appt.barber_id ?? "senna")?.name || "Studio Senna";
 
       const res = await createAndDispatchNotification({
         recipientType: "client",
         recipientId: phone,
         title: "💈 Studio Senna: Seu corte é hoje!",
-        body: `Olá, ${clientName}! Seu horário para ${serviceName} está confirmado para hoje às ${appt.time}. Estamos te aguardando!`,
+        body: `Olá, ${clientName}! Seu horário para ${serviceName} com ${barberName} está confirmado para hoje às ${appt.time}. Estamos te aguardando!`,
         category: "appointment_reminder",
         url: "/agendar?tab=appointments",
         data: {
@@ -151,6 +163,7 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
           time: appt.time,
           reminderType: "d0",
           clientPhone: phone,
+          barberId: appt.barber_id ?? "senna",
         },
         priority: "high",
       });
@@ -374,7 +387,7 @@ export async function confirmCustomerPresence(
   const phoneKey = normalizePhone(phone);
   const { data: appt, error: findErr } = await db
     .from("appointments")
-    .select("id, date, time, status, clients(id, name, phone), services(name)")
+    .select("id, date, time, status, barber_id, clients(id, name, phone), services(name)")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -398,14 +411,17 @@ export async function confirmCustomerPresence(
   }
 
   const clientName = client?.name || "Cliente";
+  const barber = await findBarber(appt.barber_id ?? "senna");
+  const barberName = barber?.name || "Studio Senna";
+  const barberEmail = barber?.email || "all";
 
-  // Notificação instantânea para o gerente no sistema e no celular
+  // Notificação instantânea para o barbeiro responsável no sistema e no celular
   try {
     await createAndDispatchNotification({
       recipientType: "manager",
-      recipientId: "all",
+      recipientId: barberEmail,
       title: "✅ Presença Confirmada!",
-      body: `${clientName} confirmou presença para o corte em ${appt.date} às ${appt.time}.`,
+      body: `${clientName} confirmou presença para o corte em ${appt.date} às ${appt.time} com ${barberName}.`,
       category: "appointment_created",
       url: "/agendamentos",
       data: {
@@ -414,6 +430,7 @@ export async function confirmCustomerPresence(
         time: appt.time,
         clientName,
         status: "confirmado",
+        barberId: appt.barber_id ?? "senna",
       },
       priority: "high",
     });

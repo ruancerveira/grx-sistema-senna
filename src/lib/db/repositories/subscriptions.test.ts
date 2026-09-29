@@ -107,7 +107,7 @@ describe("Domain: Subscriptions & MP", () => {
 
       const res = await cancelCustomerPlan("21900000000");
       expect(res.ok).toBe(false);
-      expect(res.error).toMatch(/Cliente não encontrado/);
+      expect((res as any).error).toMatch(/Cliente não encontrado/);
       expect(clientChain.update).not.toHaveBeenCalled();
     });
 

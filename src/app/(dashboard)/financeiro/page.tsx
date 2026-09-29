@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -70,10 +70,15 @@ export default function FinancePage(): ReactNode {
   const expenses = useBarberStore((s) => s.expenses);
   const clients = useBarberStore((s) => s.clients);
   const plans = useBarberStore((s) => s.plans);
+  const barbers = useBarberStore((s) => s.barbers);
+  const session = useBarberStore((s) => s.session);
   const createExpense = useBarberStore((s) => s.createExpense);
   const updateExpense = useBarberStore((s) => s.updateExpense);
   const deleteExpense = useBarberStore((s) => s.deleteExpense);
   const { subscriptions } = useSubscriptions();
+
+  const isBarber = session?.role === "barbeiro";
+  const [selectedBarberId, setSelectedBarberId] = useState<string>("all");
 
   const [activeTab, setActiveTab] = useState<FinanceTab>("barbearia");
   const [monthKey, setMonthKey] = useState<string>(currentMonthKey());
@@ -88,6 +93,23 @@ export default function FinancePage(): ReactNode {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  // Filtro de profissional para a aba de barbearia (quando acessado pelo gestor)
+  const scopedAppointments = useMemo(() => {
+    if (isBarber || selectedBarberId === "all") return appointments;
+    return appointments.filter((a) => a.barberId === selectedBarberId);
+  }, [appointments, isBarber, selectedBarberId]);
+
+  const scopedPlans = useMemo(() => {
+    if (isBarber || selectedBarberId === "all") return plans;
+    return plans.filter((p) => (p.barberId ?? "senna") === selectedBarberId);
+  }, [plans, isBarber, selectedBarberId]);
+
+  const scopedSubscriptions = useMemo(() => {
+    if (isBarber || selectedBarberId === "all" || !subscriptions) return subscriptions;
+    const allowedPlanIds = new Set(scopedPlans.map((p) => p.id));
+    return subscriptions.filter((sub) => allowedPlanIds.has(sub.planId));
+  }, [subscriptions, isBarber, selectedBarberId, scopedPlans]);
 
   function handleOpenCreate(defaultCategory?: string): void {
     const base = emptyExpenseForm();
@@ -171,8 +193,9 @@ export default function FinancePage(): ReactNode {
     setTimeout(() => setSuccessToast(null), 3000);
   }
 
-  const headerDescription =
-    activeTab === "barbearia"
+  const headerDescription = isBarber
+    ? "Acompanhe seus rendimentos operacionais, cortes realizados e planos de assinatura."
+    : activeTab === "barbearia"
       ? "Gestão exclusiva de receitas de cortes, planos e despesas operacionais da barbearia."
       : activeTab === "senna-shop"
         ? "Apuração contínua por ciclo de estoque. Despesa em Estoque inicia novo ciclo; reposições de bebidas somam ao custo ativo."
@@ -220,12 +243,14 @@ export default function FinancePage(): ReactNode {
         }
       />
 
-      <SegmentedTabs
-        items={FINANCE_TABS}
-        activeId={activeTab}
-        onChange={setActiveTab}
-        layoutId="finance-tab-pill"
-      />
+      {!isBarber && (
+        <SegmentedTabs
+          items={FINANCE_TABS}
+          activeId={activeTab}
+          onChange={setActiveTab}
+          layoutId="finance-tab-pill"
+        />
+      )}
 
       {successToast && (
         <div className="flex items-center justify-between rounded-xl border border-emerald-800/60 bg-emerald-950/40 p-3 text-xs text-emerald-300 shadow-[0_0_15px_-3px_rgba(52,211,153,0.15)]">
@@ -263,11 +288,15 @@ export default function FinancePage(): ReactNode {
       {activeTab === "barbearia" && (
         <BarberFinanceTab
           monthKey={monthKey}
-          appointments={appointments}
+          appointments={scopedAppointments}
           clients={clients}
-          plans={plans}
+          plans={scopedPlans}
           expenses={expenses}
-          subscriptions={subscriptions}
+          subscriptions={scopedSubscriptions}
+          isBarber={isBarber}
+          barbers={barbers}
+          selectedBarberId={selectedBarberId}
+          onSelectBarber={setSelectedBarberId}
           onOpenCreateExpense={handleOpenCreate}
           onOpenEditExpense={handleOpenEdit}
           onRequestDeleteExpense={(expense) => {

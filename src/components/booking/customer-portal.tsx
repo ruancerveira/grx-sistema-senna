@@ -11,6 +11,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Scissors,
   ShieldCheck,
   Sparkles,
   X,
@@ -38,7 +39,7 @@ import { CustomerNotificationsTab } from "@/components/booking/customer-notifica
 import { CustomerSidebar, type CustomerTab } from "@/components/booking/customer-sidebar";
 import { CustomerMobileNavBar } from "@/components/layout/customer-mobile-nav-bar";
 import { BookingWizard } from "@/components/booking/booking-wizard";
-import type { CustomerSubscriptionData } from "@/lib/store-remote";
+import { postCustomerPreferredBarber, type CustomerSubscriptionData } from "@/lib/store-remote";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { CustomerProfileModal } from "@/components/profile/customer-profile-modal";
 import { useRealtimeNotifications } from "@/lib/notifications/use-realtime-notifications";
@@ -48,18 +49,23 @@ import { cn } from "@/lib/utils";
 const PHONE_STORAGE_KEY = "grx_client_portal_phone";
 const NAME_STORAGE_KEY = "grx_client_portal_name";
 const EMAIL_STORAGE_KEY = "grx_client_portal_email";
+const PREFERRED_BARBER_STORAGE_KEY = "grx_client_portal_preferred_barber";
 
 export function CustomerPortal(): ReactNode {
   const fetchCustomerPortalData = useBarberStore((s) => s.fetchCustomerPortalData);
+  const pullPublicCatalog = useBarberStore((s) => s.pullPublicCatalog);
   const cancelPublicAppointment = useBarberStore((s) => s.cancelPublicAppointment);
   const cancelCustomerPlan = useBarberStore((s) => s.cancelCustomerPlan);
   const plansFromStore = useBarberStore((s) => s.plans);
   const servicesFromStore = useBarberStore((s) => s.services);
+  const barbersFromStore = useBarberStore((s) => s.barbers);
 
   const [portalPlans, setPortalPlans] = useState<Plan[]>([]);
   const [phone, setPhone] = useState<string>("");
   const [name, setName] = useState<string>("");
   const [email, setEmail] = useState<string>("");
+  const [loginSelectedBarberId, setLoginSelectedBarberId] = useState<string>("senna");
+  const [preferredBarberId, setPreferredBarberId] = useState<string | null>(null);
   const [identifiedPhone, setIdentifiedPhone] = useState<string | null>(null);
   const [identifiedName, setIdentifiedName] = useState<string>("");
   const [identifiedEmail, setIdentifiedEmail] = useState<string>("");
@@ -132,17 +138,29 @@ export function CustomerPortal(): ReactNode {
   const [error, setError] = useState<string | null>(null);
 
   const loadPortal = useCallback(
-    async (rawPhone: string, fallbackName?: string, fallbackEmail?: string): Promise<boolean> => {
+    async (
+      rawPhone: string,
+      fallbackName?: string,
+      fallbackEmail?: string,
+      chosenBarberId?: string | null,
+    ): Promise<boolean> => {
       setLoading(true);
       setError(null);
       try {
-        const data = await fetchCustomerPortalData(rawPhone, fallbackName, fallbackEmail);
+        const data = await fetchCustomerPortalData(rawPhone, fallbackName, fallbackEmail, chosenBarberId);
         if (data) {
           setIdentifiedPhone(rawPhone);
           const resolvedName = data.client?.name || fallbackName || "";
           const resolvedEmail = data.client?.email || fallbackEmail || "";
+          const resolvedBarber =
+            chosenBarberId ||
+            data.client?.preferredBarberId ||
+            (typeof window !== "undefined"
+              ? window.localStorage.getItem(PREFERRED_BARBER_STORAGE_KEY)
+              : null);
           setIdentifiedName(resolvedName);
           setIdentifiedEmail(resolvedEmail);
+          setPreferredBarberId(resolvedBarber ?? null);
           setClientPlanId(data.client?.planId ?? null);
           setClientPlanName(data.client?.planName ?? null);
           setClientSubscription(data.subscription ?? null);
@@ -153,6 +171,9 @@ export function CustomerPortal(): ReactNode {
           }
           if (data.services && data.services.length > 0) {
             useBarberStore.setState({ services: data.services });
+          }
+          if (data.barbers && data.barbers.length > 0) {
+            useBarberStore.setState({ barbers: data.barbers });
           }
           if (data.occupancy && data.occupancy.length >= 0) {
             useBarberStore.setState({ occupancy: data.occupancy });
@@ -179,12 +200,21 @@ export function CustomerPortal(): ReactNode {
             if (resolvedEmail) {
               window.localStorage.setItem(EMAIL_STORAGE_KEY, resolvedEmail);
             }
+            if (resolvedBarber) {
+              window.localStorage.setItem(PREFERRED_BARBER_STORAGE_KEY, resolvedBarber);
+            }
           }
           return true;
         } else {
           setIdentifiedPhone(rawPhone);
+          const resolvedBarber =
+            chosenBarberId ||
+            (typeof window !== "undefined"
+              ? window.localStorage.getItem(PREFERRED_BARBER_STORAGE_KEY)
+              : null);
           setIdentifiedName(fallbackName || "");
           setIdentifiedEmail(fallbackEmail || "");
+          setPreferredBarberId(resolvedBarber ?? null);
           setClientPlanId(null);
           setClientPlanName(null);
           setClientSubscription(null);
@@ -197,6 +227,9 @@ export function CustomerPortal(): ReactNode {
             }
             if (fallbackEmail) {
               window.localStorage.setItem(EMAIL_STORAGE_KEY, fallbackEmail);
+            }
+            if (resolvedBarber) {
+              window.localStorage.setItem(PREFERRED_BARBER_STORAGE_KEY, resolvedBarber);
             }
           }
           return true;
@@ -225,16 +258,23 @@ export function CustomerPortal(): ReactNode {
       const savedPhone = window.localStorage.getItem(PHONE_STORAGE_KEY);
       const savedName = window.localStorage.getItem(NAME_STORAGE_KEY) || "";
       const savedEmail = window.localStorage.getItem(EMAIL_STORAGE_KEY) || "";
+      const savedBarber = window.localStorage.getItem(PREFERRED_BARBER_STORAGE_KEY);
+      if (savedBarber) {
+        setPreferredBarberId(savedBarber);
+      }
       if (savedPhone) {
         setPhone(savedPhone);
         setName(savedName);
         setEmail(savedEmail);
-        void loadPortal(savedPhone, savedName, savedEmail).finally(() => setInitLoading(false));
-        return;
+        void loadPortal(savedPhone, savedName, savedEmail, savedBarber).finally(() => setInitLoading(false));
+      } else {
+        setInitLoading(false);
       }
+      void pullPublicCatalog();
+    } else {
+      setInitLoading(false);
     }
-    setInitLoading(false);
-  }, [loadPortal]);
+  }, [loadPortal, pullPublicCatalog]);
 
   const [pushPermission, setPushPermission] = useState<NotificationPermission>("default");
   const [pushLoading, setPushLoading] = useState<boolean>(false);
@@ -319,10 +359,12 @@ export function CustomerPortal(): ReactNode {
       window.localStorage.removeItem(PHONE_STORAGE_KEY);
       window.localStorage.removeItem(NAME_STORAGE_KEY);
       window.localStorage.removeItem(EMAIL_STORAGE_KEY);
+      window.localStorage.removeItem(PREFERRED_BARBER_STORAGE_KEY);
     }
     setIdentifiedPhone(null);
     setIdentifiedName("");
     setIdentifiedEmail("");
+    setPreferredBarberId(null);
     setClientPlanId(null);
     setClientPlanName(null);
     setClientSubscription(null);
@@ -336,15 +378,33 @@ export function CustomerPortal(): ReactNode {
     setDrawerOpen(false);
   }
 
+  const handleUpdatePreferredBarber = useCallback(
+    async (barberId: string): Promise<void> => {
+      setPreferredBarberId(barberId);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(PREFERRED_BARBER_STORAGE_KEY, barberId);
+      }
+      if (identifiedPhone) {
+        await postCustomerPreferredBarber(identifiedPhone, barberId);
+      }
+    },
+    [identifiedPhone],
+  );
+
   async function handlePhoneSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setError(null);
-    const parsed = customerPortalLookupSchema.safeParse({ phone, name, email });
+    const parsed = customerPortalLookupSchema.safeParse({
+      phone,
+      name,
+      email,
+      preferredBarberId: loginSelectedBarberId,
+    });
     if (!parsed.success) {
       setError(firstZodError(parsed.error));
       return;
     }
-    await loadPortal(parsed.data.phone, parsed.data.name, parsed.data.email);
+    await loadPortal(parsed.data.phone, parsed.data.name, parsed.data.email, loginSelectedBarberId);
   }
 
   useEffect(() => {
@@ -511,6 +571,49 @@ export function CustomerPortal(): ReactNode {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
+
+                {/* Seleção do Barbeiro Favorito no Primeiro Login */}
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-zinc-300">
+                      Barbeiro Favorito
+                    </label>
+                    <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                      Agenda Padrão
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setLoginSelectedBarberId("senna")}
+                      className={cn(
+                        "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                        loginSelectedBarberId === "senna"
+                          ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
+                          : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                      )}
+                    >
+                      <Scissors className="h-3.5 w-3.5 text-army-400" />
+                      Caio Miranda
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLoginSelectedBarberId("barber-2")}
+                      className={cn(
+                        "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                        loginSelectedBarberId === "barber-2"
+                          ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
+                          : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                      )}
+                    >
+                      <Scissors className="h-3.5 w-3.5 text-army-400" />
+                      Will Senna
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-zinc-500 leading-tight">
+                    Você pode agendar com outros barbeiros sempre que necessitar.
+                  </p>
+                </div>
 
                 {error ? (
                   <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/40 px-3 py-2 text-xs text-red-300">
@@ -797,6 +900,46 @@ export function CustomerPortal(): ReactNode {
             </div>
           )}
 
+          {/* Banner de Escolha de Barbeiro Favorito para clientes já identificados */}
+          {identifiedPhone && !preferredBarberId && (
+            <div className="mb-6 rounded-2xl border border-army-500/50 bg-gradient-to-r from-army-950 via-[#0e1611] to-ink-950 p-4 sm:p-5 backdrop-blur-xl shadow-lg shadow-army-950/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in duration-300">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-army-500/20 text-army-400 border border-army-500/30 mt-0.5 shadow-[0_0_12px_rgba(118,143,69,0.25)]">
+                  <Scissors className="h-5 w-5 animate-pulse" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-army-300">
+                      Selecione seu Barbeiro Favorito
+                    </span>
+                    <span className="rounded-full bg-army-500/20 border border-army-500/40 px-2 py-0.2 text-[9px] font-mono font-bold uppercase text-army-300">
+                      Exclusivo
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-300 leading-relaxed max-w-xl">
+                    Quem costuma cuidar do seu visual? Escolha seu profissional para priorizarmos a agenda dele nos seus agendamentos. Você poderá mudar isso quando quiser no seu perfil.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
+                <Button
+                  type="button"
+                  onClick={() => void handleUpdatePreferredBarber("senna")}
+                  className="flex-1 md:flex-initial bg-army-600 hover:bg-army-500 text-white font-bold shadow-md text-xs px-4 py-2 cursor-pointer active:scale-95"
+                >
+                  Caio Miranda
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => void handleUpdatePreferredBarber("barber-2")}
+                  className="flex-1 md:flex-initial bg-army-600 hover:bg-army-500 text-white font-bold shadow-md text-xs px-4 py-2 cursor-pointer active:scale-95"
+                >
+                  Will Senna
+                </Button>
+              </div>
+            </div>
+          )}
+
           <AnimatePresence mode="wait">
             {activeTab === "booking" && (
               <motion.div
@@ -810,7 +953,9 @@ export function CustomerPortal(): ReactNode {
                   initialClient={{
                     name: identifiedName,
                     phone: identifiedPhone,
+                    preferredBarberId,
                   }}
+                  preferredBarberId={preferredBarberId}
                   reschedulingAppointment={reschedulingAppointment}
                   onCancelReschedule={() => {
                     setReschedulingAppointment(null);
@@ -956,6 +1101,9 @@ export function CustomerPortal(): ReactNode {
         }
         onChangeNumber={handleLogout}
         realtime={realtime}
+        preferredBarberId={preferredBarberId}
+        onUpdatePreferredBarber={handleUpdatePreferredBarber}
+        barbers={barbersFromStore}
       />
     </div>
   );

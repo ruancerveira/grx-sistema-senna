@@ -22,9 +22,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       case "deleteClient":
         await repo.removeClient(actor, action.id);
         break;
-      case "createPlan":
-        await repo.insertPlan(actor, action.input);
+      case "createPlan": {
+        const planInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.insertPlan(actor, planInput, action.id);
         break;
+      }
       case "updatePlan":
         await repo.patchPlan(actor, action.id, action.input);
         break;

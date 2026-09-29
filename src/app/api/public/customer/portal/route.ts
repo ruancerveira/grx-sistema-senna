@@ -27,7 +27,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const data = await loadCustomerPortalData(parsed.data.phone, parsed.data.name, parsed.data.email);
+    const data = await loadCustomerPortalData(
+      parsed.data.phone,
+      parsed.data.name,
+      parsed.data.email,
+      parsed.data.preferredBarberId,
+    );
     const response = jsonOk(data);
     response.headers.set("Cache-Control", "no-store");
     return response;

@@ -59,43 +59,49 @@ export default function OverviewPage(): ReactNode {
   const sales = useBarberStore((s) => s.sales);
   const expenses = useBarberStore((s) => s.expenses);
   const services = useBarberStore((s) => s.services);
+  const session = useBarberStore((s) => s.session);
   const { subscriptions } = useSubscriptions();
   const maskBRL = useMaskedBRL();
 
+  const isBarber = session?.role === "barbeiro";
   const [tab, setTab] = useState<OverviewTab>("cortes-planos");
 
   const monthKey = currentMonthKey();
   const today = todayISO();
 
+  // Para o barbeiro parceiro, o escopo não inclui produtos da loja nem despesas do salão
+  const effectiveSales = useMemo(() => (isBarber ? [] : sales), [isBarber, sales]);
+  const effectiveExpenses = useMemo(() => (isBarber ? [] : expenses), [isBarber, expenses]);
+
   const finance = useMemo(
     () =>
       computeMonthlyFinance(
-        { appointments, sales, expenses, clients, plans, subscriptions },
+        { appointments, sales: effectiveSales, expenses: effectiveExpenses, clients, plans, subscriptions },
         monthKey,
       ),
-    [appointments, sales, expenses, clients, plans, subscriptions, monthKey],
+    [appointments, effectiveSales, effectiveExpenses, clients, plans, subscriptions, monthKey],
   );
 
   const trendBarber = useMemo(
     () =>
       computeFinanceTrend(
-        { appointments, sales, expenses, clients, plans, subscriptions },
+        { appointments, sales: effectiveSales, expenses: effectiveExpenses, clients, plans, subscriptions },
         monthKey,
         6,
         "barber",
       ),
-    [appointments, sales, expenses, clients, plans, subscriptions, monthKey],
+    [appointments, effectiveSales, effectiveExpenses, clients, plans, subscriptions, monthKey],
   );
 
   const trendShop = useMemo(
     () =>
       computeFinanceTrend(
-        { appointments, sales, expenses, clients, plans, subscriptions },
+        { appointments, sales: effectiveSales, expenses: effectiveExpenses, clients, plans, subscriptions },
         monthKey,
         6,
         "shop",
       ),
-    [appointments, sales, expenses, clients, plans, subscriptions, monthKey],
+    [appointments, effectiveSales, effectiveExpenses, clients, plans, subscriptions, monthKey],
   );
 
   const todayAppointments = useMemo(
@@ -142,8 +148,19 @@ export default function OverviewPage(): ReactNode {
   );
 
   const revenueSummary = useMemo(
-    () => computeRevenueSummary({ appointments, sales, expenses, clients, plans, subscriptions }, today),
-    [appointments, sales, expenses, clients, plans, subscriptions, today]
+    () =>
+      computeRevenueSummary(
+        {
+          appointments,
+          sales: effectiveSales,
+          expenses: effectiveExpenses,
+          clients,
+          plans,
+          subscriptions,
+        },
+        today,
+      ),
+    [appointments, effectiveSales, effectiveExpenses, clients, plans, subscriptions, today],
   );
 
   const clientName = (id: string): string => clients.find((c) => c.id === id)?.name ?? "Cliente removido";
@@ -153,14 +170,20 @@ export default function OverviewPage(): ReactNode {
     <div className="space-y-6">
       <PageHeader
         title="Visão Geral"
-        description={`Resumo operacional de ${formatMonthKey(monthKey)}.`}
+        description={
+          isBarber
+            ? `Resumo operacional dos seus atendimentos em ${formatMonthKey(monthKey)}.`
+            : `Resumo operacional de ${formatMonthKey(monthKey)}.`
+        }
         actions={<ToggleValuesButton />}
       />
 
       <InstallManagerAppBanner />
 
-      <section aria-label="Faturamento Consolidado" className="space-y-4">
-        <h2 className="text-sm font-semibold text-white">Faturamento Consolidado</h2>
+      <section aria-label={isBarber ? "Meus Rendimentos" : "Faturamento Consolidado"} className="space-y-4">
+        <h2 className="text-sm font-semibold text-white">
+          {isBarber ? "Meus Rendimentos" : "Faturamento Consolidado"}
+        </h2>
         <motion.div
           initial="hidden"
           animate="visible"
@@ -171,29 +194,31 @@ export default function OverviewPage(): ReactNode {
             label="Hoje"
             value={formatBRL(revenueSummary.daily)}
             icon={TrendingUp}
-            hint="Cortes e Senna Shop do dia"
+            hint={isBarber ? "Ganhos com cortes realizados hoje" : "Cortes e Senna Shop do dia"}
           />
           <StatCard
             label="Esta Semana (Últimos 7 dias)"
             value={formatBRL(revenueSummary.weekly)}
             icon={TrendingUp}
-            hint="Cortes e Senna Shop da semana"
+            hint={isBarber ? "Ganhos com cortes dos últimos 7 dias" : "Cortes e Senna Shop da semana"}
           />
           <StatCard
             label="Este Mês"
             value={formatBRL(revenueSummary.monthly)}
             icon={Wallet}
-            hint="Faturamento total consolidado no mês"
+            hint={isBarber ? "Ganhos totais (cortes + planos) no mês" : "Faturamento total consolidado no mês"}
           />
         </motion.div>
       </section>
 
-      <SegmentedTabs
-        items={OVERVIEW_TABS}
-        activeId={tab}
-        onChange={setTab}
-        layoutId="overview-tab-pill"
-      />
+      {!isBarber && (
+        <SegmentedTabs
+          items={OVERVIEW_TABS}
+          activeId={tab}
+          onChange={setTab}
+          layoutId="overview-tab-pill"
+        />
+      )}
 
       {tab === "cortes-planos" ? (
         <section aria-label="Cortes e planos" className="space-y-6">
@@ -228,11 +253,11 @@ export default function OverviewPage(): ReactNode {
               hint={todayAppointments.length > 0 ? `Próximo às ${todayAppointments[0].time}` : "Agenda livre"}
             />
             <StatCard
-              label="Lucro líquido"
-              value={formatBRL(finance.barberNetProfit)}
+              label={isBarber ? "Ganhos Líquidos" : "Lucro líquido"}
+              value={isBarber ? formatBRL(finance.barberRevenue) : formatBRL(finance.barberNetProfit)}
               icon={TrendingUp}
-              tone={finance.barberNetProfit >= 0 ? "positive" : "negative"}
-              hint={`Despesas operacionais: ${formatBRL(finance.totalExpenses)}`}
+              tone={isBarber || finance.barberNetProfit >= 0 ? "positive" : "negative"}
+              hint={isBarber ? "100% dos seus cortes e planos" : `Despesas operacionais: ${formatBRL(finance.totalExpenses)}`}
             />
           </motion.div>
 
@@ -240,8 +265,14 @@ export default function OverviewPage(): ReactNode {
             <Card className="p-5 xl:col-span-3">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Receita × Gastos (Cortes & Planos)</h2>
-                  <p className="text-xs text-zinc-500">Histórico de 6 meses isolado de serviços</p>
+                  <h2 className="text-sm font-semibold text-white">
+                    {isBarber ? "Evolução dos meus rendimentos" : "Receita × Gastos (Cortes & Planos)"}
+                  </h2>
+                  <p className="text-xs text-zinc-500">
+                    {isBarber
+                      ? "Histórico de faturamento dos últimos 6 meses"
+                      : "Histórico de 6 meses isolado de serviços"}
+                  </p>
                 </div>
                 <Link
                   href="/financeiro"
@@ -279,19 +310,21 @@ export default function OverviewPage(): ReactNode {
                     <Area
                       type="monotone"
                       dataKey="receita"
-                      name="Receita"
+                      name={isBarber ? "Rendimento" : "Receita"}
                       stroke="#94ab62"
                       strokeWidth={2}
                       fill="url(#fillReceita)"
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="gastos"
-                      name="Gastos"
-                      stroke="#f87171"
-                      strokeWidth={2}
-                      fill="url(#fillGastos)"
-                    />
+                    {!isBarber && (
+                      <Area
+                        type="monotone"
+                        dataKey="gastos"
+                        name="Gastos"
+                        stroke="#f87171"
+                        strokeWidth={2}
+                        fill="url(#fillGastos)"
+                      />
+                    )}
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

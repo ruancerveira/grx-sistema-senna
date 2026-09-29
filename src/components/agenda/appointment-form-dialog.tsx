@@ -207,7 +207,8 @@ export function AppointmentFormDialog({
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (form === null || submitting) return;
-    setFormError(null);
+    const session = useBarberStore.getState().session;
+    const defaultBarberId = session?.role === "barbeiro" && session.barberId ? session.barberId : undefined;
     const payload: unknown = {
       clientId: form.clientId,
       serviceId: form.serviceId,
@@ -216,6 +217,7 @@ export function AppointmentFormDialog({
       price: Number(form.price.replace(",", ".")),
       status: form.status,
       notes: form.notes,
+      ...(defaultBarberId ? { barberId: defaultBarberId } : {}),
     };
     const parsed = appointmentSchema.safeParse(payload);
     if (!parsed.success) {

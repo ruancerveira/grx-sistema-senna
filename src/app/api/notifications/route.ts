@@ -94,7 +94,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   if (recipientType === "manager") {
-    filterConditions.push(`recipient_type.eq.manager`);
     filterConditions.push(`recipient_id.eq.all`);
   }
 

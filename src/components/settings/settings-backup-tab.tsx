@@ -29,7 +29,6 @@ import { cn } from "@/lib/utils";
 type RestoreMode = "merge" | "replace";
 
 export function SettingsBackupTab(): ReactNode {
-  const syncMode = useBarberStore((s) => s.syncMode);
   const clients = useBarberStore((s) => s.clients);
   const appointments = useBarberStore((s) => s.appointments);
   const services = useBarberStore((s) => s.services);
@@ -242,7 +241,7 @@ export function SettingsBackupTab(): ReactNode {
                   <span>
                     Armazenamento:{" "}
                     <strong className="text-white">
-                      {syncMode === "remote" ? "Postgres Supabase" : "Nuvem Local Persistida"}
+                      Postgres Supabase
                     </strong>
                   </span>
                 </div>

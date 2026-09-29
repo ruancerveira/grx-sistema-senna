@@ -60,6 +60,7 @@ export function mapPlan(row: unknown): Plan | null {
   if (!isRecord(row)) return null;
   return {
     id: asString(row.id),
+    barberId: asString(row.barber_id, "senna"),
     name: asString(row.name),
     description: asString(row.description),
     price: asNumber(row.price),

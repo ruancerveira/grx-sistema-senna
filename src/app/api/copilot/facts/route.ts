@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
 import { buildBarberFacts } from "@/lib/axon/factsAdapter";
@@ -11,7 +11,7 @@ export async function GET(): Promise<NextResponse> {
   if (session === null) return jsonFail("Não autorizado.", 401);
 
   try {
-    const facts = await buildBarberFacts(BARBER_ID);
+    const facts = await buildBarberFacts(BARBER_ID, session.barberId);
     const response = jsonOk(facts);
     response.headers.set("Cache-Control", "no-store");
     return response;

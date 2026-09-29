@@ -1,10 +1,12 @@
 import { admin, fail, safeNotify, writeAudit } from "./core";
+import { findBarber } from "./barbers";
 import type { PriceKind, AppointmentStatus, Appointment } from "@/lib/types";
 import type { AppointmentInput, AgendaClosureInput } from "@/lib/validation";
 
 export interface RawAppointment {
   id: string;
   client_id: string;
+  barber_id?: string | null;
   service_id: string;
   date: string;
   time: string;
@@ -30,6 +32,7 @@ export interface RawClosure {
 
 export interface RawOccupancy {
   id: string;
+  barber_id?: string | null;
   date: string;
   time: string;
   service_id: string;
@@ -40,6 +43,7 @@ export function mapAppointment(a: RawAppointment): Appointment {
   return {
     id: a.id,
     clientId: a.client_id,
+    barberId: a.barber_id ?? "senna",
     serviceId: a.service_id,
     date: a.date,
     time: (a.time || "").substring(0, 5),
@@ -69,6 +73,7 @@ export function mapClosure(c: RawClosure) {
 export function mapOccupancy(a: RawOccupancy) {
   return {
     id: a.id,
+    barberId: a.barber_id ?? "senna",
     date: a.date,
     time: (a.time || "").substring(0, 5),
     serviceId: a.service_id,
@@ -85,6 +90,7 @@ export async function insertAppointment(
 ): Promise<void> {
   const timeFormatted = (input.time || "").substring(0, 5);
   const payload = {
+    barber_id: input.barberId ?? "senna",
     client_id: input.clientId,
     service_id: input.serviceId,
     date: input.date,
@@ -101,6 +107,9 @@ export async function insertAppointment(
   await writeAudit(actor, "criar", "agendamento", null, "Agendamento criado.");
 
   try {
+    const barber = await findBarber(input.barberId ?? "senna");
+    const barberName = barber?.name || "Caio Miranda";
+
     const { data: client } = await admin()
       .from("clients")
       .select("name, phone")
@@ -112,10 +121,10 @@ export async function insertAppointment(
         recipientType: "client",
         recipientId: c.phone,
         title: "✂️ Horário Agendado!",
-        body: `Seu agendamento foi confirmado para ${input.date} às ${timeFormatted} no Studio Senna.`,
+        body: `Seu agendamento foi confirmado para ${input.date} às ${timeFormatted} com ${barberName} no Studio Senna.`,
         category: "appointment_created",
         url: "/agendar?tab=appointments",
-        data: { date: input.date, time: timeFormatted },
+        data: { date: input.date, time: timeFormatted, barberId: input.barberId ?? "senna" },
       });
     }
   } catch {
@@ -268,6 +277,7 @@ export async function bookPublic(
   const timeFmt = timeRaw.substring(0, 5);
 
   const payload = {
+    barber_id: (input as { barberId?: string }).barberId ?? "senna",
     client_id: clientId,
     service_id: serviceId,
     date: input.date,
@@ -292,26 +302,50 @@ export async function bookPublic(
     `Agendamento confirmado para ${String(input.date)} às ${timeFmt}`);
 
   const clientName = typeof input.name === "string" ? input.name : "Cliente";
+  const targetBarberId = typeof input.barberId === "string" && input.barberId ? input.barberId : "senna";
+  const barber = await findBarber(targetBarberId);
+  const barberName = barber?.name || "Caio Miranda";
+  const barberEmail = barber?.email || "all";
 
   await safeNotify({
-    recipientType: "manager", recipientId: "all",
+    recipientType: "manager",
+    recipientId: barberEmail,
     title: "✂️ Novo Agendamento!",
-    body: `${clientName} agendou para ${String(input.date)} às ${timeFmt}.`,
-    category: "appointment_created", url: "/agendamentos",
-    data: { clientName, clientPhone: input.phone, date: input.date, time: timeFmt, serviceId },
+    body: `${clientName} agendou com ${barberName} para ${String(input.date)} às ${timeFmt}.`,
+    category: "appointment_created",
+    url: "/agendamentos",
+    data: { clientName, clientPhone: input.phone, date: input.date, time: timeFmt, serviceId, barberId: targetBarberId },
     priority: "high",
   });
 
   await safeNotify({
-    recipientType: "client", recipientId: String(input.phone),
+    recipientType: "client",
+    recipientId: String(input.phone),
     title: "🎉 Corte Agendado com Sucesso!",
-    body: `Seu horário para ${String(input.date)} às ${timeFmt} foi confirmado no Studio Senna.`,
-    category: "appointment_created", url: "/agendar?tab=appointments",
-    data: { date: input.date, time: timeFmt, serviceId },
+    body: `Seu horário para ${String(input.date)} às ${timeFmt} com ${barberName} foi confirmado no Studio Senna.`,
+    category: "appointment_created",
+    url: "/agendar?tab=appointments",
+    data: { date: input.date, time: timeFmt, serviceId, barberId: targetBarberId },
     priority: "normal",
   });
 
   return { ok: true };
+}
+
+export async function listAvailableStarts(
+  date: string,
+  barberId: string = "senna",
+): Promise<RawOccupancy[]> {
+  const db = admin();
+  const { data, error } = await db
+    .from("appointments")
+    .select("id, date, time, service_id, status")
+    .eq("date", date)
+    .eq("barber_id", barberId ?? "senna")
+    .in("status", ["agendado", "confirmado"]);
+
+  if (error) fail(error, "Falha ao consultar disponibilidade de horários.");
+  return (data ?? []) as RawOccupancy[];
 }
 
 export async function cancelCustomerAppointment(
@@ -319,23 +353,32 @@ export async function cancelCustomerAppointment(
   _phone?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   let clientName = "Cliente";
+  let barberId = "senna";
   try {
-    const { data: appt } = await admin().from("appointments").select("clients(name)").eq("id", id).maybeSingle();
-    const c = (appt as { clients?: { name: string } } | null)?.clients;
-    if (c?.name) clientName = c.name;
+    const { data: appt } = await admin().from("appointments").select("barber_id, clients(name)").eq("id", id).maybeSingle();
+    const c = (appt as { clients?: { name: string }; barber_id?: string } | null);
+    if (c?.clients?.name) clientName = c.clients.name;
+    if (c?.barber_id) barberId = c.barber_id;
   } catch {
     // fallback
   }
+
+  const barber = await findBarber(barberId);
+  const barberName = barber?.name || "Caio Miranda";
+  const barberEmail = barber?.email || "all";
 
   const { error } = await admin().from("appointments").update({ status: "cancelado" }).eq("id", id);
   if (error) return { ok: false, error: "Falha ao cancelar: " + error.message };
 
   await writeAudit("Portal do Cliente", "editar", "agendamento", id, "Agendamento cancelado pelo cliente.");
   await safeNotify({
-    recipientType: "manager", recipientId: "all",
+    recipientType: "manager",
+    recipientId: barberEmail,
     title: "❌ Cancelamento",
-    body: `${clientName} cancelou o agendamento.`,
-    category: "system", url: "/agendamentos",
+    body: `${clientName} cancelou o agendamento com ${barberName}.`,
+    category: "system",
+    url: "/agendamentos",
+    data: { appointmentId: id, barberId },
   });
   return { ok: true };
 }
@@ -352,19 +395,25 @@ export async function rescheduleCustomerAppointment(input: {
   const timeFormatted = (input.time || "").substring(0, 5);
   let clientName = "Cliente";
   let clientPhone = input.phone || "";
+  let barberId = "senna";
 
   try {
     const { data: appt } = await db
       .from("appointments")
-      .select("clients(name, phone)")
+      .select("barber_id, clients(name, phone)")
       .eq("id", input.appointmentId)
       .maybeSingle();
-    const c = (appt as { clients?: { name: string; phone: string } } | null)?.clients;
-    if (c?.name) clientName = c.name;
-    if (!clientPhone && c?.phone) clientPhone = c.phone;
+    const c = (appt as { clients?: { name: string; phone: string }; barber_id?: string } | null);
+    if (c?.clients?.name) clientName = c.clients.name;
+    if (!clientPhone && c?.clients?.phone) clientPhone = c.clients.phone;
+    if (c?.barber_id) barberId = c.barber_id;
   } catch {
     // best-effort
   }
+
+  const barber = await findBarber(barberId);
+  const barberName = barber?.name || "Caio Miranda";
+  const barberEmail = barber?.email || "all";
 
   const { error } = await db.from("appointments").update({
     date: input.date,
@@ -379,21 +428,25 @@ export async function rescheduleCustomerAppointment(input: {
     `Agendamento remarcado para ${input.date} às ${timeFormatted}`);
 
   await safeNotify({
-    recipientType: "manager", recipientId: "all",
+    recipientType: "manager",
+    recipientId: barberEmail,
     title: "🔄 Horário Remarcado!",
-    body: `${clientName} remarcou o corte para ${input.date} às ${timeFormatted}.`,
-    category: "appointment_rescheduled", url: "/agendamentos",
-    data: { appointmentId: input.appointmentId, clientName, date: input.date, time: timeFormatted },
+    body: `${clientName} remarcou o corte com ${barberName} para ${input.date} às ${timeFormatted}.`,
+    category: "appointment_rescheduled",
+    url: "/agendamentos",
+    data: { appointmentId: input.appointmentId, clientName, date: input.date, time: timeFormatted, barberId },
     priority: "normal",
   });
 
   if (clientPhone) {
     await safeNotify({
-      recipientType: "client", recipientId: clientPhone,
+      recipientType: "client",
+      recipientId: clientPhone,
       title: "🔄 Horário Remarcado com Sucesso!",
-      body: `Seu novo horário é ${input.date} às ${timeFormatted} no Studio Senna.`,
-      category: "appointment_rescheduled", url: "/agendar?tab=appointments",
-      data: { appointmentId: input.appointmentId, date: input.date, time: timeFormatted },
+      body: `Seu novo horário é ${input.date} às ${timeFormatted} com ${barberName} no Studio Senna.`,
+      category: "appointment_rescheduled",
+      url: "/agendar?tab=appointments",
+      data: { appointmentId: input.appointmentId, date: input.date, time: timeFormatted, barberId },
     });
   }
 

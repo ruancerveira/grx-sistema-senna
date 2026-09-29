@@ -2,19 +2,20 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { applyRemoteAgendaFromStorage, useBarberStore, useStoreHydrated } from "@/lib/store";
+import { useBarberStore } from "@/lib/store";
 import { subscribeAgendaSync } from "@/lib/store-sync";
 
 const POLL_MS = 12000;
 
 /** Bootstrap remoto + poll controlado. Em /agendar só puxa occupancy público, sem PII do painel. */
 export function StoreSync(): ReactNode {
-  const hydrated = useStoreHydrated();
+  const hydrated = true; // store remoto não precisa de hidratação de localStorage
   const pathname = usePathname();
   const publicSurface = pathname.startsWith("/agendar");
 
   useEffect(() => {
     if (!hydrated) return;
+
     let cancelled = false;
     let inFlight = false;
     let interval: number | null = null;
@@ -23,8 +24,7 @@ export function StoreSync(): ReactNode {
       if (cancelled || inFlight || typeof document === "undefined" || document.visibilityState !== "visible") {
         return;
       }
-      const { syncMode, session, pullStaffState, pullPublicCatalog } = useBarberStore.getState();
-      if (syncMode !== "remote") return;
+      const { session, pullStaffState, pullPublicCatalog } = useBarberStore.getState();
       inFlight = true;
       const run =
         !publicSurface && session !== null ? pullStaffState() : pullPublicCatalog();
@@ -48,10 +48,6 @@ export function StoreSync(): ReactNode {
     document.addEventListener("visibilitychange", onVisible);
 
     const unsub = subscribeAgendaSync(() => {
-      const { syncMode } = useBarberStore.getState();
-      if (syncMode === "local") {
-        applyRemoteAgendaFromStorage();
-      }
     });
 
     return () => {
