@@ -41,3 +41,4 @@ next-env.d.ts
 
 # arquivo de archive local (não vai para o repositório)
 /_archive/
+backup_*.json
