@@ -30,9 +30,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await repo.insertPlan(actor, planInput, action.id);
         break;
       }
-      case "updatePlan":
-        await repo.patchPlan(actor, action.id, action.input);
+      case "updatePlan": {
+        const planInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.patchPlan(actor, action.id, planInput);
         break;
+      }
       case "deletePlan":
         await repo.removePlan(actor, action.id);
         break;
@@ -45,12 +50,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       case "deleteService":
         await repo.removeService(actor, action.id);
         break;
-      case "createAppointment":
-        await repo.insertAppointment(actor, action.input);
+      case "createAppointment": {
+        const apptInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.insertAppointment(actor, apptInput);
         break;
-      case "updateAppointment":
-        await repo.patchAppointment(actor, action.id, action.input);
+      }
+      case "updateAppointment": {
+        const apptInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.patchAppointment(actor, action.id, apptInput);
         break;
+      }
       case "setAppointmentStatus":
         await repo.setAppointmentStatus(actor, action.id, action.status, action.paymentMethod);
         break;
@@ -75,13 +90,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         break;
       }
       case "createExpense":
-        await repo.insertExpense(actor, action.input);
-        break;
       case "updateExpense":
-        await repo.patchExpense(actor, action.id, action.input);
-        break;
       case "deleteExpense":
-        await repo.removeExpense(actor, action.id);
+        if (session.role === "barbeiro") {
+          return jsonFail("Barbeiros não possuem permissão para gerenciar despesas.", 403);
+        }
+        if (action.op === "createExpense") {
+          await repo.insertExpense(actor, action.input);
+        } else if (action.op === "updateExpense") {
+          await repo.patchExpense(actor, action.id, action.input);
+        } else {
+          await repo.removeExpense(actor, action.id);
+        }
         break;
       case "resetOperational":
         if (session.role !== "admin") return jsonFail("Somente administradores.", 403);

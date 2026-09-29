@@ -19,6 +19,6 @@
   - Para clientes já identificados sem barbeiro definido, banner exclusivo exibido para escolha imediata, persistido no banco e localStorage, nunca mais reaparecendo após a seleção.
   - Seção "Barbeiro Favorito" adicionada nas configurações do perfil (`CustomerProfileModal`) permitindo alternar a qualquer momento.
   - Agenda padrão do agendamento (`BookingWizard`) pré-seleciona o barbeiro favorito automaticamente, mantendo o seletor `BarberPicker` livre para visualização e agendamento com qualquer outro profissional ativo.
-
-
+## ⚠️ Domínio API & Tipagem
+- **Tipagem de OccupancySlot em /api/staff/state:** Adicionar `barberId` explicitamente no tipo de `OccupancySlot` (ou equivalente) em `types.ts`, removendo o cast `(o as { barberId?: string })` em `/api/staff/state`.
 
