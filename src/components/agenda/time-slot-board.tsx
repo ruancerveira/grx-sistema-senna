@@ -299,7 +299,9 @@ function BusySlot({
 
         <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 border-t sm:border-t-0 border-white/5 pt-2 sm:pt-0">
           <div className="flex items-center gap-1.5">
-            {appointment.priceKind !== "tabela" ? (
+            {appointment.priceKind === "tabela" && hasPlan && !isExpiredPlan ? (
+              <Badge tone="success">Plano - R$ 0,00</Badge>
+            ) : appointment.priceKind !== "tabela" ? (
               <Badge tone={appointment.priceKind === "cortesia" ? "cortesia" : "desconto"}>
                 {appointment.priceKind === "cortesia" ? "Cortesia" : "Desconto"}
               </Badge>

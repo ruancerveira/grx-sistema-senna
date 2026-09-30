@@ -186,6 +186,7 @@ describe("Fase 7: Notificações, Web Push e Lembretes por Barbeiro, AXON", () =
   });
 
   describe("AXON IA: Isolamento de Fatos por Barbeiro", () => {
+    // Esse teste aciona o modelo de IA e pode demorar, aumentamos o timeout para 30s
     it("deve isolar receita e atendimentos exclusivamente do Will Senna quando barberId for barber-2", async () => {
       vi.mocked(repo.loadSnapshot).mockResolvedValue({
         barbers: [],
@@ -216,6 +217,7 @@ describe("Fase 7: Notificações, Web Push e Lembretes por Barbeiro, AXON", () =
       // Caio deve ver apenas a1 (50)
       expect(factsCaio.kpis.revenueCuts).toBe(50);
       expect(factsCaio.kpis.completedAppointments).toBe(1);
-    });
+    }, 30000);
   });
 });
+
