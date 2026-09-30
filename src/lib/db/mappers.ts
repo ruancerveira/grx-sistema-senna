@@ -139,6 +139,7 @@ export function mapClient(row: unknown): Client | null {
     netPrice: row.net_price != null ? asNumber(row.net_price) : undefined,
     preferredBarberId: row.preferred_barber_id ? asString(row.preferred_barber_id) : undefined,
     active: row.active !== false,
+    birthDate: row.birth_date ? asString(row.birth_date) : undefined,
     createdAt: asString(row.created_at),
   };
 }

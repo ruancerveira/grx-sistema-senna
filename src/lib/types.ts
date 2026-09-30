@@ -61,6 +61,7 @@ export interface Client {
   netPrice?: number;
   preferredBarberId?: string | null;
   active: boolean;
+  birthDate?: string | null;
   readonly createdAt: string;
 }
 

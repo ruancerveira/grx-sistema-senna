@@ -66,6 +66,10 @@ export const clientSchema = z.object({
     isoDate.nullable().optional(),
   ).optional(),
   preferredBarberId: z.string().trim().nullable().optional(),
+  birthDate: z.preprocess(
+    (v) => (v === "" || v === undefined ? null : v),
+    isoDate.nullable().optional(),
+  ).optional(),
 });
 
 export const agendaClosureSchema = z.object({

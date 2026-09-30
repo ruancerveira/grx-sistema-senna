@@ -20,6 +20,7 @@ export function mapClient(c: RawClient) {
     planCanceledAt: c.plan_canceled_at ?? undefined,
     preferredBarberId: c.preferred_barber_id ?? null,
     active: c.active,
+    birthDate: c.birth_date ?? null,
     createdAt: c.created_at,
   };
 }
@@ -43,6 +44,7 @@ export async function insertClient(
     plan_start_date: input.planStartDate ?? null,
     plan_end_date: input.planEndDate ?? null,
     preferred_barber_id: input.preferredBarberId ?? null,
+    birth_date: input.birthDate ?? null,
     // active assumes DB default (true)
   };
   if (id) payload.id = id;
@@ -73,6 +75,9 @@ export async function patchClient(
   };
   if (input.preferredBarberId !== undefined) {
     updatePayload.preferred_barber_id = input.preferredBarberId;
+  }
+  if (input.birthDate !== undefined) {
+    updatePayload.birth_date = input.birthDate;
   }
 
   const { error } = await admin().from("clients").update(updatePayload).eq("id", id);

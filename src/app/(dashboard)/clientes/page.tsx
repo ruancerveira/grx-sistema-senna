@@ -54,6 +54,7 @@ interface ClientFormState {
   customEyebrows: string;
   planStartDate: string;
   planEndDate: string;
+  birthDate: string;
 }
 
 function emptyClientForm(): ClientFormState {
@@ -70,6 +71,7 @@ function emptyClientForm(): ClientFormState {
     customEyebrows: "",
     planStartDate: "",
     planEndDate: "",
+    birthDate: "",
   };
 }
 
@@ -149,6 +151,7 @@ export default function ClientsPage(): ReactNode {
         : "",
       planStartDate: client.planStartDate ?? "",
       planEndDate: client.planEndDate ?? "",
+      birthDate: client.birthDate ?? "",
     });
     setFormError(null);
     setModalOpen(true);
@@ -245,6 +248,8 @@ export default function ClientsPage(): ReactNode {
         form.planStartDate.trim() === "" ? null : form.planStartDate.trim(),
       planEndDate:
         form.planEndDate.trim() === "" ? null : form.planEndDate.trim(),
+      birthDate:
+        form.birthDate.trim() === "" ? null : form.birthDate.trim(),
     };
     const parsed = clientSchema.safeParse(payload);
     if (!parsed.success) {
@@ -582,6 +587,15 @@ export default function ClientsPage(): ReactNode {
             value={form.address}
             onChange={(e) =>
               setForm((f) => ({ ...f, address: e.target.value }))
+            }
+            wrapperClassName="sm:col-span-2"
+          />
+          <TextField
+            label="Data de Nascimento (Opcional)"
+            type="date"
+            value={form.birthDate}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, birthDate: e.target.value }))
             }
             wrapperClassName="sm:col-span-2"
           />

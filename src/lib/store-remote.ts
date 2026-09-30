@@ -72,6 +72,7 @@ export const staffSnapshotSchema = z.object({
       planCanceledAt: z.string().nullable().optional(),
       preferredBarberId: z.string().nullable().optional(),
       active: z.boolean(),
+      birthDate: z.string().nullable().optional(),
       createdAt: z.string(),
     }),
   ),

@@ -60,6 +60,7 @@ export interface RawClient {
   net_price: number | string | null;
   preferred_barber_id?: string | null;
   active: boolean;
+  birth_date?: string | null;
   created_at: string;
 }
 
