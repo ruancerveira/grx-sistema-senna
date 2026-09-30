@@ -1,5 +1,6 @@
 import 'server-only';
 import type { ClientInput } from '@/lib/validation';
+import type { Client } from '@/lib/types';
 import { admin, writeAudit, fail, type RawClient } from './core';
 
 export function mapClient(c: RawClient) {
@@ -95,4 +96,18 @@ export async function archiveClient(actor: string, id: string): Promise<void> {
   const { error } = await admin().from("clients").update({ active: false }).eq("id", id);
   if (error) fail(error, "Falha ao arquivar cliente.");
   await writeAudit(actor, "arquivar", "cliente", id, "Cliente arquivado.");
+}
+
+export async function getBirthdaysToday(month: number, day: number): Promise<Client[]> {
+  const { data, error } = await admin().rpc("get_active_birthdays", { p_month: month, p_day: day });
+  if (error) fail(error, "Erro ao buscar aniversariantes");
+  if (!data) return [];
+  return (data as RawClient[]).map(mapClient);
+}
+
+export async function findClientByPhone(phone: string): Promise<Client | null> {
+  const { data, error } = await admin().from("clients").select("*").eq("phone", phone).maybeSingle();
+  if (error) fail(error, "Erro ao buscar cliente por telefone");
+  if (!data) return null;
+  return mapClient(data as RawClient);
 }

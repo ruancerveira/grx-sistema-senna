@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mapClient, insertClient, patchClient, removeClient, archiveClient } from './clients';
+import { mapClient, insertClient, patchClient, removeClient, archiveClient, getBirthdaysToday, findClientByPhone } from './clients';
 import { admin } from './core';
 import type { RawClient } from './core';
 
@@ -102,5 +102,80 @@ describe('Clients Repository', () => {
     
     expect(chain.update).toHaveBeenCalledWith({ active: false });
     expect(chain.eq).toHaveBeenCalledWith('id', 'client-id');
+  });
+
+  it('getBirthdaysToday calls RPC function and maps results correctly', async () => {
+    const mockRpc = vi.fn().mockResolvedValue({
+      data: [{
+        id: 'c-aniversariante', name: 'Ani', phone: '123', address: null, email: null,
+        plan_id: null, default_price: 10, notes: null, custom_cuts: null, custom_beards: null,
+        custom_eyebrows: null, plan_start_date: null, plan_end_date: null, plan_canceled_at: null,
+        payment_method: null, fee_amount: null, net_price: null, preferred_barber_id: null, 
+        active: true, birth_date: '1990-05-10', created_at: '2026'
+      }],
+      error: null
+    });
+    (admin as any).mockReturnValue({ rpc: mockRpc });
+
+    const results = await getBirthdaysToday(5, 10);
+
+    expect(mockRpc).toHaveBeenCalledWith('get_active_birthdays', { p_month: 5, p_day: 10 });
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe('c-aniversariante');
+    expect(results[0].name).toBe('Ani');
+    expect(results[0].birthDate).toBe('1990-05-10');
+  });
+
+  it('getBirthdaysToday throws when RPC returns error', async () => {
+    const mockRpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: new Error('RPC failed')
+    });
+    (admin as any).mockReturnValue({ rpc: mockRpc });
+
+    await expect(getBirthdaysToday(5, 10)).rejects.toThrow('Erro ao buscar aniversariantes');
+  });
+
+  it('getBirthdaysToday returns empty array when no birthdays today', async () => {
+    const mockRpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    (admin as any).mockReturnValue({ rpc: mockRpc });
+
+    const results = await getBirthdaysToday(3, 15);
+    expect(results).toHaveLength(0);
+  });
+
+  it('findClientByPhone returns client when found', async () => {
+    const mockMaybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        id: 'c-1', name: 'Ani', phone: '55119999', address: null, email: null,
+        plan_id: null, default_price: 10, notes: null, custom_cuts: null, custom_beards: null,
+        custom_eyebrows: null, plan_start_date: null, plan_end_date: null, plan_canceled_at: null,
+        payment_method: null, fee_amount: null, net_price: null, preferred_barber_id: null, 
+        active: true, birth_date: null, created_at: '2026'
+      },
+      error: null
+    });
+    const chain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle }),
+    };
+    (admin as any).mockReturnValue({ from: () => chain });
+
+    const result = await findClientByPhone('55119999');
+    expect(chain.select).toHaveBeenCalledWith('*');
+    expect(chain.eq).toHaveBeenCalledWith('phone', '55119999');
+    expect(result?.id).toBe('c-1');
+  });
+
+  it('findClientByPhone returns null when not found', async () => {
+    const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
+    const chain = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle }),
+    };
+    (admin as any).mockReturnValue({ from: () => chain });
+
+    const result = await findClientByPhone('55110000');
+    expect(result).toBeNull();
   });
 });
