@@ -80,11 +80,13 @@ export default function ClientsPage(): ReactNode {
   const createClient = useBarberStore((s) => s.createClient);
   const updateClient = useBarberStore((s) => s.updateClient);
   const deleteClient = useBarberStore((s) => s.deleteClient);
+  const archiveClient = useBarberStore((s) => s.archiveClient);
 
   const [search, setSearch] = useState<string>("");
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [isDeletingClient, setIsDeletingClient] = useState<boolean>(false);
   const [deleteClientError, setDeleteClientError] = useState<string | null>(
     null,
@@ -100,7 +102,7 @@ export default function ClientsPage(): ReactNode {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const base = [...clients].sort((a, b) =>
+    const base = [...clients].filter((c) => c.active !== false).sort((a, b) =>
       a.name.localeCompare(b.name, "pt-BR"),
     );
     if (term === "") return base;
@@ -300,19 +302,23 @@ export default function ClientsPage(): ReactNode {
     setIsDeletingClient(true);
     setDeleteClientError(null);
     const clientName = deletingClient?.name ?? "Cliente";
-    const result = await deleteClient(deletingId);
+    const isArchiving = appointments.some(a => a.clientId === deletingId);
+
+    const result = isArchiving ? await archiveClient(deletingId) : await deleteClient(deletingId);
+    
     setIsDeletingClient(false);
     if (!result.ok) {
       setDeleteClientError(result.error);
       return;
     }
     setDeletingId(null);
-    setToastMessage(`Cliente "${clientName}" removido com sucesso.`);
+    setToastMessage(isArchiving ? `Cliente "${clientName}" arquivado com sucesso.` : `Cliente "${clientName}" removido com sucesso.`);
     setTimeout(() => setToastMessage(null), 4000);
   }
 
   const deletingClient =
     deletingId !== null ? clients.find((c) => c.id === deletingId) : undefined;
+  const isArchiving = deletingId !== null && appointments.some(a => a.clientId === deletingId);
 
   return (
     <div className="space-y-6">
@@ -773,7 +779,7 @@ export default function ClientsPage(): ReactNode {
 
       <Modal
         open={deletingId !== null}
-        title="Excluir cliente"
+        title={isArchiving ? "Arquivar cliente" : "Excluir cliente"}
         onClose={() => {
           if (!isDeletingClient) {
             setDeletingId(null);
@@ -783,12 +789,24 @@ export default function ClientsPage(): ReactNode {
         maxWidth="max-w-sm"
       >
         <p className="text-sm text-zinc-400">
-          Excluir{" "}
-          <span className="font-semibold text-white">
-            {deletingClient?.name ?? "cliente"}
-          </span>{" "}
-          também remove todos os agendamentos vinculados. Essa ação não pode ser
-          desfeita.
+          {isArchiving ? (
+            <>
+              Arquivar{" "}
+              <span className="font-semibold text-white">
+                {deletingClient?.name ?? "cliente"}
+              </span>{" "}
+              preservará o histórico de agendamentos contábeis, mas ele não
+              aparecerá mais na lista de clientes ativos.
+            </>
+          ) : (
+            <>
+              Excluir{" "}
+              <span className="font-semibold text-white">
+                {deletingClient?.name ?? "cliente"}
+              </span>{" "}
+              também remove todos os agendamentos vinculados. Essa ação não pode ser desfeita.
+            </>
+          )}
         </p>
 
         {deleteClientError ? (
@@ -813,13 +831,15 @@ export default function ClientsPage(): ReactNode {
             Cancelar
           </Button>
           <Button
-            variant="danger"
+            variant={isArchiving ? "secondary" : "danger"}
             className="w-full sm:w-auto"
             onClick={() => void handleConfirmDeleteClient()}
             disabled={isDeletingClient}
           >
             <Trash2 className="h-4 w-4" />
-            {isDeletingClient ? "Excluindo..." : "Excluir cliente"}
+            {isDeletingClient
+              ? isArchiving ? "Arquivando..." : "Excluindo..."
+              : isArchiving ? "Arquivar cliente" : "Excluir cliente"}
           </Button>
         </div>
       </Modal>

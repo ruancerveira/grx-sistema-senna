@@ -19,6 +19,7 @@ export function mapClient(c: RawClient) {
     planEndDate: c.plan_end_date ?? undefined,
     planCanceledAt: c.plan_canceled_at ?? undefined,
     preferredBarberId: c.preferred_barber_id ?? null,
+    active: c.active,
     createdAt: c.created_at,
   };
 }
@@ -42,6 +43,7 @@ export async function insertClient(
     plan_start_date: input.planStartDate ?? null,
     plan_end_date: input.planEndDate ?? null,
     preferred_barber_id: input.preferredBarberId ?? null,
+    // active assumes DB default (true)
   };
   if (id) payload.id = id;
 
@@ -82,4 +84,10 @@ export async function removeClient(actor: string, id: string): Promise<void> {
   const { error } = await admin().from("clients").delete().eq("id", id);
   if (error) fail(error, "Falha ao remover cliente.");
   await writeAudit(actor, "excluir", "cliente", id, "Cliente removido.");
+}
+
+export async function archiveClient(actor: string, id: string): Promise<void> {
+  const { error } = await admin().from("clients").update({ active: false }).eq("id", id);
+  if (error) fail(error, "Falha ao arquivar cliente.");
+  await writeAudit(actor, "arquivar", "cliente", id, "Cliente arquivado.");
 }

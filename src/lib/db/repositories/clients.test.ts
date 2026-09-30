@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mapClient, insertClient, patchClient, removeClient } from './clients';
+import { mapClient, insertClient, patchClient, removeClient, archiveClient } from './clients';
 import { admin } from './core';
 import type { RawClient } from './core';
 
@@ -45,7 +45,7 @@ describe('Clients Repository', () => {
       id: '123', name: 'Z', phone: '99', address: null, email: null,
       plan_id: null, default_price: 10, notes: null, custom_cuts: null, custom_beards: null,
       custom_eyebrows: null, plan_start_date: null, plan_end_date: null, plan_canceled_at: null,
-      payment_method: null, fee_amount: null, net_price: null, created_at: '2026'
+      payment_method: null, fee_amount: null, net_price: null, preferred_barber_id: null, active: true, created_at: '2026'
     };
     const mapped = mapClient(raw);
     expect(mapped.id).toBe('123');
@@ -86,5 +86,18 @@ describe('Clients Repository', () => {
     expect(mockFrom).toHaveBeenCalledWith('clients');
     expect(mockDelete).toHaveBeenCalled();
     expect(mockEq).toHaveBeenCalledWith('id', 'client-id');
+  });
+
+  it('archiveClient sets active to false via update', async () => {
+    const chain = {
+      update: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockResolvedValue({ error: null }),
+    };
+    (admin as any).mockReturnValue({ from: () => chain });
+    
+    await archiveClient('Actor', 'client-id');
+    
+    expect(chain.update).toHaveBeenCalledWith({ active: false });
+    expect(chain.eq).toHaveBeenCalledWith('id', 'client-id');
   });
 });

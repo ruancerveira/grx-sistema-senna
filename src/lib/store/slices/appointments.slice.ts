@@ -55,6 +55,7 @@ function buildPublicClient(input: PublicBookingInput, servicePrice: number): Cli
     planId: null,
     defaultPrice: servicePrice,
     notes: "",
+    active: true,
   };
 }
 

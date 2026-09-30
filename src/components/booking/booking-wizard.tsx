@@ -141,6 +141,7 @@ export function BookingWizard({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+
   useEffect(() => {
     if (ready && draft === null) {
       if (reschedulingAppointment) {
@@ -209,10 +210,13 @@ export function BookingWizard({
     }
   }, [initialClient, reschedulingAppointment]);
 
-  const activeServices = useMemo(
-    () => services.filter((service) => service.active),
-    [services],
-  );
+  const activeServices = useMemo(() => {
+    let list = services.filter((service) => service.active);
+    if (draft?.barberId) {
+      list = list.filter((s) => (s.barberId ?? "senna") === draft.barberId);
+    }
+    return list;
+  }, [services, draft?.barberId]);
   const selectedService =
     activeServices.find((service) => service.id === draft?.serviceId) ?? null;
 

@@ -429,9 +429,12 @@ export function CustomerPortal(): ReactNode {
   ).length;
 
   const resolvedPlans = useMemo(() => {
-    if (portalPlans.length > 0) return portalPlans;
-    return plansFromStore;
-  }, [portalPlans, plansFromStore]);
+    let plans = portalPlans.length > 0 ? portalPlans : plansFromStore;
+    if (preferredBarberId) {
+      plans = plans.filter((p) => (p.barberId ?? "senna") === preferredBarberId);
+    }
+    return plans;
+  }, [portalPlans, plansFromStore, preferredBarberId]);
 
   const clientPlan = useMemo(() => {
     if (!clientPlanId && !clientSubscription) return null;

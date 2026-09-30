@@ -60,6 +60,7 @@ export interface Client {
   feeAmount?: number;
   netPrice?: number;
   preferredBarberId?: string | null;
+  active: boolean;
   readonly createdAt: string;
 }
 
@@ -148,6 +149,7 @@ export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
 
 export interface Service {
   readonly id: ID;
+  barberId?: string;
   name: string;
   price: number;
   durationMin: number;

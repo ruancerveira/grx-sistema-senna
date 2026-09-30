@@ -59,6 +59,7 @@ export interface RawClient {
   fee_amount: number | string | null;
   net_price: number | string | null;
   preferred_barber_id?: string | null;
+  active: boolean;
   created_at: string;
 }
 

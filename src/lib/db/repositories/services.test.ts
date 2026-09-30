@@ -24,7 +24,7 @@ describe("Domain: Services", () => {
 
   describe("mapService", () => {
     it("deve mapear os campos e converter tipos numéricos", () => {
-      const raw = { id: "srv-1", name: "Corte", price: "50.00", duration_min: "30", active: true };
+      const raw = { id: "srv-1", barber_id: "senna", name: "Corte", price: "50.00", duration_min: "30", active: true };
       const srv = mapService(raw);
       expect(srv.price).toBe(50);
       expect(srv.durationMin).toBe(30);
@@ -37,7 +37,7 @@ describe("Domain: Services", () => {
       const chain = makeChain(null, null);
       vi.mocked(core.admin).mockReturnValue({ from: () => chain } as any);
       
-      await insertService("admin", { name: "Corte", price: 50, durationMin: 30, active: true });
+      await insertService("admin", { name: "Corte", price: 50, durationMin: 30, active: true, barberId: 'senna' });
       expect(chain.insert).toHaveBeenCalledWith(expect.objectContaining({ duration_min: 30 }));
       expect(core.writeAudit).toHaveBeenCalledWith("admin", "criar", "servico", null, expect.any(String));
     });

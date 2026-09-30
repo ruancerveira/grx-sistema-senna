@@ -37,6 +37,7 @@ const barberRowSchema = z.object({
 
 const serviceRowSchema = z.object({
   id: z.string(),
+  barberId: z.string().optional(),
   name: z.string(),
   price: money,
   durationMin: z.number(),
@@ -69,6 +70,8 @@ export const staffSnapshotSchema = z.object({
       planStartDate: z.string().nullable().optional(),
       planEndDate: z.string().nullable().optional(),
       planCanceledAt: z.string().nullable().optional(),
+      preferredBarberId: z.string().nullable().optional(),
+      active: z.boolean(),
       createdAt: z.string(),
     }),
   ),
@@ -491,6 +494,7 @@ export const remoteMutate: {
   createClient: (input: ClientInput, id?: string) => Promise<StoreResult>;
   updateClient: (id: string, input: ClientInput) => Promise<StoreResult>;
   deleteClient: (id: string) => Promise<StoreResult>;
+  archiveClient: (id: string) => Promise<StoreResult>;
   createPlan: (input: PlanInput) => Promise<StoreResult>;
   updatePlan: (id: string, input: PlanInput) => Promise<StoreResult>;
   deletePlan: (id: string) => Promise<StoreResult>;
@@ -515,6 +519,7 @@ export const remoteMutate: {
   createClient: (input, id) => mutate({ op: "createClient", input, id }),
   updateClient: (id, input) => mutate({ op: "updateClient", id, input }),
   deleteClient: (id) => mutate({ op: "deleteClient", id }),
+  archiveClient: (id) => mutate({ op: "archiveClient", id }),
   createPlan: (input) => mutate({ op: "createPlan", input }),
   updatePlan: (id, input) => mutate({ op: "updatePlan", id, input }),
   deletePlan: (id) => mutate({ op: "deletePlan", id }),

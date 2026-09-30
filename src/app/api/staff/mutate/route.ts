@@ -41,12 +41,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       case "deletePlan":
         await repo.removePlan(actor, action.id);
         break;
-      case "createService":
-        await repo.insertService(actor, action.input);
+      case "archiveClient":
+        await repo.archiveClient(actor, action.id);
         break;
-      case "updateService":
-        await repo.patchService(actor, action.id, action.input);
+      case "createService": {
+        const srvInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.insertService(actor, srvInput);
         break;
+      }
+      case "updateService": {
+        const srvInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.patchService(actor, action.id, srvInput);
+        break;
+      }
       case "deleteService":
         await repo.removeService(actor, action.id);
         break;

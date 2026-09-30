@@ -3,6 +3,7 @@ import type { ServiceInput } from "@/lib/validation";
 
 export interface RawService {
   id: string;
+  barber_id: string;
   name: string;
   price: number | string;
   duration_min: number | string;
@@ -12,6 +13,7 @@ export interface RawService {
 export function mapService(s: RawService) {
   return {
     id: s.id,
+    barberId: s.barber_id,
     name: s.name,
     price: Number(s.price),
     durationMin: Number(s.duration_min),
@@ -21,6 +23,7 @@ export function mapService(s: RawService) {
 
 export async function insertService(actor: string, input: ServiceInput): Promise<void> {
   const { error } = await admin().from("services").insert({
+    barber_id: input.barberId ?? 'senna',
     name: input.name,
     price: input.price,
     duration_min: input.durationMin,

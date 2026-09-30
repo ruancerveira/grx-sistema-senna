@@ -137,6 +137,7 @@ export const planSchema = z
   );
 
 export const serviceSchema = z.object({
+  barberId: z.string().optional(),
   name: z.string().trim().min(2, "Nome do serviço é obrigatório").max(80),
   price: money.refine((v) => v > 0, "Preço deve ser maior que zero"),
   durationMin: z

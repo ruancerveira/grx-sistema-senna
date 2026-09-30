@@ -30,6 +30,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       snapshot.plans = snapshot.plans.filter(
         (p) => (p.barberId ?? "senna") === session.barberId,
       );
+      // Serviços próprios do barbeiro
+      snapshot.services = snapshot.services.filter(
+        (s) => (s.barberId ?? "senna") === session.barberId,
+      );
       // Despesas corporativas da barbearia e auditoria global não são expostas ao barbeiro
       snapshot.expenses = [];
       snapshot.audit = [];

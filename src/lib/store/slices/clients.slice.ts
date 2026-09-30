@@ -11,6 +11,7 @@ export interface ClientsSlice {
   createClient: (input: ClientInput) => Promise<StoreResult>;
   updateClient: (id: string, input: ClientInput) => Promise<StoreResult>;
   deleteClient: (id: string) => Promise<StoreResult>;
+  archiveClient: (id: string) => Promise<StoreResult>;
 }
 
 export const createClientsSlice: StateCreator<
@@ -25,7 +26,7 @@ export const createClientsSlice: StateCreator<
     if (denyAnonymous(get().session)) return STAFF_DENIED;
     const prevClients = get().clients;
     const prevAudit = get().audit;
-    const client: Client = { id: uid(), createdAt: nowISO(), ...input };
+    const client: Client = { id: uid(), createdAt: nowISO(), active: true, ...input };
     
     set((state) => ({
       clients: [client, ...state.clients],
@@ -97,6 +98,32 @@ export const createClientsSlice: StateCreator<
     return get().runRemote(
       () => remoteMutate.deleteClient(id),
       () => set({ clients: prevClients, appointments: prevAppointments, audit: prevAudit })
+    );
+  },
+
+  archiveClient: async (id) => {
+    if (denyAnonymous(get().session)) return STAFF_DENIED;
+    const prevClients = get().clients;
+    const prevAudit = get().audit;
+    const client = prevClients.find((c) => c.id === id);
+    
+    set((state) => ({
+      clients: state.clients.map((c) => (c.id === id ? { ...c, active: false } : c)),
+      audit: pushAudit(
+        state.audit,
+        auditEntry(
+          actorOf(state.session),
+          "arquivar",
+          "cliente",
+          id,
+          `Cliente "${client?.name ?? id}" arquivado.`
+        )
+      ),
+    }));
+    
+    return get().runRemote(
+      () => remoteMutate.archiveClient(id),
+      () => set({ clients: prevClients, audit: prevAudit })
     );
   },
 });

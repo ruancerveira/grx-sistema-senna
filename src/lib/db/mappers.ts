@@ -108,6 +108,7 @@ export function mapService(row: unknown): Service | null {
   if (!isRecord(row)) return null;
   return {
     id: asString(row.id),
+    barberId: row.barber_id ? asString(row.barber_id) : undefined,
     name: asString(row.name),
     price: asNumber(row.price),
     durationMin: asNumber(row.duration_min),
@@ -136,6 +137,8 @@ export function mapClient(row: unknown): Client | null {
     paymentMethod: row.payment_method ? asString(row.payment_method) : undefined,
     feeAmount: row.fee_amount != null ? asNumber(row.fee_amount) : undefined,
     netPrice: row.net_price != null ? asNumber(row.net_price) : undefined,
+    preferredBarberId: row.preferred_barber_id ? asString(row.preferred_barber_id) : undefined,
+    active: row.active !== false,
     createdAt: asString(row.created_at),
   };
 }

@@ -191,7 +191,7 @@ describe("Fase 7: Notificações, Web Push e Lembretes por Barbeiro, AXON", () =
       vi.mocked(repo.loadSnapshot).mockResolvedValue({
         barbers: [],
         clients: [],
-        services: [{ id: "srv-1", name: "Corte Social", price: 50, durationMin: 30, active: true }],
+        services: [{ id: "srv-1", name: "Corte Social", price: 50, durationMin: 30, active: true, barberId: 'senna' }],
         plans: [],
         products: [],
         sales: [],

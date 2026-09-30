@@ -68,6 +68,7 @@ describe("Customer Preferred Barber Feature", () => {
         fee_amount: null,
         net_price: null,
         preferred_barber_id: "barber-2",
+        active: true,
         created_at: new Date().toISOString(),
       };
 
@@ -95,6 +96,7 @@ describe("Customer Preferred Barber Feature", () => {
         fee_amount: null,
         net_price: null,
         preferred_barber_id: null,
+        active: true,
         created_at: new Date().toISOString(),
       };
 

@@ -20,6 +20,7 @@ describe("Finance Logic - Multi-Barber Scoping", () => {
     defaultPrice: 0,
     notes: null,
     createdAt: today,
+    active: true,
   };
 
   const client2: Client = {
@@ -32,6 +33,7 @@ describe("Finance Logic - Multi-Barber Scoping", () => {
     defaultPrice: 0,
     notes: null,
     createdAt: today,
+    active: true,
   };
 
   const planCaio: Plan = {
