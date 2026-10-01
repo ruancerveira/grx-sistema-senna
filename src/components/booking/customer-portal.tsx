@@ -39,7 +39,7 @@ import { CustomerNotificationsTab } from "@/components/booking/customer-notifica
 import { CustomerSidebar, type CustomerTab } from "@/components/booking/customer-sidebar";
 import { CustomerMobileNavBar } from "@/components/layout/customer-mobile-nav-bar";
 import { BookingWizard } from "@/components/booking/booking-wizard";
-import { postCustomerPreferredBarber, type CustomerSubscriptionData } from "@/lib/store-remote";
+import { postCustomerPreferredBarber, mutateCustomerBirthDate, type CustomerSubscriptionData } from "@/lib/store-remote";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { CustomerProfileModal } from "@/components/profile/customer-profile-modal";
 import { useRealtimeNotifications } from "@/lib/notifications/use-realtime-notifications";
@@ -73,6 +73,10 @@ export function CustomerPortal(): ReactNode {
   const [clientPlanName, setClientPlanName] = useState<string | null>(null);
   const [clientSubscription, setClientSubscription] = useState<CustomerSubscriptionData | null>(null);
   const [clientCustomDetails, setClientCustomDetails] = useState<CustomPlanDetails | null>(null);
+  const [clientBirthDate, setClientBirthDate] = useState<string | null>(null);
+  const [dismissedBirthdayBanner, setDismissedBirthdayBanner] = useState<boolean>(false);
+  const [birthdayInput, setBirthdayInput] = useState<string>("");
+  const [isSavingBirthday, setIsSavingBirthday] = useState<boolean>(false);
 
   const [clientAppointments, setClientAppointments] = useState<Appointment[]>([]);
   const [reschedulingAppointment, setReschedulingAppointment] = useState<Appointment | null>(null);
@@ -165,6 +169,7 @@ export function CustomerPortal(): ReactNode {
           setClientPlanName(data.client?.planName ?? null);
           setClientSubscription(data.subscription ?? null);
           setClientAppointments(data.appointments ?? []);
+          setClientBirthDate(data.client?.birthDate ?? null);
 
           if (data.plans && data.plans.length > 0) {
             setPortalPlans(data.plans);
@@ -190,6 +195,10 @@ export function CustomerPortal(): ReactNode {
             });
           } else {
             setClientCustomDetails(null);
+          }
+
+          if (typeof document !== "undefined") {
+            document.cookie = `${PHONE_STORAGE_KEY}=${encodeURIComponent(rawPhone)}; path=/; max-age=31536000; SameSite=Lax`;
           }
 
           if (typeof window !== "undefined") {
@@ -220,6 +229,10 @@ export function CustomerPortal(): ReactNode {
           setClientSubscription(null);
           setClientCustomDetails(null);
           setClientAppointments([]);
+          setClientBirthDate(null);
+          if (typeof document !== "undefined") {
+            document.cookie = `${PHONE_STORAGE_KEY}=${encodeURIComponent(rawPhone)}; path=/; max-age=31536000; SameSite=Lax`;
+          }
           if (typeof window !== "undefined") {
             window.localStorage.setItem(PHONE_STORAGE_KEY, rawPhone);
             if (fallbackName) {
@@ -361,6 +374,12 @@ export function CustomerPortal(): ReactNode {
       window.localStorage.removeItem(EMAIL_STORAGE_KEY);
       window.localStorage.removeItem(PREFERRED_BARBER_STORAGE_KEY);
     }
+    if (typeof document !== "undefined") {
+      document.cookie = `${PHONE_STORAGE_KEY}=; path=/; max-age=0; SameSite=Lax`;
+    }
+    setClientBirthDate(null);
+    setDismissedBirthdayBanner(false);
+    setBirthdayInput("");
     setIdentifiedPhone(null);
     setIdentifiedName("");
     setIdentifiedEmail("");
@@ -406,6 +425,23 @@ export function CustomerPortal(): ReactNode {
     }
     await loadPortal(parsed.data.phone, parsed.data.name, parsed.data.email, loginSelectedBarberId);
   }
+
+  const handleSaveBirthday = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    if (!birthdayInput) return;
+    setIsSavingBirthday(true);
+    try {
+      const ok = await mutateCustomerBirthDate(birthdayInput);
+      if (ok) {
+        setClientBirthDate(birthdayInput);
+        setDismissedBirthdayBanner(true);
+      }
+    } catch {
+      // Fallback silencioso
+    } finally {
+      setIsSavingBirthday(false);
+    }
+  };
 
   useEffect(() => {
     async function loadPublicPlans(): Promise<void> {
@@ -829,6 +865,54 @@ export function CustomerPortal(): ReactNode {
           <div className="mb-6">
             <InstallAppBanner />
           </div>
+
+          {/* Banner de Captação de Aniversário para clientes sem data cadastrada */}
+          {identifiedPhone && !clientBirthDate && !dismissedBirthdayBanner && (
+            <div className="mb-6 rounded-2xl border border-white/10 bg-[#161a17] p-4 sm:p-5 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in duration-300">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-army-500/20 text-army-400 border border-army-500/30 mt-0.5 shadow-sm">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-200">
+                      Quando é seu aniversário?
+                    </span>
+                    <span className="rounded-full bg-army-500/20 border border-army-500/40 px-2 py-0.5 text-[9px] font-mono font-bold uppercase text-army-300">
+                      Benefício
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-zinc-400 leading-relaxed max-w-xl">
+                    Cadastre sua data de nascimento para receber condições exclusivas e lembretes comemorativos no Studio Senna.
+                  </p>
+                </div>
+              </div>
+              <form onSubmit={handleSaveBirthday} className="flex flex-wrap items-center gap-2.5 w-full md:w-auto mt-2 md:mt-0">
+                <input
+                  type="date"
+                  required
+                  value={birthdayInput}
+                  onChange={(e) => setBirthdayInput(e.target.value)}
+                  className="rounded-xl border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-army-400 focus:outline-none focus:ring-1 focus:ring-army-400"
+                />
+                <Button
+                  type="submit"
+                  disabled={isSavingBirthday || !birthdayInput}
+                  className="bg-army-600 hover:bg-army-500 text-white font-bold text-xs px-4 py-1.5 shadow-md"
+                >
+                  {isSavingBirthday ? "Salvando..." : "Salvar data"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setDismissedBirthdayBanner(true)}
+                  className="rounded-lg p-1.5 text-zinc-500 hover:text-zinc-300 hover:bg-white/5 transition-colors"
+                  title="Dispensar aviso"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
+          )}
 
           {/* Banner Inteligente de Ativação de Notificações Push no Celular / PC */}
           {isPushNotificationSupported() && pushPermission === "default" && !dismissPushBanner && (

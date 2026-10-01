@@ -348,6 +348,7 @@ export interface CustomerPortalResponse {
     cancelRequestedAt?: string | null;
     planCanceledAt?: string | null;
     preferredBarberId?: string | null;
+    birthDate?: string | null;
     createdAt?: string;
   } | null;
   subscription?: CustomerSubscriptionData | null;
@@ -356,6 +357,21 @@ export interface CustomerPortalResponse {
   plans: Plan[];
   occupancy: SlotOccupancy[];
   barbers?: import("@/lib/types").Barber[];
+}
+
+export async function mutateCustomerBirthDate(birthDate: string | null): Promise<boolean> {
+  try {
+    const response = await fetch("/api/public/customer/mutate", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ birthDate }),
+      signal: AbortSignal.timeout(10000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchCustomerPortal(
@@ -367,7 +383,7 @@ export async function fetchCustomerPortal(
   try {
     const response = await fetch("/api/public/customer/portal", {
       method: "POST",
-      credentials: "omit",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone, name, email, preferredBarberId }),
       signal: AbortSignal.timeout(10000),

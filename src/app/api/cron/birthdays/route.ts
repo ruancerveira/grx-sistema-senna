@@ -44,7 +44,8 @@ export async function GET(request: Request): Promise<NextResponse> {
             recipientType: "client",
             recipientId: client.phone,
             title: "🎂 Feliz Aniversário!",
-            body: `Olá ${client.name}! O Studio Senna deseja a você um excelente aniversário cheio de estilo e conquistas!`
+            body: `Olá ${client.name}! O Studio Senna deseja a você um excelente aniversário cheio de estilo e conquistas!`,
+            category: "system",
           });
           sent++;
         } catch (err) {

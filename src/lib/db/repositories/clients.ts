@@ -58,32 +58,30 @@ export async function insertClient(
 export async function patchClient(
   actor: string,
   id: string,
-  input: ClientInput,
+  input: Partial<ClientInput>,
 ): Promise<void> {
-  const updatePayload: Record<string, unknown> = {
-    name: input.name,
-    phone: input.phone,
-    address: input.address,
-    email: input.email,
-    plan_id: input.planId,
-    default_price: input.defaultPrice,
-    notes: input.notes,
-    custom_cuts: input.customCuts ?? 0,
-    custom_beards: input.customBeards ?? 0,
-    custom_eyebrows: input.customEyebrows ?? 0,
-    plan_start_date: input.planStartDate ?? null,
-    plan_end_date: input.planEndDate ?? null,
-  };
-  if (input.preferredBarberId !== undefined) {
-    updatePayload.preferred_barber_id = input.preferredBarberId;
-  }
-  if (input.birthDate !== undefined) {
-    updatePayload.birth_date = input.birthDate;
-  }
+  const updatePayload: Record<string, unknown> = {};
+  if (input.name !== undefined) updatePayload.name = input.name;
+  if (input.phone !== undefined) updatePayload.phone = input.phone;
+  if (input.address !== undefined) updatePayload.address = input.address;
+  if (input.email !== undefined) updatePayload.email = input.email;
+  if (input.planId !== undefined) updatePayload.plan_id = input.planId;
+  if (input.defaultPrice !== undefined) updatePayload.default_price = input.defaultPrice;
+  if (input.notes !== undefined) updatePayload.notes = input.notes;
+  if (input.customCuts !== undefined) updatePayload.custom_cuts = input.customCuts;
+  else if (input.name !== undefined) updatePayload.custom_cuts = 0;
+  if (input.customBeards !== undefined) updatePayload.custom_beards = input.customBeards;
+  else if (input.name !== undefined) updatePayload.custom_beards = 0;
+  if (input.customEyebrows !== undefined) updatePayload.custom_eyebrows = input.customEyebrows;
+  else if (input.name !== undefined) updatePayload.custom_eyebrows = 0;
+  if (input.planStartDate !== undefined) updatePayload.plan_start_date = input.planStartDate;
+  if (input.planEndDate !== undefined) updatePayload.plan_end_date = input.planEndDate;
+  if (input.preferredBarberId !== undefined) updatePayload.preferred_barber_id = input.preferredBarberId;
+  if (input.birthDate !== undefined) updatePayload.birth_date = input.birthDate;
 
   const { error } = await admin().from("clients").update(updatePayload).eq("id", id);
   if (error) fail(error, "Falha ao atualizar cliente.");
-  await writeAudit(actor, "editar", "cliente", id, `Cliente "${input.name}" atualizado.`);
+  await writeAudit(actor, "editar", "cliente", id, `Cliente atualizado.`);
 }
 
 export async function removeClient(actor: string, id: string): Promise<void> {
