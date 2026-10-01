@@ -216,7 +216,10 @@ export async function fetchMe(): Promise<SessionUser | null> {
         "role" in payload && (payload.role === "admin" || payload.role === "barbeiro" || payload.role === "gerente")
           ? payload.role
           : "gerente";
-      return { id, email: payload.email, name: payload.name, role };
+      const barberId = "barberId" in payload && typeof payload.barberId === "string" ? payload.barberId : undefined;
+      const avatarUrl = "avatarUrl" in payload && typeof payload.avatarUrl === "string" ? payload.avatarUrl : null;
+      const phone = "phone" in payload && typeof payload.phone === "string" ? payload.phone : null;
+      return { id, email: payload.email, name: payload.name, role, barberId, avatarUrl, phone };
     } catch {
       return null;
     }
@@ -234,7 +237,7 @@ export async function postLogin(email: string, password: string): Promise<StoreR
     });
     const payload = await readJson(response);
     if (!response.ok) return { ok: false, error: errorMessage(payload, "Falha no login.") };
-    return { ok: true };
+    return { ok: true, data: payload };
   } catch (err) {
     return { ok: false, error: "Erro de conexão no login. Tente novamente." };
   }

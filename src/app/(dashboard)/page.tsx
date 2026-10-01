@@ -73,52 +73,126 @@ export default function OverviewPage(): ReactNode {
   const effectiveSales = useMemo(() => (isBarber ? [] : sales), [isBarber, sales]);
   const effectiveExpenses = useMemo(() => (isBarber ? [] : expenses), [isBarber, expenses]);
 
+  const effectiveAppointments = useMemo(() => {
+    if (!isBarber || !session?.barberId) return appointments;
+    return appointments.filter((a) => (a.barberId ?? "senna") === session.barberId);
+  }, [appointments, isBarber, session?.barberId]);
+
+  const effectivePlans = useMemo(() => {
+    if (!isBarber || !session?.barberId) return plans;
+    return plans.filter((p) => (p.barberId ?? "senna") === session.barberId);
+  }, [plans, isBarber, session?.barberId]);
+
+  const effectiveSubscriptions = useMemo(() => {
+    if (!subscriptions) return [];
+    if (!isBarber || !session?.barberId) return subscriptions;
+    const allowedPlanIds = new Set(effectivePlans.map((p) => p.id));
+    return subscriptions.filter(
+      (sub) => allowedPlanIds.has(sub.planId) || sub.barberId === session.barberId,
+    );
+  }, [subscriptions, isBarber, session?.barberId, effectivePlans]);
+
+  const effectiveClients = useMemo(() => {
+    if (!isBarber || !session?.barberId) return clients;
+    const allowedPlanIds = new Set(effectivePlans.map((p) => p.id));
+    return clients.filter(
+      (c) =>
+        (c.planId && allowedPlanIds.has(c.planId)) ||
+        (c.preferredBarberId && c.preferredBarberId === session.barberId),
+    );
+  }, [clients, isBarber, session?.barberId, effectivePlans]);
+
   const finance = useMemo(
     () =>
       computeMonthlyFinance(
-        { appointments, sales: effectiveSales, expenses: effectiveExpenses, clients, plans, subscriptions },
+        {
+          appointments: effectiveAppointments,
+          sales: effectiveSales,
+          expenses: effectiveExpenses,
+          clients: effectiveClients,
+          plans: effectivePlans,
+          subscriptions: effectiveSubscriptions,
+        },
         monthKey,
       ),
-    [appointments, effectiveSales, effectiveExpenses, clients, plans, subscriptions, monthKey],
+    [
+      effectiveAppointments,
+      effectiveSales,
+      effectiveExpenses,
+      effectiveClients,
+      effectivePlans,
+      effectiveSubscriptions,
+      monthKey,
+    ],
   );
 
   const trendBarber = useMemo(
     () =>
       computeFinanceTrend(
-        { appointments, sales: effectiveSales, expenses: effectiveExpenses, clients, plans, subscriptions },
+        {
+          appointments: effectiveAppointments,
+          sales: effectiveSales,
+          expenses: effectiveExpenses,
+          clients: effectiveClients,
+          plans: effectivePlans,
+          subscriptions: effectiveSubscriptions,
+        },
         monthKey,
         6,
         "barber",
       ),
-    [appointments, effectiveSales, effectiveExpenses, clients, plans, subscriptions, monthKey],
+    [
+      effectiveAppointments,
+      effectiveSales,
+      effectiveExpenses,
+      effectiveClients,
+      effectivePlans,
+      effectiveSubscriptions,
+      monthKey,
+    ],
   );
 
   const trendShop = useMemo(
     () =>
       computeFinanceTrend(
-        { appointments, sales: effectiveSales, expenses: effectiveExpenses, clients, plans, subscriptions },
+        {
+          appointments: effectiveAppointments,
+          sales: effectiveSales,
+          expenses: effectiveExpenses,
+          clients: effectiveClients,
+          plans: effectivePlans,
+          subscriptions: effectiveSubscriptions,
+        },
         monthKey,
         6,
         "shop",
       ),
-    [appointments, effectiveSales, effectiveExpenses, clients, plans, subscriptions, monthKey],
+    [
+      effectiveAppointments,
+      effectiveSales,
+      effectiveExpenses,
+      effectiveClients,
+      effectivePlans,
+      effectiveSubscriptions,
+      monthKey,
+    ],
   );
 
   const todayAppointments = useMemo(
     () =>
-      appointments
+      effectiveAppointments
         .filter((a) => a.date === today && a.status !== "cancelado")
         .sort((a, b) => a.time.localeCompare(b.time)),
-    [appointments, today],
+    [effectiveAppointments, today],
   );
 
   const upcoming = useMemo(
     () =>
-      appointments
+      effectiveAppointments
         .filter((a) => a.date >= today && a.status !== "cancelado" && a.status !== "concluido")
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
         .slice(0, 6),
-    [appointments, today],
+    [effectiveAppointments, today],
   );
 
   // Senna Shop (estoque real + vendas do mês)

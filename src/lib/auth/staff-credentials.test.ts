@@ -45,17 +45,35 @@ describe("Auth: staff-credentials", () => {
 
     const adminEmail = "admin@studiosenna.com.br";
 
-    it("deve rejeitar qualquer email que não pertença a um barbeiro cadastrado (incluindo gestor/admin)", () => {
-      expect(() => {
-        resolveStaffRole(
-          "gestor@studiosenna.com.br",
-          mockBarbers,
-          adminEmail,
-        );
-      }).toThrow("Perfil de staff não reconhecido");
+    it("deve atribuir role 'admin' para o gestor institucional", () => {
+      const result: ResolvedStaffAuth = resolveStaffRole(
+        "gestor@studiosenna.com.br",
+        mockBarbers,
+        adminEmail,
+      );
+
+      expect(result).toEqual({
+        email: "gestor@studiosenna.com.br",
+        role: "admin",
+        barberId: undefined,
+      });
     });
 
-    it("deve retornar role 'barbeiro' e barberId correto quando bater com barbeiro cadastrado", () => {
+    it("deve atribuir role 'admin' e vincular barberId se o admin for também barbeiro cadastrado", () => {
+      const result: ResolvedStaffAuth = resolveStaffRole(
+        "senna@studiosenna.com.br",
+        mockBarbers,
+        "senna@studiosenna.com.br",
+      );
+
+      expect(result).toEqual({
+        email: "senna@studiosenna.com.br",
+        role: "admin",
+        barberId: "senna",
+      });
+    });
+
+    it("deve retornar role 'barbeiro' e barberId correto quando bater com barbeiro cadastrado não-admin", () => {
       const result: ResolvedStaffAuth = resolveStaffRole(
         "barber2@studiosenna.com.br",
         mockBarbers,
@@ -69,11 +87,11 @@ describe("Auth: staff-credentials", () => {
       });
     });
 
-    it("deve vincular ao barbeiro 1 ('senna') quando o email dele for fornecido", () => {
+    it("deve vincular ao barbeiro 1 ('senna') com role 'barbeiro' quando não for admin", () => {
       const result: ResolvedStaffAuth = resolveStaffRole(
         "SENNA@studiosenna.com.br",
         mockBarbers,
-        adminEmail,
+        "outro-admin@studiosenna.com.br",
       );
 
       expect(result).toEqual({
@@ -83,7 +101,7 @@ describe("Auth: staff-credentials", () => {
       });
     });
 
-    it("deve lançar erro e NUNCA retornar role 'admin' quando o email for desconhecido", () => {
+    it("deve lançar erro quando o email for desconhecido", () => {
       expect(() => {
         resolveStaffRole(
           "invasor@desconhecido.com.br",

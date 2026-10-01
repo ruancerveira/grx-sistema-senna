@@ -56,9 +56,25 @@ export const createSnapshotSlice: StateCreator<
 
   login: async (email: string, password: string) => {
     const res = await postLogin(email, password);
-    if (res.ok && (res.data as any)?.user) {
-      set({ session: (res.data as any).user });
-      await get().pullStaffState();
+    if (res.ok && res.data) {
+      const data = res.data as Record<string, unknown>;
+      const user = (data.user as Record<string, unknown> | undefined) ?? data;
+      if (user && typeof user.email === "string") {
+        const sessionUser: SessionUser = {
+          id: typeof user.id === "string" ? user.id : "session",
+          email: user.email,
+          name: typeof user.name === "string" ? user.name : "Gestor",
+          role:
+            user.role === "admin" || user.role === "barbeiro" || user.role === "gerente"
+              ? user.role
+              : "admin",
+          ...(typeof user.barberId === "string" ? { barberId: user.barberId } : {}),
+          ...(user.avatarUrl !== undefined ? { avatarUrl: user.avatarUrl as string | null } : {}),
+          ...(user.phone !== undefined ? { phone: user.phone as string | null } : {}),
+        };
+        set({ session: sessionUser });
+        await get().pullStaffState();
+      }
     }
     return res;
   },

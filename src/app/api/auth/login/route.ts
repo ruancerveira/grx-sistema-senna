@@ -56,9 +56,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       password: password,
     });
 
-  console.log("[LOGIN] AuthError:", authError?.message, "Email:", authEmail);
   if (authError || !authData.user) {
-    console.log("[LOGIN] isStaffConfigured:", isStaffLoginConfigured(), "verifyStaff:", verifyStaffLogin(authEmail, password));
     // Fallback Temporário de Migração (.env)
     if (!isStaffLoginConfigured() || !verifyStaffLogin(authEmail, password)) {
       return jsonFail("E-mail ou senha inválidos.", 401);

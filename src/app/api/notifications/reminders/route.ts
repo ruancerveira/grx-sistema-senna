@@ -6,22 +6,15 @@ import { z } from "zod";
 export const runtime = "nodejs";
 
 async function assertAuthorized(request: NextRequest): Promise<NextResponse | null> {
-  // Vercel Cron envia header Authorization: Bearer <CRON_SECRET>
-  const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) return null;
-
-  // Reconhece chamadas nativas do Vercel Cron
-  const userAgent = request.headers.get("user-agent") || "";
-  const isVercelCron =
-    request.headers.get("x-vercel-cron") === "1" ||
-    userAgent.includes("vercel-cron");
-  if (isVercelCron) return null;
-
-  // Fallback: sessão de staff
-  const session = await requireStaffSession();
-  if (session) return null;
-  return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
+  if (!cronSecret) {
+    return NextResponse.json({ error: "CRON_SECRET não configurado." }, { status: 401 });
+  }
+  const authHeader = request.headers.get("authorization");
+  if (authHeader !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
+  }
+  return null;
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {

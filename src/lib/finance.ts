@@ -84,12 +84,15 @@ export function computeMonthlyFinance(sources: FinanceSources, monthKey: string)
   // Soma clientes manuais/PIX (que não tenham sido faturados online via MP)
   const manualPlanRevenue = sources.clients.reduce((sum, client) => {
     if (client.planId === null) return sum;
+    const planPrice = activePlanPrices.get(client.planId);
+    if (planPrice === undefined) return sum;
+
     const clientEmail = client.email?.toLowerCase().trim();
     if (clientEmail && mpPayerEmails.has(clientEmail)) {
       // Já computado no MP
       return sum;
     }
-    const price = client.defaultPrice > 0 ? client.defaultPrice : (activePlanPrices.get(client.planId) ?? 0);
+    const price = client.defaultPrice > 0 ? client.defaultPrice : planPrice;
     return sum + price;
   }, 0);
 

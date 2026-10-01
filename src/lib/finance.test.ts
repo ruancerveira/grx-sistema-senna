@@ -128,6 +128,56 @@ describe("Finance Logic - Multi-Barber Scoping", () => {
     expect(willFinance.netProfit).toBe(55); // 100% dos ganhos
   });
 
+  it("não vaza receita de planos manuais de outro barbeiro mesmo se o cliente tiver defaultPrice > 0", () => {
+    const clientCaioComPlano: Client = {
+      ...client1,
+      planId: "plan-caio",
+      defaultPrice: 150,
+    };
+
+    // Cenário onde o Will calcula suas finanças mas a lista de clientes tem clientes do Caio
+    const willFinance = computeBarberMonthlyFinance(
+      {
+        appointments: [apptWill],
+        sales: [],
+        expenses: [],
+        clients: [clientCaioComPlano, client2],
+        plans: [planWill], // apenas planos do Will
+      },
+      currentMonth,
+    );
+
+    // O plano do Caio (R$ 150) NÃO deve vazar para a receita do Will
+    expect(willFinance.planRevenue).toBe(0);
+    expect(willFinance.serviceRevenue).toBe(55);
+    expect(willFinance.barberRevenue).toBe(55);
+    expect(willFinance.netProfit).toBe(55);
+  });
+
+  it("atribui a receita do plano manual corretamente para o dono do plano", () => {
+    const clientCaioComPlano: Client = {
+      ...client1,
+      planId: "plan-caio",
+      defaultPrice: 150,
+    };
+
+    const caioFinance = computeBarberMonthlyFinance(
+      {
+        appointments: [apptCaio],
+        sales: [],
+        expenses: [],
+        clients: [clientCaioComPlano, client2],
+        plans: [planCaio], // plano do Caio
+      },
+      currentMonth,
+    );
+
+    expect(caioFinance.planRevenue).toBe(150);
+    expect(caioFinance.serviceRevenue).toBe(45);
+    expect(caioFinance.barberRevenue).toBe(45 + 150); // 195
+    expect(caioFinance.netProfit).toBe(195);
+  });
+
   it("calcula faturamento isolado para Caio Senna", () => {
     const caioAppointments = [apptCaio];
     const caioPlans = [planCaio];

@@ -94,22 +94,49 @@ export default function FinancePage(): ReactNode {
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Filtro de profissional para a aba de barbearia (quando acessado pelo gestor)
+  // Barbeiro ativo no escopo da aba de barbearia:
+  // Se for barbeiro parceiro logado, fixa no seu ID.
+  // Se for o gestor, respeita a seleção ("all", "senna", "barber-2", etc.).
+  const activeBarberId = isBarber ? (session?.barberId ?? "barber-2") : selectedBarberId;
+
   const scopedAppointments = useMemo(() => {
-    if (isBarber || selectedBarberId === "all") return appointments;
-    return appointments.filter((a) => a.barberId === selectedBarberId);
-  }, [appointments, isBarber, selectedBarberId]);
+    if (activeBarberId === "all") return appointments;
+    return appointments.filter((a) => (a.barberId ?? "senna") === activeBarberId);
+  }, [appointments, activeBarberId]);
 
   const scopedPlans = useMemo(() => {
-    if (isBarber || selectedBarberId === "all") return plans;
-    return plans.filter((p) => (p.barberId ?? "senna") === selectedBarberId);
-  }, [plans, isBarber, selectedBarberId]);
+    if (activeBarberId === "all") return plans;
+    return plans.filter((p) => (p.barberId ?? "senna") === activeBarberId);
+  }, [plans, activeBarberId]);
 
   const scopedSubscriptions = useMemo(() => {
-    if (isBarber || selectedBarberId === "all" || !subscriptions) return subscriptions;
+    if (!subscriptions) return [];
+    if (activeBarberId === "all") return subscriptions;
     const allowedPlanIds = new Set(scopedPlans.map((p) => p.id));
-    return subscriptions.filter((sub) => allowedPlanIds.has(sub.planId));
-  }, [subscriptions, isBarber, selectedBarberId, scopedPlans]);
+    return subscriptions.filter(
+      (sub) =>
+        allowedPlanIds.has(sub.planId) ||
+        sub.barberId === activeBarberId ||
+        (activeBarberId === "senna" && (sub.barberId === "barbearia-caio" || !sub.barberId)),
+    );
+  }, [subscriptions, activeBarberId, scopedPlans]);
+
+  const scopedClients = useMemo(() => {
+    if (activeBarberId === "all") return clients;
+    const allowedPlanIds = new Set(scopedPlans.map((p) => p.id));
+    return clients.filter(
+      (c) =>
+        (c.planId && allowedPlanIds.has(c.planId)) ||
+        (c.preferredBarberId && c.preferredBarberId === activeBarberId),
+    );
+  }, [clients, activeBarberId, scopedPlans]);
+
+  const scopedExpenses = useMemo(() => {
+    // Despesas operacionais do salão pertencem ao Studio Senna (Caio) ou à visão consolidada.
+    // Barbeiros parceiros (ex.: Will) não herdam despesas de infraestrutura do salão.
+    if (activeBarberId === "all" || activeBarberId === "senna") return expenses;
+    return [];
+  }, [expenses, activeBarberId]);
 
   function handleOpenCreate(defaultCategory?: string): void {
     const base = emptyExpenseForm();
@@ -289,9 +316,9 @@ export default function FinancePage(): ReactNode {
         <BarberFinanceTab
           monthKey={monthKey}
           appointments={scopedAppointments}
-          clients={clients}
+          clients={scopedClients}
           plans={scopedPlans}
-          expenses={expenses}
+          expenses={scopedExpenses}
           subscriptions={scopedSubscriptions}
           isBarber={isBarber}
           barbers={barbers}

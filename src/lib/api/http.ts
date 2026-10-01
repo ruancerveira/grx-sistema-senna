@@ -27,6 +27,7 @@ const customerPortalHits = new Map<string, { count: number; resetAt: number }>()
 const customerCancelHits = new Map<string, { count: number; resetAt: number }>();
 const customerRescheduleHits = new Map<string, { count: number; resetAt: number }>();
 const customerMutateHits = new Map<string, { count: number; resetAt: number }>();
+const telemetryHits = new Map<string, { count: number; resetAt: number }>();
 
 function allowHit(
   bucket: Map<string, { count: number; resetAt: number }>,
@@ -83,6 +84,10 @@ export function rateLimitWhatsAppSend(ip: string): boolean {
 
 export function rateLimitWhatsAppWebhook(ip: string): boolean {
   return allowHit(waWebhookHits, ip, 40, 15 * 60 * 1000);
+}
+
+export function rateLimitTelemetry(ip: string): boolean {
+  return allowHit(telemetryHits, ip, 30, 15 * 60 * 1000);
 }
 
 export function clientIp(request: Request): string {
