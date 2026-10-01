@@ -5,7 +5,7 @@ import { z } from "zod";
 
 export const runtime = "nodejs";
 
-async function assertAuthorized(request: NextRequest): Promise<NextResponse | null> {
+async function assertCronAuthorized(request: NextRequest): Promise<NextResponse | null> {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) {
     return NextResponse.json({ error: "CRON_SECRET não configurado." }, { status: 401 });
@@ -17,8 +17,25 @@ async function assertAuthorized(request: NextRequest): Promise<NextResponse | nu
   return null;
 }
 
+async function assertPostAuthorized(request: NextRequest): Promise<NextResponse | null> {
+  // Permite chamada com Bearer CRON_SECRET
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = request.headers.get("authorization");
+  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+    return null;
+  }
+
+  // Ou disparo manual pelo gestor no painel de configurações (role: admin)
+  const session = await requireStaffSession();
+  if (session && session.role === "admin") {
+    return null;
+  }
+
+  return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
+}
+
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const denied = await assertAuthorized(request);
+  const denied = await assertCronAuthorized(request);
   if (denied) return denied;
 
   const result = await dispatchDailyReminders();
@@ -33,7 +50,7 @@ const actionSchema = z.object({
 });
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const denied = await assertAuthorized(request);
+  const denied = await assertPostAuthorized(request);
   if (denied) return denied;
 
   let json: unknown;

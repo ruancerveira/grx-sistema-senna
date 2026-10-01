@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { scopeSnapshotForSession, type SnapshotLike } from "@/lib/auth/state-scope";
 import type {
   Appointment,
   Plan,
@@ -7,24 +8,7 @@ import type {
   AuditEntry,
   Product,
   Sale,
-  Client,
-  Barber,
-  Subscription,
 } from "@/lib/types";
-
-interface SnapshotFixture {
-  appointments: Appointment[];
-  occupancy: Array<{ date: string; time: string; barberId?: string }>;
-  plans: Plan[];
-  services: Service[];
-  expenses: Expense[];
-  audit: AuditEntry[];
-  products: Product[];
-  sales: Sale[];
-  clients: Client[];
-  barbers: Barber[];
-  subscriptions: Subscription[];
-}
 
 describe("Regra de Isolamento Multi-Barbeiro: Will só vê o dele, Caio vê os dois", () => {
   const mockAppointments: Appointment[] = [
@@ -153,43 +137,13 @@ describe("Regra de Isolamento Multi-Barbeiro: Will só vê o dele, Caio vê os d
     },
   ];
 
-  function filterStateForSession(
-    rawSnapshot: SnapshotFixture,
-    session: { role: string; barberId?: string },
-  ): SnapshotFixture {
-    const snapshot: SnapshotFixture = {
-      ...rawSnapshot,
-      appointments: [...rawSnapshot.appointments],
-      occupancy: [...rawSnapshot.occupancy],
-      plans: [...rawSnapshot.plans],
-      services: [...rawSnapshot.services],
-      expenses: [...rawSnapshot.expenses],
-      audit: [...rawSnapshot.audit],
-      products: [...rawSnapshot.products],
-      sales: [...rawSnapshot.sales],
-    };
-
-    if (session.role === "barbeiro" && session.barberId) {
-      snapshot.appointments = snapshot.appointments.filter(
-        (a: Appointment) => a.barberId === session.barberId,
-      );
-      snapshot.occupancy = snapshot.occupancy.filter(
-        (o: { barberId?: string }) => o.barberId === session.barberId,
-      );
-      snapshot.plans = snapshot.plans.filter(
-        (p: Plan) => (p.barberId ?? "senna") === session.barberId,
-      );
-      snapshot.services = snapshot.services.filter(
-        (s: Service) => (s.barberId ?? "senna") === session.barberId,
-      );
-      snapshot.expenses = [];
-      snapshot.audit = [];
-    }
-
-    return snapshot;
-  }
-
-  const baseSnapshot: SnapshotFixture = {
+  const baseSnapshot: SnapshotLike & {
+    products: Product[];
+    sales: Sale[];
+    clients: unknown[];
+    barbers: unknown[];
+    subscriptions: unknown[];
+  } = {
     appointments: mockAppointments,
     occupancy: [
       { date: "2026-10-01", time: "10:00", barberId: "senna" },
@@ -208,23 +162,23 @@ describe("Regra de Isolamento Multi-Barbeiro: Will só vê o dele, Caio vê os d
 
   it("WILL (role: barbeiro, barberId: barber-2): só vê os dados dele e NUNCA vê os do Caio nem despesas do salão", () => {
     const willSession = { role: "barbeiro", barberId: "barber-2" };
-    const willState = filterStateForSession(baseSnapshot, willSession);
+    const willState = scopeSnapshotForSession(baseSnapshot, willSession);
 
     // 1. Agendamentos: apenas os de Will (1 de 2)
     expect(willState.appointments).toHaveLength(1);
-    expect(willState.appointments[0].id).toBe("appt-will-1");
-    expect(willState.appointments[0].barberId).toBe("barber-2");
-    expect(willState.appointments.some((a: Appointment) => a.barberId === "senna")).toBe(false);
+    expect(willState.appointments?.[0].id).toBe("appt-will-1");
+    expect(willState.appointments?.[0].barberId).toBe("barber-2");
+    expect(willState.appointments?.some((a) => a.barberId === "senna")).toBe(false);
 
     // 2. Ocupação: apenas horários de Will
     expect(willState.occupancy).toHaveLength(1);
-    expect(willState.occupancy[0].barberId).toBe("barber-2");
+    expect(willState.occupancy?.[0].barberId).toBe("barber-2");
 
     // 3. Planos e Serviços: apenas os de Will
     expect(willState.plans).toHaveLength(1);
-    expect(willState.plans[0].id).toBe("plan-will");
+    expect(willState.plans?.[0].id).toBe("plan-will");
     expect(willState.services).toHaveLength(1);
-    expect(willState.services[0].id).toBe("srv-barba-will");
+    expect(willState.services?.[0].id).toBe("srv-barba-will");
 
     // 4. Despesas e Auditoria da Barbearia: completamente zerados para o barbeiro parceiro
     expect(willState.expenses).toHaveLength(0);
@@ -237,12 +191,12 @@ describe("Regra de Isolamento Multi-Barbeiro: Will só vê o dele, Caio vê os d
 
   it("CAIO (role: admin, barberId: senna): vê ambos os barbeiros (Caio e Will) e finanças globais", () => {
     const caioSession = { role: "admin", barberId: "senna" };
-    const caioState = filterStateForSession(baseSnapshot, caioSession);
+    const caioState = scopeSnapshotForSession(baseSnapshot, caioSession);
 
     // 1. Agendamentos: vê TODOS os agendamentos (Caio E Will)
     expect(caioState.appointments).toHaveLength(2);
-    expect(caioState.appointments.map((a: Appointment) => a.barberId)).toContain("senna");
-    expect(caioState.appointments.map((a: Appointment) => a.barberId)).toContain("barber-2");
+    expect(caioState.appointments?.map((a) => a.barberId)).toContain("senna");
+    expect(caioState.appointments?.map((a) => a.barberId)).toContain("barber-2");
 
     // 2. Ocupação: vê todos os horários da equipe
     expect(caioState.occupancy).toHaveLength(2);
@@ -253,7 +207,7 @@ describe("Regra de Isolamento Multi-Barbeiro: Will só vê o dele, Caio vê os d
 
     // 4. Despesas e Auditoria: tem acesso integral como administrador
     expect(caioState.expenses).toHaveLength(1);
-    expect(caioState.expenses[0].id).toBe("exp-aluguel");
+    expect((caioState.expenses?.[0] as Expense).id).toBe("exp-aluguel");
     expect(caioState.audit).toHaveLength(1);
 
     // 5. Senna Shop: acesso total
