@@ -8,6 +8,16 @@ export type ID = string;
 
 export type UserRole = "admin" | "gerente" | "barbeiro";
 
+export interface Barber {
+  readonly id: string;
+  name: string;
+  slug: string;
+  email?: string | null;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  active: boolean;
+}
+
 export interface SessionUser {
   readonly id: ID;
   readonly name: string;
@@ -15,6 +25,7 @@ export interface SessionUser {
   readonly role: UserRole;
   readonly avatarUrl?: string | null;
   readonly phone?: string | null;
+  readonly barberId?: string;
 }
 
 export interface AppSettings {
@@ -48,11 +59,15 @@ export interface Client {
   paymentMethod?: string;
   feeAmount?: number;
   netPrice?: number;
+  preferredBarberId?: string | null;
+  active: boolean;
+  birthDate?: string | null;
   readonly createdAt: string;
 }
 
 export interface Plan {
   readonly id: ID;
+  barberId?: string;
   name: string;
   description: string;
   /** Mensalidade em BRL */
@@ -135,6 +150,7 @@ export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
 
 export interface Service {
   readonly id: ID;
+  barberId?: string;
   name: string;
   price: number;
   durationMin: number;
@@ -163,6 +179,7 @@ export type PriceKind = (typeof PRICE_KINDS)[number];
 export interface Appointment {
   readonly id: ID;
   clientId: ID;
+  barberId?: string;
   serviceId: ID;
   /** Data ISO: yyyy-MM-dd */
   date: string;

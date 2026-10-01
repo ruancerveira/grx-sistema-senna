@@ -32,7 +32,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }): 
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
-  const managerEmail = session?.email || "gestor@studiosenna.com.br";
+  const managerEmail = session?.email || "caiomiranda979@gmail.com";
   const realtime = useRealtimeNotifications("manager", managerEmail);
 
   // Carrega preferência persistida de colapso do sidebar

@@ -4,10 +4,19 @@ import {
   STAFF_COOKIE,
   staffCookieOptions,
 } from "@/lib/auth/staff-cookie";
-import { isStaffLoginConfigured, verifyStaffLogin } from "@/lib/auth/staff-credentials";
+import {
+  isStaffLoginConfigured,
+  resolveStaffRole,
+  verifyStaffLogin,
+} from "@/lib/auth/staff-credentials";
+import { listBarbers } from "@/lib/db/repo";
 import { clientIp, jsonFail, jsonOk, rateLimitLogin } from "@/lib/api/http";
 import { firstZodError, loginSchema } from "@/lib/validation";
-import { isSupabaseAdminConfigured, getSupabaseAdmin } from "@/lib/supabase/admin";
+import {
+  isSupabaseAdminConfigured,
+  getSupabaseAdmin,
+} from "@/lib/supabase/admin";
+import type { UserRole } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -26,39 +35,75 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return jsonFail(firstZodError(parsed.error), 400);
   }
   if (!isSupabaseAdminConfigured()) {
-    return jsonFail("Login indisponível. Configure o servidor (Supabase não encontrado).", 503);
+    return jsonFail(
+      "Login indisponível. Configure o servidor (Supabase não encontrado).",
+      503,
+    );
   }
 
   const { email, password } = parsed.data;
   let authEmail = email.trim().toLowerCase();
-  
-  // Integração com Supabase Auth (C1)
+
   const supabase = getSupabaseAdmin();
-  if (supabase) {
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+  if (!supabase) {
+    return jsonFail("Servidor mal configurado.", 503);
+  }
+
+  // 1. Authenticate with Supabase Auth
+  const { data: authData, error: authError } =
+    await supabase.auth.signInWithPassword({
       email: authEmail,
       password: password,
     });
 
-    if (authError || !authData.user) {
-      // Fallback Temporário de Migração
-      // Se a conta ainda não foi migrada/criada no Supabase, tenta o antigo .env
-      if (!isStaffLoginConfigured() || !verifyStaffLogin(authEmail, password)) {
-        return jsonFail("E-mail ou senha inválidos.", 401);
-      }
-    } else {
-      // Se logou via Supabase Auth com sucesso
-      authEmail = authData.user.email ?? authEmail;
+  console.log("[LOGIN] AuthError:", authError?.message, "Email:", authEmail);
+  if (authError || !authData.user) {
+    console.log("[LOGIN] isStaffConfigured:", isStaffLoginConfigured(), "verifyStaff:", verifyStaffLogin(authEmail, password));
+    // Fallback Temporário de Migração (.env)
+    if (!isStaffLoginConfigured() || !verifyStaffLogin(authEmail, password)) {
+      return jsonFail("E-mail ou senha inválidos.", 401);
     }
-  } else if (!isStaffLoginConfigured() || !verifyStaffLogin(authEmail, password)) {
-    return jsonFail("E-mail ou senha inválidos.", 401);
+  } else {
+    authEmail = authData.user.email ?? authEmail;
   }
-  const name = displayNameFromEmail(authEmail);
-  const token = issueStaffToken(authEmail, name, "admin");
+
+  // 2. Identify Role & Barber ID
+  let role: UserRole;
+  let barberId: string | undefined;
+  let name = displayNameFromEmail(authEmail);
+
+  try {
+    const barbers = await listBarbers();
+    const resolved = resolveStaffRole(
+      authEmail,
+      barbers,
+      process.env.STAFF_EMAIL ?? "",
+    );
+    role = resolved.role;
+    barberId = resolved.barberId;
+    if (barberId) {
+      const barber = barbers.find((b) => b.id === barberId);
+      if (barber?.name) {
+        name = barber.name;
+      }
+    }
+  } catch {
+    return jsonFail("Acesso restrito à equipe.", 401);
+  }
+
+  const token = issueStaffToken(authEmail, name, role, null, null, barberId);
   if (token === null) {
     return jsonFail("Sessão indisponível. Configure o servidor.", 503);
   }
-  const response = jsonOk({ email: authEmail, name, role: "admin" });
+  const responseData: Record<string, unknown> = {
+    email: authEmail,
+    name,
+    role,
+  };
+  if (barberId !== undefined) {
+    responseData.barberId = barberId;
+  }
+  const response = jsonOk(responseData);
   response.cookies.set(STAFF_COOKIE, token, staffCookieOptions());
   return response;
 }

@@ -25,8 +25,19 @@ import {
 
 const money = z.number().finite();
 
+const barberRowSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  email: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  avatarUrl: z.string().nullable().optional(),
+  active: z.boolean(),
+});
+
 const serviceRowSchema = z.object({
   id: z.string(),
+  barberId: z.string().optional(),
   name: z.string(),
   price: money,
   durationMin: z.number(),
@@ -35,6 +46,7 @@ const serviceRowSchema = z.object({
 
 const occupancyRowSchema = z.object({
   id: z.string(),
+  barberId: z.string().optional(),
   date: z.string(),
   time: z.string(),
   serviceId: z.string(),
@@ -58,6 +70,9 @@ export const staffSnapshotSchema = z.object({
       planStartDate: z.string().nullable().optional(),
       planEndDate: z.string().nullable().optional(),
       planCanceledAt: z.string().nullable().optional(),
+      preferredBarberId: z.string().nullable().optional(),
+      active: z.boolean(),
+      birthDate: z.string().nullable().optional(),
       createdAt: z.string(),
     }),
   ),
@@ -130,9 +145,11 @@ export const staffSnapshotSchema = z.object({
     }),
   ),
   agendaClosures: z.array(z.any()).optional(),
+  barbers: z.array(barberRowSchema).optional().default([]),
 });
 
 const publicAgendaSchema = z.object({
+  barbers: z.array(barberRowSchema).optional().default([]),
   services: z.array(serviceRowSchema),
   occupancy: z.array(occupancyRowSchema),
   agendaClosures: z.array(z.any()).optional(),
@@ -257,6 +274,7 @@ export async function fetchStaffState(fresh = false): Promise<StaffSnapshot | nu
 }
 
 export async function fetchPublicAgenda(): Promise<{
+  barbers?: import("@/lib/types").Barber[];
   services: Service[];
   occupancy: SlotOccupancy[];
   agendaClosures?: import("@/lib/types").AgendaClosure[];
@@ -329,6 +347,8 @@ export interface CustomerPortalResponse {
     planEndDate?: string | null;
     cancelRequestedAt?: string | null;
     planCanceledAt?: string | null;
+    preferredBarberId?: string | null;
+    birthDate?: string | null;
     createdAt?: string;
   } | null;
   subscription?: CustomerSubscriptionData | null;
@@ -336,19 +356,36 @@ export interface CustomerPortalResponse {
   services: Service[];
   plans: Plan[];
   occupancy: SlotOccupancy[];
+  barbers?: import("@/lib/types").Barber[];
+}
+
+export async function mutateCustomerBirthDate(birthDate: string | null): Promise<boolean> {
+  try {
+    const response = await fetch("/api/public/customer/mutate", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ birthDate }),
+      signal: AbortSignal.timeout(10000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchCustomerPortal(
   phone: string,
   name?: string,
   email?: string,
+  preferredBarberId?: string | null,
 ): Promise<CustomerPortalResponse | null> {
   try {
     const response = await fetch("/api/public/customer/portal", {
       method: "POST",
-      credentials: "omit",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone, name, email }),
+      body: JSON.stringify({ phone, name, email, preferredBarberId }),
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) return null;
@@ -356,6 +393,28 @@ export async function fetchCustomerPortal(
     return payload;
   } catch {
     return null;
+  }
+}
+
+export async function postCustomerPreferredBarber(
+  phone: string,
+  barberId: string,
+): Promise<StoreResult> {
+  try {
+    const response = await fetch("/api/public/customer/preferred-barber", {
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone, barberId }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const payload = await readJson(response);
+    if (!response.ok) {
+      return { ok: false, error: errorMessage(payload, "Não foi possível salvar o barbeiro favorito.") };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Não foi possível conectar ao servidor para salvar a preferência." };
   }
 }
 
@@ -452,6 +511,7 @@ export const remoteMutate: {
   createClient: (input: ClientInput, id?: string) => Promise<StoreResult>;
   updateClient: (id: string, input: ClientInput) => Promise<StoreResult>;
   deleteClient: (id: string) => Promise<StoreResult>;
+  archiveClient: (id: string) => Promise<StoreResult>;
   createPlan: (input: PlanInput) => Promise<StoreResult>;
   updatePlan: (id: string, input: PlanInput) => Promise<StoreResult>;
   deletePlan: (id: string) => Promise<StoreResult>;
@@ -476,6 +536,7 @@ export const remoteMutate: {
   createClient: (input, id) => mutate({ op: "createClient", input, id }),
   updateClient: (id, input) => mutate({ op: "updateClient", id, input }),
   deleteClient: (id) => mutate({ op: "deleteClient", id }),
+  archiveClient: (id) => mutate({ op: "archiveClient", id }),
   createPlan: (input) => mutate({ op: "createPlan", input }),
   updatePlan: (id, input) => mutate({ op: "updatePlan", id, input }),
   deletePlan: (id) => mutate({ op: "deletePlan", id }),

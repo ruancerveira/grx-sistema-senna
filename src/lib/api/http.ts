@@ -26,6 +26,7 @@ const waWebhookHits = new Map<string, { count: number; resetAt: number }>();
 const customerPortalHits = new Map<string, { count: number; resetAt: number }>();
 const customerCancelHits = new Map<string, { count: number; resetAt: number }>();
 const customerRescheduleHits = new Map<string, { count: number; resetAt: number }>();
+const customerMutateHits = new Map<string, { count: number; resetAt: number }>();
 
 function allowHit(
   bucket: Map<string, { count: number; resetAt: number }>,
@@ -50,6 +51,10 @@ export function rateLimitBook(ip: string): boolean {
 
 export function rateLimitCustomerPortal(ip: string): boolean {
   return allowHit(customerPortalHits, ip, 40, 5 * 60 * 1000);
+}
+
+export function rateLimitCustomerMutate(ip: string): boolean {
+  return allowHit(customerMutateHits, ip, 5, 60 * 60 * 1000);
 }
 
 export function rateLimitCustomerCancel(ip: string): boolean {

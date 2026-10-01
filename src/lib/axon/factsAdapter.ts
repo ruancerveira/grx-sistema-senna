@@ -23,13 +23,21 @@ import type {
  */
 export async function buildBarberFacts(
   tenantId: string = BARBER_ID,
+  barberId?: string,
 ): Promise<BarberFactsSnapshot> {
   const snapshot = await loadSnapshot();
   const saasTier: SaasTier = (process.env.SAAS_TIER as SaasTier) || "inicial";
   const admin = getSupabaseAdmin();
 
+  // Filtragem de agendamentos por barbeiro se fornecido
+  const relevantAppointments = barberId
+    ? snapshot.appointments.filter((a) =>
+        barberId === "senna" ? a.barberId === "senna" || !a.barberId : a.barberId === barberId,
+      )
+    : snapshot.appointments;
+
   // 1. Cálculos de Receita e Faturamento
-  const completedAppointments = snapshot.appointments.filter(
+  const completedAppointments = relevantAppointments.filter(
     (a) => a.status === "concluido",
   );
   const revenueCuts = completedAppointments.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
@@ -42,10 +50,15 @@ export async function buildBarberFacts(
   // Consulta assinaturas Mercado Pago no Supabase
   let subscriptionsList: Array<Record<string, unknown>> = [];
   if (admin) {
-    const { data } = await admin
-      .from("subscriptions")
-      .select("*")
-      .eq("barber_id", tenantId);
+    let subQuery = admin.from("subscriptions").select("*");
+    if (barberId) {
+      subQuery = barberId === "senna"
+        ? subQuery.in("barber_id", ["senna", tenantId])
+        : subQuery.eq("barber_id", barberId);
+    } else {
+      subQuery = subQuery.eq("barber_id", tenantId);
+    }
+    const { data } = await subQuery;
     if (data) {
       subscriptionsList = data as Array<Record<string, unknown>>;
     }
@@ -108,8 +121,8 @@ export async function buildBarberFacts(
     currentCoverageRatioPercent: Math.round(currentCoverageRatioPercent * 100) / 100,
   };
 
-  const totalAppointments = snapshot.appointments.length;
-  const canceledAppointments = snapshot.appointments.filter(
+  const totalAppointments = relevantAppointments.length;
+  const canceledAppointments = relevantAppointments.filter(
     (a) => a.status === "cancelado",
   ).length;
   const cancellationRatePercent =
@@ -190,7 +203,7 @@ export async function buildBarberFacts(
   const todayStr = new Date().toISOString().slice(0, 10);
   const clientAppointmentsMap = new Map<string, { count: number; lastDate: string; totalSpent: number }>();
 
-  for (const app of snapshot.appointments) {
+  for (const app of relevantAppointments) {
     if (app.status === "cancelado") continue;
     const prev = clientAppointmentsMap.get(app.clientId);
     const costThis = Number(app.price) || 0;
@@ -319,7 +332,7 @@ export async function buildBarberFacts(
 
   // 6. Inteligência de Agenda: Horários Mortos & Ocupação
   const dayOfWeekCount = new Map<number, number>();
-  for (const app of snapshot.appointments) {
+  for (const app of relevantAppointments) {
     if (app.status !== "cancelado") {
       const d = new Date(`${app.date}T12:00:00Z`).getUTCDay();
       dayOfWeekCount.set(d, (dayOfWeekCount.get(d) ?? 0) + 1);
@@ -337,8 +350,8 @@ export async function buildBarberFacts(
     occupancyRate: Math.round((d.bookedSlots / d.availableSlots) * 100),
   }));
 
-  const upcomingCount = snapshot.appointments.filter((a) => a.date >= todayStr && a.status !== "cancelado").length;
-  const noShowEstimatedCount = snapshot.appointments.filter(
+  const upcomingCount = relevantAppointments.filter((a) => a.date >= todayStr && a.status !== "cancelado").length;
+  const noShowEstimatedCount = relevantAppointments.filter(
     (a) => a.date < todayStr && a.status === "agendado",
   ).length;
 

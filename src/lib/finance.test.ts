@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vitest";
+import {
+  computeBarberMonthlyFinance,
+  computeMonthlyFinance,
+  computeRevenueSummary,
+} from "./finance";
+import type { Appointment, Client, Expense, Plan, Sale, Subscription } from "./types";
+
+describe("Finance Logic - Multi-Barber Scoping", () => {
+  const currentMonth = "2026-09";
+  const today = "2026-09-29";
+
+  const client1: Client = {
+    id: "cli-1",
+    name: "Cliente Caio",
+    phone: "11999990001",
+    address: "",
+    email: null,
+    planId: null,
+    defaultPrice: 0,
+    notes: null,
+    createdAt: today,
+    active: true,
+  };
+
+  const client2: Client = {
+    id: "cli-2",
+    name: "Cliente Will",
+    phone: "11999990002",
+    address: "",
+    email: null,
+    planId: null,
+    defaultPrice: 0,
+    notes: null,
+    createdAt: today,
+    active: true,
+  };
+
+  const planCaio: Plan = {
+    id: "plan-caio",
+    name: "Plano Caio",
+    description: "Plano do Caio",
+    price: 150,
+    cutsPerMonth: 4,
+    benefits: [],
+    customPrice: false,
+    active: true,
+    barberId: "senna",
+    createdAt: today,
+  };
+
+  const planWill: Plan = {
+    id: "plan-will",
+    name: "Plano Will VIP",
+    description: "Plano do Will",
+    price: 180,
+    cutsPerMonth: 4,
+    benefits: [],
+    customPrice: false,
+    active: true,
+    barberId: "barber-2",
+    createdAt: today,
+  };
+
+  const apptCaio: Appointment = {
+    id: "apt-1",
+    clientId: "cli-1",
+    serviceId: "srv-1",
+    barberId: "senna",
+    date: today,
+    time: "10:00",
+    status: "concluido",
+    price: 45,
+    listPrice: 45,
+    priceKind: "tabela",
+    notes: null,
+    createdAt: today,
+  };
+
+  const apptWill: Appointment = {
+    id: "apt-2",
+    clientId: "cli-2",
+    serviceId: "srv-1",
+    barberId: "barber-2",
+    date: today,
+    time: "11:00",
+    status: "concluido",
+    price: 55,
+    listPrice: 55,
+    priceKind: "tabela",
+    notes: null,
+    createdAt: today,
+  };
+
+  const expenseStudio: Expense = {
+    id: "exp-1",
+    description: "Aluguel Salão",
+    amount: 1500,
+    kind: "fixa",
+    category: "Barbearia / Aluguel",
+    date: today,
+    recurring: true,
+    createdAt: today,
+  };
+
+  it("calcula faturamento isolado para Will Senna (sem despesas corporativas)", () => {
+    // Escopo do Will Senna: somente seus agendamentos, seus planos e zero despesas
+    const willAppointments = [apptWill];
+    const willPlans = [planWill];
+    const willExpenses: Expense[] = [];
+
+    const willFinance = computeBarberMonthlyFinance(
+      {
+        appointments: willAppointments,
+        sales: [],
+        expenses: willExpenses,
+        clients: [client2],
+        plans: willPlans,
+      },
+      currentMonth,
+    );
+
+    expect(willFinance.completedCuts).toBe(1);
+    expect(willFinance.serviceRevenue).toBe(55);
+    expect(willFinance.fixedExpenses).toBe(0);
+    expect(willFinance.variableExpenses).toBe(0);
+    expect(willFinance.totalExpenses).toBe(0);
+    expect(willFinance.netProfit).toBe(55); // 100% dos ganhos
+  });
+
+  it("calcula faturamento isolado para Caio Senna", () => {
+    const caioAppointments = [apptCaio];
+    const caioPlans = [planCaio];
+    const caioExpenses: Expense[] = [];
+
+    const caioFinance = computeBarberMonthlyFinance(
+      {
+        appointments: caioAppointments,
+        sales: [],
+        expenses: caioExpenses,
+        clients: [client1],
+        plans: caioPlans,
+      },
+      currentMonth,
+    );
+
+    expect(caioFinance.completedCuts).toBe(1);
+    expect(caioFinance.serviceRevenue).toBe(45);
+    expect(caioFinance.netProfit).toBe(45);
+  });
+
+  it("visão do gestor consolida faturamento de ambos e aplica despesas da barbearia", () => {
+    const allAppointments = [apptCaio, apptWill];
+    const allPlans = [planCaio, planWill];
+    const allExpenses = [expenseStudio];
+
+    const consolidated = computeBarberMonthlyFinance(
+      {
+        appointments: allAppointments,
+        sales: [],
+        expenses: allExpenses,
+        clients: [client1, client2],
+        plans: allPlans,
+      },
+      currentMonth,
+    );
+
+    expect(consolidated.completedCuts).toBe(2);
+    expect(consolidated.serviceRevenue).toBe(100); // 45 + 55
+    expect(consolidated.fixedExpenses).toBe(1500);
+    expect(consolidated.netProfit).toBe(100 - 1500); // -1400
+  });
+
+  it("revenueSummary do barbeiro ignora vendas da loja e foca em seus atendimentos", () => {
+    const storeSale: Sale = {
+      id: "sale-1",
+      productId: "prod-1",
+      quantity: 2,
+      unitPrice: 30,
+      unitCost: 15,
+      soldAt: today + "T14:00:00Z",
+    };
+
+    // Para o barbeiro, sales=[]
+    const willSummary = computeRevenueSummary(
+      {
+        appointments: [apptWill],
+        sales: [], // barbeiro não contabiliza Senna Shop
+        expenses: [],
+        clients: [client2],
+        plans: [planWill],
+      },
+      today,
+    );
+
+    expect(willSummary.daily).toBe(55);
+    expect(willSummary.weekly).toBe(55);
+    expect(willSummary.monthly).toBe(55);
+
+    // Para o gestor, sales entram
+    const managerSummary = computeRevenueSummary(
+      {
+        appointments: [apptCaio, apptWill],
+        sales: [storeSale],
+        expenses: [expenseStudio],
+        clients: [client1, client2],
+        plans: [planCaio, planWill],
+      },
+      today,
+    );
+
+    expect(managerSummary.daily).toBe(55 + 45 + 60); // 160
+  });
+});

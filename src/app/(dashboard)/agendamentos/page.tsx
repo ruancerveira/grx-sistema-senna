@@ -181,12 +181,14 @@ export default function AppointmentsPage(): ReactNode {
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
 
+      // Fecha o modal IMEDIATAMENTE (UX limpa)
       setReopeningClosureId(null);
       setToastMessage("Agenda reaberta com sucesso!");
       setTimeout(() => setToastMessage(null), 3000);
       
+      // Pull das novas infos em background sem travar a tela
       const store = useBarberStore.getState();
-      await store.pullStaffState(true);
+      void store.pullStaffState(true);
     } catch (err: any) {
       setActionError(err?.message || String(err) || "Erro ao reabrir agenda");
     } finally {

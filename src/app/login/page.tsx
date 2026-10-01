@@ -19,7 +19,6 @@ import { firstZodError, loginSchema } from "@/lib/validation";
 export default function LoginPage(): ReactNode {
   const router = useRouter();
   const ready = useStoreReady();
-  const syncMode = useBarberStore((s) => s.syncMode);
   const session = useBarberStore((s) => s.session);
   const login = useBarberStore((s) => s.login);
 

@@ -65,6 +65,11 @@ export const clientSchema = z.object({
     (v) => (v === "" || v === undefined ? null : v),
     isoDate.nullable().optional(),
   ).optional(),
+  preferredBarberId: z.string().trim().nullable().optional(),
+  birthDate: z.preprocess(
+    (v) => (v === "" || v === undefined ? null : v),
+    isoDate.nullable().optional(),
+  ).optional(),
 });
 
 export const agendaClosureSchema = z.object({
@@ -81,6 +86,7 @@ export type AgendaClosureInput = z.infer<typeof agendaClosureSchema>;
 
 export const planRowSchema = z.object({
   id: z.string().min(1),
+  barberId: z.string().optional(),
   name: z.string(),
   description: z.string(),
   price: money,
@@ -95,6 +101,7 @@ export const planRowSchema = z.object({
 
 export const planSchema = z
   .object({
+    barberId: z.string().optional(),
     name: z.string().trim().min(2, "Nome do plano é obrigatório").max(80).transform(sanitizeHtml),
     description: z.string().trim().min(3, "Descrição muito curta").max(300).transform(sanitizeHtml),
     price: z.preprocess(
@@ -134,6 +141,7 @@ export const planSchema = z
   );
 
 export const serviceSchema = z.object({
+  barberId: z.string().optional(),
   name: z.string().trim().min(2, "Nome do serviço é obrigatório").max(80),
   price: money.refine((v) => v > 0, "Preço deve ser maior que zero"),
   durationMin: z
@@ -146,6 +154,7 @@ export const serviceSchema = z.object({
 });
 
 export const publicBookingSchema = z.object({
+  barberId: z.string().default("senna"),
   name: z.string().trim().min(2, "Nome precisa de ao menos 2 caracteres").max(120),
   phone: z
     .string()
@@ -163,6 +172,7 @@ export const publicBookingSchema = z.object({
 });
 
 export const appointmentSchema = z.object({
+  barberId: z.string().optional(),
   clientId: z.string().min(1, "Selecione um cliente"),
   serviceId: z.string().min(1, "Selecione um serviço"),
   date: isoDate,
@@ -374,6 +384,17 @@ export const customerPortalLookupSchema = z.object({
     .max(160, "E-mail muito longo")
     .optional()
     .or(z.literal("")),
+  preferredBarberId: z.string().trim().nullable().optional(),
+});
+
+export const customerPreferredBarberSchema = z.object({
+  phone: z
+    .string()
+    .trim()
+    .min(8, "Informe um WhatsApp com DDD")
+    .max(20)
+    .refine(isValidBrWhatsApp, "Informe um WhatsApp com DDD (10 ou 11 dígitos)"),
+  barberId: z.string().trim().min(1, "Selecione um barbeiro válido"),
 });
 
 export const customerCancelBookingSchema = z.object({
@@ -539,6 +560,7 @@ export type WaMessagePublic = z.infer<typeof waMessagePublicSchema>;
 export type WhatsAppSetupStatus = z.infer<typeof waStatusResponseSchema>;
 export type WaSendInput = z.infer<typeof waSendSchema>;
 export type CustomerPortalLookupInput = z.infer<typeof customerPortalLookupSchema>;
+export type CustomerPreferredBarberInput = z.infer<typeof customerPreferredBarberSchema>;
 export type CustomerCancelBookingInput = z.infer<typeof customerCancelBookingSchema>;
 export type CustomerCancelPlanInput = z.infer<typeof customerCancelPlanSchema>;
 export type CustomerRescheduleBookingInput = z.infer<typeof customerRescheduleBookingSchema>;

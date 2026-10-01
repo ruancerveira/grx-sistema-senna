@@ -27,9 +27,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const data = await loadCustomerPortalData(parsed.data.phone, parsed.data.name, parsed.data.email);
+    const data = await loadCustomerPortalData(
+      parsed.data.phone,
+      parsed.data.name,
+      parsed.data.email,
+      parsed.data.preferredBarberId,
+    );
     const response = jsonOk(data);
     response.headers.set("Cache-Control", "no-store");
+    response.cookies.set("grx_client_portal_phone", parsed.data.phone, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
     return response;
   } catch (error) {
     return jsonFromUnknown(error);

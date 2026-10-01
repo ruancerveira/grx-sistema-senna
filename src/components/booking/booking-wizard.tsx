@@ -1,9 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { AlertCircle, ArrowRight, Calendar, CalendarCheck, CheckCircle2, Clock3, RefreshCw, Scissors, Sparkles, UserCheck } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Calendar,
+  CalendarCheck,
+  CheckCircle2,
+  Clock3,
+  RefreshCw,
+  Scissors,
+  Sparkles,
+  UserCheck,
+} from "lucide-react";
+import { BarberPicker } from "@/components/booking/barber-picker";
 import { BookingConfirmation } from "@/components/booking/booking-confirmation";
 import { BookingDetailsForm } from "@/components/booking/booking-details-form";
 import { BookingSkeleton } from "@/components/booking/booking-skeleton";
@@ -18,11 +37,12 @@ import { AGENDA_CONFIG, toSlotOccupancy } from "@/lib/agenda";
 import { STUDIO_NAME } from "@/lib/brand";
 import { isServiceCoveredByPlan, type CustomPlanDetails } from "@/lib/plans";
 import { useBarberStore, useStoreReady } from "@/lib/store";
-import type { Appointment, Plan, Service } from "@/lib/types";
+import type { Appointment, Barber, Plan, Service } from "@/lib/types";
 import { cn, formatBRL, formatISODate, todayISO } from "@/lib/utils";
 
 interface Draft {
   serviceId: string | null;
+  barberId: string;
   date: string;
   weekAnchor: string;
   time: string | null;
@@ -35,7 +55,9 @@ interface BookingWizardProps {
   initialClient?: {
     name: string;
     phone: string;
+    preferredBarberId?: string | null;
   };
+  preferredBarberId?: string | null;
   reschedulingAppointment?: Appointment | null;
   onCancelReschedule?: () => void;
   onBookingSuccess?: () => void;
@@ -48,10 +70,14 @@ interface BookingWizardProps {
   customDetails?: CustomPlanDetails | null;
 }
 
-function emptyDraft(initialClient?: { name: string; phone: string }): Draft {
+function emptyDraft(
+  initialClient?: { name: string; phone: string; preferredBarberId?: string | null },
+  defaultBarberId = "senna",
+): Draft {
   const today = todayISO();
   return {
     serviceId: null,
+    barberId: defaultBarberId,
     date: today,
     weekAnchor: today,
     time: null,
@@ -63,6 +89,7 @@ function emptyDraft(initialClient?: { name: string; phone: string }): Draft {
 
 export function BookingWizard({
   initialClient,
+  preferredBarberId,
   reschedulingAppointment = null,
   onCancelReschedule,
   onBookingSuccess,
@@ -75,31 +102,56 @@ export function BookingWizard({
   customDetails = null,
 }: BookingWizardProps): ReactNode {
   const ready = useStoreReady();
-  const syncMode = useBarberStore((state) => state.syncMode);
+  const barbers = useBarberStore((state) => state.barbers);
+  const activeBarbers = useMemo(() => {
+    if (barbers && barbers.length > 0) {
+      return barbers.filter((b) => b.active);
+    }
+    return [
+      { id: "senna", name: "Caio Miranda", slug: "senna", active: true },
+      { id: "barber-2", name: "Will Senna", slug: "will-senna", active: true },
+    ];
+  }, [barbers]);
+
+  const effectivePreferred = preferredBarberId || initialClient?.preferredBarberId;
+  const defaultBarberId = useMemo(() => {
+    if (effectivePreferred && activeBarbers.some((b) => b.id === effectivePreferred)) {
+      return effectivePreferred;
+    }
+    return activeBarbers[0]?.id ?? "senna";
+  }, [effectivePreferred, activeBarbers]);
+
   const services = useBarberStore((state) => state.services);
   const appointments = useBarberStore((state) => state.appointments);
+  const agendaClosures = useBarberStore((state) => state.agendaClosures);
   const occupancyRemote = useBarberStore((state) => state.occupancy);
   const occupancy = useMemo(() => {
-    if (syncMode === "remote") return occupancyRemote;
-    return appointments
-      .filter((a) => a.id !== reschedulingAppointment?.id)
-      .map(toSlotOccupancy);
-  }, [appointments, occupancyRemote, syncMode, reschedulingAppointment]);
+    return occupancyRemote;
+  }, [occupancyRemote]);
 
-  const bookPublicAppointment = useBarberStore((state) => state.bookPublicAppointment);
-  const reschedulePublicAppointment = useBarberStore((state) => state.reschedulePublicAppointment);
+  const bookPublicAppointment = useBarberStore(
+    (state) => state.bookPublicAppointment,
+  );
+  const reschedulePublicAppointment = useBarberStore(
+    (state) => state.reschedulePublicAppointment,
+  );
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [done, setDone] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
+
   useEffect(() => {
     if (ready && draft === null) {
       if (reschedulingAppointment) {
         setDraft({
           serviceId: reschedulingAppointment.serviceId,
-          date: reschedulingAppointment.date >= todayISO() ? reschedulingAppointment.date : todayISO(),
+          barberId: reschedulingAppointment.barberId ?? defaultBarberId,
+          date:
+            reschedulingAppointment.date >= todayISO()
+              ? reschedulingAppointment.date
+              : todayISO(),
           weekAnchor: todayISO(),
           time: null,
           name: initialClient?.name ?? "",
@@ -107,17 +159,21 @@ export function BookingWizard({
           notes: reschedulingAppointment.notes ?? "",
         });
       } else {
-        setDraft(emptyDraft(initialClient));
+        setDraft(emptyDraft(initialClient, defaultBarberId));
       }
     }
-  }, [ready, draft, initialClient, reschedulingAppointment]);
+  }, [ready, draft, initialClient, reschedulingAppointment, defaultBarberId]);
 
   // Se entrar ou mudar o agendamento a ser remarcado
   useEffect(() => {
     if (reschedulingAppointment) {
       setDraft({
         serviceId: reschedulingAppointment.serviceId,
-        date: reschedulingAppointment.date >= todayISO() ? reschedulingAppointment.date : todayISO(),
+        barberId: reschedulingAppointment.barberId ?? defaultBarberId,
+        date:
+          reschedulingAppointment.date >= todayISO()
+            ? reschedulingAppointment.date
+            : todayISO(),
         weekAnchor: todayISO(),
         time: null,
         name: initialClient?.name ?? "",
@@ -125,12 +181,22 @@ export function BookingWizard({
         notes: reschedulingAppointment.notes ?? "",
       });
     }
-  }, [reschedulingAppointment, initialClient]);
+  }, [reschedulingAppointment, initialClient, defaultBarberId]);
+
+  // Sincroniza barberId caso ainda não definido
+  useEffect(() => {
+    if (draft && !draft.barberId && defaultBarberId) {
+      setDraft((curr) => (curr ? { ...curr, barberId: defaultBarberId } : null));
+    }
+  }, [draft, defaultBarberId]);
 
   // Atualizar dados se initialClient mudar (fora do modo de remarcação)
   useEffect(() => {
     if (initialClient && draft && !reschedulingAppointment) {
-      if (initialClient.phone !== draft.phone || (initialClient.name && !draft.name)) {
+      if (
+        initialClient.phone !== draft.phone ||
+        (initialClient.name && !draft.name)
+      ) {
         setDraft((curr) =>
           curr
             ? {
@@ -144,18 +210,31 @@ export function BookingWizard({
     }
   }, [initialClient, reschedulingAppointment]);
 
-  const activeServices = useMemo(
-    () => services.filter((service) => service.active),
-    [services],
-  );
-  const selectedService = activeServices.find((service) => service.id === draft?.serviceId) ?? null;
+  const activeServices = useMemo(() => {
+    let list = services.filter((service) => service.active);
+    if (draft?.barberId) {
+      list = list.filter((s) => (s.barberId ?? "senna") === draft.barberId);
+    }
+    return list;
+  }, [services, draft?.barberId]);
+  const selectedService =
+    activeServices.find((service) => service.id === draft?.serviceId) ?? null;
+
+  const selectedBarberId = draft?.barberId ?? defaultBarberId;
+  const barberOccupancy = useMemo(() => {
+    return occupancy.filter(
+      (slot) => (slot.barberId ?? "senna") === selectedBarberId,
+    );
+  }, [occupancy, selectedBarberId]);
 
   const patchDraft = useCallback((partial: Partial<Draft>): void => {
-    setDraft((current) => (current === null ? current : { ...current, ...partial }));
+    setDraft((current) =>
+      current === null ? current : { ...current, ...partial },
+    );
   }, []);
 
   function resetWizard(): void {
-    setDraft(emptyDraft(initialClient));
+    setDraft(emptyDraft(initialClient, defaultBarberId));
     setError(null);
     setSubmitting(false);
     setDone(false);
@@ -245,11 +324,14 @@ export function BookingWizard({
                   Modo de Remarcação Ativo
                 </span>
                 <Badge tone="army" dot>
-                  Atual: {formatISODate(reschedulingAppointment.date)} às {reschedulingAppointment.time}
+                  Atual: {formatISODate(reschedulingAppointment.date)} às{" "}
+                  {reschedulingAppointment.time}
                 </Badge>
               </div>
               <p className="mt-1 text-xs text-zinc-300 leading-relaxed max-w-xl">
-                Escolha o novo dia e horário para seu atendimento. Caso mude de ideia e não confirme, seu horário anterior continuará 100% garantido na barbearia.
+                Escolha o novo dia e horário para seu atendimento. Caso mude de
+                ideia e não confirme, seu horário anterior continuará 100%
+                garantido na barbearia.
               </p>
             </div>
           </div>
@@ -268,11 +350,14 @@ export function BookingWizard({
       )}
 
       <BookingHeader
-        hideSubscriptionBanner={hideSubscriptionBanner || Boolean(reschedulingAppointment)}
+        hideSubscriptionBanner={
+          hideSubscriptionBanner || Boolean(reschedulingAppointment)
+        }
         onGoToPlans={onGoToPlans}
       />
       <div className="grid items-start gap-6 lg:grid-cols-5">
         <BookingSidebar
+          barbers={activeBarbers}
           services={activeServices}
           draft={draft}
           onPatch={patchDraft}
@@ -289,7 +374,7 @@ export function BookingWizard({
           {selectedService ? (
             <BookingSlotStep
               service={selectedService}
-              occupancy={occupancy}
+              occupancy={barberOccupancy}
               services={activeServices}
               weekAnchor={draft.weekAnchor}
               selectedDate={draft.date}
@@ -300,6 +385,7 @@ export function BookingWizard({
               submitting={submitting}
               isReschedule={Boolean(reschedulingAppointment)}
               isCovered={isCovered}
+              closures={agendaClosures}
             />
           ) : (
             <EmptyState
@@ -354,12 +440,18 @@ function BookingHeader({
           </div>
         }
       />
-      {!hideSubscriptionBanner && <SubscriptionBanner onGoToPlans={onGoToPlans} />}
+      {!hideSubscriptionBanner && (
+        <SubscriptionBanner onGoToPlans={onGoToPlans} />
+      )}
     </header>
   );
 }
 
-function SubscriptionBanner({ onGoToPlans }: { onGoToPlans?: () => void }): ReactNode {
+function SubscriptionBanner({
+  onGoToPlans,
+}: {
+  onGoToPlans?: () => void;
+}): ReactNode {
   if (onGoToPlans) {
     return (
       <button
@@ -374,7 +466,8 @@ function SubscriptionBanner({ onGoToPlans }: { onGoToPlans?: () => void }): Reac
                 Cortes no ponto, todo mês
               </p>
               <p className="text-sm font-semibold text-white">
-                Prefere assinar um plano? Feche no Mercado Pago com preço travado.
+                Prefere assinar um plano? Feche no Mercado Pago com preço
+                travado.
               </p>
               <p className="text-xs text-zinc-500">
                 Pix, cartão ou saldo. Sem burocracia.
@@ -419,6 +512,7 @@ function SubscriptionBanner({ onGoToPlans }: { onGoToPlans?: () => void }): Reac
 }
 
 function BookingSidebar({
+  barbers,
   services,
   draft,
   onPatch,
@@ -428,6 +522,7 @@ function BookingSidebar({
   clientPlan,
   customDetails,
 }: {
+  barbers: Barber[];
   services: Service[];
   draft: Draft;
   onPatch: (partial: Partial<Draft>) => void;
@@ -439,9 +534,28 @@ function BookingSidebar({
 }): ReactNode {
   return (
     <div className="space-y-6 lg:col-span-2">
+      {barbers.length > 1 && (
+        <section aria-labelledby="booking-barber-title" className="space-y-3">
+          <h2
+            id="booking-barber-title"
+            className="text-sm font-semibold text-white"
+          >
+            Profissional
+          </h2>
+          <BarberPicker
+            barbers={barbers}
+            selectedId={draft.barberId}
+            onSelect={(barberId) => onPatch({ barberId, time: null })}
+          />
+        </section>
+      )}
+
       <section aria-labelledby="booking-service-title" className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 id="booking-service-title" className="text-sm font-semibold text-white">
+          <h2
+            id="booking-service-title"
+            className="text-sm font-semibold text-white"
+          >
             Serviço
           </h2>
           {hasActivePlan && (
@@ -462,7 +576,10 @@ function BookingSidebar({
       </section>
 
       <section aria-labelledby="booking-details-title" className="space-y-3">
-        <h2 id="booking-details-title" className="text-sm font-semibold text-white">
+        <h2
+          id="booking-details-title"
+          className="text-sm font-semibold text-white"
+        >
           Seus dados
         </h2>
         {isClientPreFilled && draft.name ? (
@@ -471,8 +588,12 @@ function BookingSidebar({
               <div className="flex items-center gap-2.5 min-w-0">
                 <UserCheck className="h-4 w-4 text-army-400 shrink-0" />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-white">{draft.name}</p>
-                  <p className="truncate text-[11px] text-zinc-400 font-mono">{draft.phone}</p>
+                  <p className="truncate text-xs font-semibold text-white">
+                    {draft.name}
+                  </p>
+                  <p className="truncate text-[11px] text-zinc-400 font-mono">
+                    {draft.phone}
+                  </p>
                 </div>
               </div>
               {hasActivePlan && (
@@ -532,8 +653,8 @@ function BookingDock({
       ? `Remarcar para: ${service.name} · ${formatISODate(date)} às ${time}`
       : `${service.name} · ${formatISODate(date)} às ${time} · ${priceDisplay}`
     : isReschedule
-    ? "Escolha o novo serviço e horário para confirmar remarcação"
-    : "Escolha serviço e horário para confirmar";
+      ? "Escolha o novo serviço e horário para confirmar remarcação"
+      : "Escolha serviço e horário para confirmar";
 
   return (
     <motion.div
@@ -565,11 +686,15 @@ function BookingDock({
                   <>
                     <span className="truncate">{service.name}</span>
                     <span className="text-zinc-500 mx-1">·</span>
-                    <span className="text-army-300 font-mono font-bold">{time}</span>
+                    <span className="text-army-300 font-mono font-bold">
+                      {time}
+                    </span>
                   </>
                 ) : (
                   <span className="text-zinc-400 font-normal">
-                    {isReschedule ? "Selecione o novo horário" : "Selecione um horário"}
+                    {isReschedule
+                      ? "Selecione o novo horário"
+                      : "Selecione um horário"}
                   </span>
                 )}
               </p>
@@ -603,10 +728,10 @@ function BookingDock({
                 {isReschedule
                   ? "Confirmar"
                   : isCovered
-                  ? "Confirmar (R$ 0)"
-                  : service
-                  ? `Confirmar`
-                  : "Confirmar"}
+                    ? "Confirmar (R$ 0)"
+                    : service
+                      ? `Confirmar`
+                      : "Confirmar"}
               </span>
             )}
           </Button>
@@ -647,10 +772,10 @@ function BookingDock({
                 {isReschedule
                   ? "Confirmar Remarcação"
                   : isCovered
-                  ? "Confirmar horário (R$ 0,00)"
-                  : service
-                  ? `Confirmar horário (${formatBRL(service.price)})`
-                  : "Confirmar horário"}
+                    ? "Confirmar horário (R$ 0,00)"
+                    : service
+                      ? `Confirmar horário (${formatBRL(service.price)})`
+                      : "Confirmar horário"}
               </span>
             )}
           </Button>
@@ -665,8 +790,12 @@ async function handleSubmit(
   params: {
     draft: Draft;
     selectedService: Service | null;
-    bookPublicAppointment: ReturnType<typeof useBarberStore.getState>["bookPublicAppointment"];
-    reschedulePublicAppointment: ReturnType<typeof useBarberStore.getState>["reschedulePublicAppointment"];
+    bookPublicAppointment: ReturnType<
+      typeof useBarberStore.getState
+    >["bookPublicAppointment"];
+    reschedulePublicAppointment: ReturnType<
+      typeof useBarberStore.getState
+    >["reschedulePublicAppointment"];
     reschedulingAppointment: Appointment | null;
     setError: (value: string | null) => void;
     setSubmitting: (value: boolean) => void;
@@ -720,6 +849,7 @@ async function handleSubmit(
   }
 
   const result = await bookPublicAppointment({
+    barberId: draft.barberId || "senna",
     name: draft.name,
     phone: draft.phone,
     serviceId: selectedService.id,

@@ -54,6 +54,7 @@ interface ClientFormState {
   customEyebrows: string;
   planStartDate: string;
   planEndDate: string;
+  birthDate: string;
 }
 
 function emptyClientForm(): ClientFormState {
@@ -70,6 +71,7 @@ function emptyClientForm(): ClientFormState {
     customEyebrows: "",
     planStartDate: "",
     planEndDate: "",
+    birthDate: "",
   };
 }
 
@@ -80,11 +82,13 @@ export default function ClientsPage(): ReactNode {
   const createClient = useBarberStore((s) => s.createClient);
   const updateClient = useBarberStore((s) => s.updateClient);
   const deleteClient = useBarberStore((s) => s.deleteClient);
+  const archiveClient = useBarberStore((s) => s.archiveClient);
 
   const [search, setSearch] = useState<string>("");
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [isDeletingClient, setIsDeletingClient] = useState<boolean>(false);
   const [deleteClientError, setDeleteClientError] = useState<string | null>(
     null,
@@ -100,7 +104,7 @@ export default function ClientsPage(): ReactNode {
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const base = [...clients].sort((a, b) =>
+    const base = [...clients].filter((c) => c.active !== false).sort((a, b) =>
       a.name.localeCompare(b.name, "pt-BR"),
     );
     if (term === "") return base;
@@ -147,6 +151,7 @@ export default function ClientsPage(): ReactNode {
         : "",
       planStartDate: client.planStartDate ?? "",
       planEndDate: client.planEndDate ?? "",
+      birthDate: client.birthDate ?? "",
     });
     setFormError(null);
     setModalOpen(true);
@@ -243,6 +248,8 @@ export default function ClientsPage(): ReactNode {
         form.planStartDate.trim() === "" ? null : form.planStartDate.trim(),
       planEndDate:
         form.planEndDate.trim() === "" ? null : form.planEndDate.trim(),
+      birthDate:
+        form.birthDate.trim() === "" ? null : form.birthDate.trim(),
     };
     const parsed = clientSchema.safeParse(payload);
     if (!parsed.success) {
@@ -300,19 +307,23 @@ export default function ClientsPage(): ReactNode {
     setIsDeletingClient(true);
     setDeleteClientError(null);
     const clientName = deletingClient?.name ?? "Cliente";
-    const result = await deleteClient(deletingId);
+    const isArchiving = appointments.some(a => a.clientId === deletingId);
+
+    const result = isArchiving ? await archiveClient(deletingId) : await deleteClient(deletingId);
+    
     setIsDeletingClient(false);
     if (!result.ok) {
       setDeleteClientError(result.error);
       return;
     }
     setDeletingId(null);
-    setToastMessage(`Cliente "${clientName}" removido com sucesso.`);
+    setToastMessage(isArchiving ? `Cliente "${clientName}" arquivado com sucesso.` : `Cliente "${clientName}" removido com sucesso.`);
     setTimeout(() => setToastMessage(null), 4000);
   }
 
   const deletingClient =
     deletingId !== null ? clients.find((c) => c.id === deletingId) : undefined;
+  const isArchiving = deletingId !== null && appointments.some(a => a.clientId === deletingId);
 
   return (
     <div className="space-y-6">
@@ -580,6 +591,15 @@ export default function ClientsPage(): ReactNode {
             wrapperClassName="sm:col-span-2"
           />
           <TextField
+            label="Data de Nascimento (Opcional)"
+            type="date"
+            value={form.birthDate}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, birthDate: e.target.value }))
+            }
+            wrapperClassName="sm:col-span-2"
+          />
+          <TextField
             label="Observações / Preferências de corte"
             placeholder="Ex.: Disfarce na 0, tesoura em cima"
             value={form.notes}
@@ -773,7 +793,7 @@ export default function ClientsPage(): ReactNode {
 
       <Modal
         open={deletingId !== null}
-        title="Excluir cliente"
+        title={isArchiving ? "Arquivar cliente" : "Excluir cliente"}
         onClose={() => {
           if (!isDeletingClient) {
             setDeletingId(null);
@@ -783,12 +803,24 @@ export default function ClientsPage(): ReactNode {
         maxWidth="max-w-sm"
       >
         <p className="text-sm text-zinc-400">
-          Excluir{" "}
-          <span className="font-semibold text-white">
-            {deletingClient?.name ?? "cliente"}
-          </span>{" "}
-          também remove todos os agendamentos vinculados. Essa ação não pode ser
-          desfeita.
+          {isArchiving ? (
+            <>
+              Arquivar{" "}
+              <span className="font-semibold text-white">
+                {deletingClient?.name ?? "cliente"}
+              </span>{" "}
+              preservará o histórico de agendamentos contábeis, mas ele não
+              aparecerá mais na lista de clientes ativos.
+            </>
+          ) : (
+            <>
+              Excluir{" "}
+              <span className="font-semibold text-white">
+                {deletingClient?.name ?? "cliente"}
+              </span>{" "}
+              também remove todos os agendamentos vinculados. Essa ação não pode ser desfeita.
+            </>
+          )}
         </p>
 
         {deleteClientError ? (
@@ -813,13 +845,15 @@ export default function ClientsPage(): ReactNode {
             Cancelar
           </Button>
           <Button
-            variant="danger"
+            variant={isArchiving ? "secondary" : "danger"}
             className="w-full sm:w-auto"
             onClick={() => void handleConfirmDeleteClient()}
             disabled={isDeletingClient}
           >
             <Trash2 className="h-4 w-4" />
-            {isDeletingClient ? "Excluindo..." : "Excluir cliente"}
+            {isDeletingClient
+              ? isArchiving ? "Arquivando..." : "Excluindo..."
+              : isArchiving ? "Arquivar cliente" : "Excluir cliente"}
           </Button>
         </div>
       </Modal>

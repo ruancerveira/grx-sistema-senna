@@ -260,6 +260,8 @@ function BusySlot({
   const hasPlan = Boolean(client?.planId);
   const isExpiredPlan = hasPlan && Boolean(client?.planEndDate) && client!.planEndDate!.slice(0, 10) < today;
 
+  const isBirthday = client?.birthDate && client.birthDate.substring(5, 10) === today.substring(5, 10);
+
   const canAct =
     appointment.status !== "concluido" && appointment.status !== "cancelado";
   const isThisCompleting = completingId === appointment.id;
@@ -278,6 +280,11 @@ function BusySlot({
               <p className="truncate text-sm font-semibold text-white tracking-tight">
                 {clientNameOf(clients, appointment.clientId)}
               </p>
+              {isBirthday && (
+                <span className="inline-flex items-center rounded-md border border-fuchsia-500/40 bg-fuchsia-500/15 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-300 shrink-0 shadow-[0_0_8px_rgba(217,70,239,0.2)]">
+                  🎂 Aniversariante
+                </span>
+              )}
               {hasPlan && (
                 isExpiredPlan ? (
                   <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 shrink-0">
@@ -299,7 +306,9 @@ function BusySlot({
 
         <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 border-t sm:border-t-0 border-white/5 pt-2 sm:pt-0">
           <div className="flex items-center gap-1.5">
-            {appointment.priceKind !== "tabela" ? (
+            {appointment.priceKind === "tabela" && hasPlan && !isExpiredPlan ? (
+              <Badge tone="success">Plano - R$ 0,00</Badge>
+            ) : appointment.priceKind !== "tabela" ? (
               <Badge tone={appointment.priceKind === "cortesia" ? "cortesia" : "desconto"}>
                 {appointment.priceKind === "cortesia" ? "Cortesia" : "Desconto"}
               </Badge>

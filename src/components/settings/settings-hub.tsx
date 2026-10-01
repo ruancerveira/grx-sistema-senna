@@ -77,7 +77,7 @@ export function SettingsHub({
   const searchParams = useSearchParams();
   const session = useBarberStore((s) => s.session);
 
-  const hookRealtime = useRealtimeNotifications("manager", session?.email || "gestor@studiosenna.com.br");
+  const hookRealtime = useRealtimeNotifications("manager", session?.email || "caiomiranda979@gmail.com");
   const realtime = propRealtime ?? hookRealtime;
 
   const activeTab = useMemo<SettingsTabId>(() => {

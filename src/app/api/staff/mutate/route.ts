@@ -22,30 +22,63 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       case "deleteClient":
         await repo.removeClient(actor, action.id);
         break;
-      case "createPlan":
-        await repo.insertPlan(actor, action.input);
+      case "createPlan": {
+        const planInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.insertPlan(actor, planInput, action.id);
         break;
-      case "updatePlan":
-        await repo.patchPlan(actor, action.id, action.input);
+      }
+      case "updatePlan": {
+        const planInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.patchPlan(actor, action.id, planInput);
         break;
+      }
       case "deletePlan":
         await repo.removePlan(actor, action.id);
         break;
-      case "createService":
-        await repo.insertService(actor, action.input);
+      case "archiveClient":
+        await repo.archiveClient(actor, action.id);
         break;
-      case "updateService":
-        await repo.patchService(actor, action.id, action.input);
+      case "createService": {
+        const srvInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.insertService(actor, srvInput);
         break;
+      }
+      case "updateService": {
+        const srvInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.patchService(actor, action.id, srvInput);
+        break;
+      }
       case "deleteService":
         await repo.removeService(actor, action.id);
         break;
-      case "createAppointment":
-        await repo.insertAppointment(actor, action.input);
+      case "createAppointment": {
+        const apptInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.insertAppointment(actor, apptInput);
         break;
-      case "updateAppointment":
-        await repo.patchAppointment(actor, action.id, action.input);
+      }
+      case "updateAppointment": {
+        const apptInput =
+          session.role === "barbeiro" && session.barberId
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
+        await repo.patchAppointment(actor, action.id, apptInput);
         break;
+      }
       case "setAppointmentStatus":
         await repo.setAppointmentStatus(actor, action.id, action.status, action.paymentMethod);
         break;
@@ -70,13 +103,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         break;
       }
       case "createExpense":
-        await repo.insertExpense(actor, action.input);
-        break;
       case "updateExpense":
-        await repo.patchExpense(actor, action.id, action.input);
-        break;
       case "deleteExpense":
-        await repo.removeExpense(actor, action.id);
+        if (session.role === "barbeiro") {
+          return jsonFail("Barbeiros não possuem permissão para gerenciar despesas.", 403);
+        }
+        if (action.op === "createExpense") {
+          await repo.insertExpense(actor, action.input);
+        } else if (action.op === "updateExpense") {
+          await repo.patchExpense(actor, action.id, action.input);
+        } else {
+          await repo.removeExpense(actor, action.id);
+        }
         break;
       case "resetOperational":
         if (session.role !== "admin") return jsonFail("Somente administradores.", 403);

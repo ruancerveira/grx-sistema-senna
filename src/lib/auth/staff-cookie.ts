@@ -1,7 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { isAllowedStaffEmail } from "@/lib/auth/staff-credentials";
 import type { SessionUser, UserRole } from "@/lib/types";
 import { uid } from "@/lib/utils";
 
@@ -13,6 +12,7 @@ const staffPayloadSchema = z.object({
   name: z.string().min(1).max(120),
   exp: z.number().int().positive(),
   role: z.enum(["admin", "gerente", "barbeiro"]),
+  barberId: z.string().optional(),
   avatarUrl: z.string().nullable().optional(),
   phone: z.string().nullable().optional(),
 });
@@ -35,6 +35,7 @@ export function issueStaffToken(
   role: UserRole,
   avatarUrl?: string | null,
   phone?: string | null,
+  barberId?: string,
 ): string | null {
   const secret = signingSecret();
   if (secret === null) return null;
@@ -45,8 +46,11 @@ export function issueStaffToken(
     role,
     avatarUrl: avatarUrl ?? null,
     phone: phone ?? null,
+    ...(barberId !== undefined && { barberId }),
   };
-  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString(
+    "base64url",
+  );
   return `${body}.${signBody(body, secret)}`;
 }
 
@@ -63,7 +67,9 @@ export function readStaffToken(token: string): StaffPayload | null {
   if (left.length !== right.length) return null;
   if (!timingSafeEqual(left, right)) return null;
   try {
-    const parsed: unknown = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    const parsed: unknown = JSON.parse(
+      Buffer.from(body, "base64url").toString("utf8"),
+    );
     const payload = staffPayloadSchema.safeParse(parsed);
     if (!payload.success) return null;
     if (payload.data.exp < Date.now()) return null;
@@ -95,13 +101,14 @@ export async function requireStaffSession(): Promise<SessionUser | null> {
   if (raw === undefined) return null;
   const payload = readStaffToken(raw);
   if (payload === null) return null;
-  if (!isAllowedStaffEmail(payload.email)) return null;
-  const deterministicId = "usr_" + Buffer.from(payload.email).toString("base64url").slice(0, 12);
+  const deterministicId =
+    "usr_" + Buffer.from(payload.email).toString("base64url").slice(0, 12);
   return {
     id: deterministicId,
     email: payload.email,
     name: payload.name,
     role: payload.role,
+    barberId: payload.barberId,
     avatarUrl: payload.avatarUrl ?? null,
     phone: payload.phone ?? null,
   };

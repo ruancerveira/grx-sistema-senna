@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import type { Barber, UserRole } from "@/lib/types";
 
 const staffEmailPolicy = z.string().trim().email();
 const staffPasswordPolicy = z
@@ -47,3 +48,32 @@ export function verifyStaffLogin(email: string, password: string): boolean {
   const passwordOk = secretsEqual(password.trim(), expected);
   return emailOk && passwordOk;
 }
+
+export interface ResolvedStaffAuth {
+  email: string;
+  role: UserRole;
+  barberId?: string;
+}
+
+export function resolveStaffRole(
+  email: string,
+  barbers: Barber[],
+  _adminEmail?: string,
+): ResolvedStaffAuth {
+  const normalizedInput = normalizeEmail(email);
+
+  const matchedBarber = barbers.find(
+    (b) => b.email && b.active && secretsEqual(normalizedInput, normalizeEmail(b.email)),
+  );
+
+  if (matchedBarber) {
+    return {
+      email: normalizedInput,
+      role: "barbeiro",
+      barberId: matchedBarber.id,
+    };
+  }
+
+  throw new Error("Perfil de staff não reconhecido");
+}
+

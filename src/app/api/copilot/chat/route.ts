@@ -23,7 +23,6 @@ const chatRequestSchema = z.object({
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const session = await requireStaffSession();
   if (session === null) return jsonFail("Não autorizado.", 401);
-  if (session.role !== "admin") return jsonFail("Acesso restrito. Apenas administradores podem utilizar a IA.", 403);
 
   try {
     const body = await req.json();
@@ -38,6 +37,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       session.id,
       parsed.data.model,
       parsed.data.messages,
+      session.barberId,
     );
     return jsonOk(response);
   } catch (error) {

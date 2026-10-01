@@ -166,6 +166,7 @@ export async function runOracleQuery(
   userId?: string,
   modelId?: string,
   history?: Array<{ sender: "user" | "axon"; text: string }>,
+  barberId?: string,
 ): Promise<CopilotResponse> {
   // Trato de Ouro 2: Proibição Temática de Saúde
   const healthCheck = checkHealthTopicProhibition(userPrompt);
@@ -184,7 +185,7 @@ export async function runOracleQuery(
     };
   }
 
-  const facts = await buildBarberFacts(tenantId);
+  const facts = await buildBarberFacts(tenantId, barberId);
   const cleanFacts = getCleanOfficialFacts(facts);
   let responseData: CopilotResponse;
   let rawResponse: string | null = null;
@@ -196,7 +197,12 @@ export async function runOracleQuery(
   }));
 
   try {
-    const userMessage = `DADOS OFICIAIS DO SISTEMA SENNA:\n${JSON.stringify(cleanFacts, null, 2)}\n\nPERGUNTA DO GESTOR:\n${userPrompt}`;
+    const barberContext = barberId === "barber-2"
+      ? "ATENÇÃO: Você está assessorando o barbeiro Will Senna. As métricas e dados referem-se à carteira dele.\n"
+      : barberId === "senna"
+      ? "ATENÇÃO: Você está assessorando o barbeiro Caio Miranda (Studio Senna). As métricas e dados referem-se à carteira dele.\n"
+      : "";
+    const userMessage = `${barberContext}DADOS OFICIAIS DO SISTEMA SENNA:\n${JSON.stringify(cleanFacts, null, 2)}\n\nPERGUNTA DO PROFISSIONAL:\n${userPrompt}`;
     const raw = await callLlmApi(ORACLE_SYSTEM_PROMPT, userMessage, 0.2, modelId, formattedHistory);
     rawResponse = raw;
     const sanitized = sanitizeJsonResponse(raw);

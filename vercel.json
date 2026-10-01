@@ -1,6 +1,6 @@
 {
   "git": {
-    "deploymentEnabled": true
+    "deploymentEnabled": false
   },
   "crons": [
     {
@@ -14,6 +14,10 @@
     {
       "path": "/api/notifications/reminders",
       "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/cron/birthdays",
+      "schedule": "0 12 * * *"
     }
   ]
 }

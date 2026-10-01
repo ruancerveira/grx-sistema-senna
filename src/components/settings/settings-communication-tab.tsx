@@ -117,7 +117,7 @@ export function SettingsCommunicationTab({
     setErrorMessage(null);
     setTestSuccess(null);
 
-    const email = session?.email || "gestor@studiosenna.com.br";
+    const email = session?.email || "caiomiranda979@gmail.com";
 
     if (permissionState === "granted" && preferences.pushEnabled) {
       await unsubscribeFromPushNotifications();
@@ -143,7 +143,7 @@ export function SettingsCommunicationTab({
     setErrorMessage(null);
     setTestSuccess(null);
 
-    const email = session?.email || "gestor@studiosenna.com.br";
+    const email = session?.email || "caiomiranda979@gmail.com";
     const res = await sendTestPushNotification("manager", email);
     setPushLoading(false);
 

@@ -16,7 +16,9 @@ export interface TimeInterval {
 }
 
 /** Campos suficientes para conflito de horário — sem nome, telefone, notas ou preço. */
-export type SlotOccupancy = Pick<Appointment, "id" | "date" | "time" | "serviceId" | "status">;
+export type SlotOccupancy = Pick<Appointment, "id" | "date" | "time" | "serviceId" | "status"> & {
+  barberId?: string;
+};
 
 export type TimelineItem =
   | { kind: "free"; start: string; end: string }
@@ -56,6 +58,7 @@ const BLOCKING_STATUS: ReadonlySet<Appointment["status"]> = new Set([
 export function toSlotOccupancy(appointment: Appointment): SlotOccupancy {
   return {
     id: appointment.id,
+    barberId: appointment.barberId,
     date: appointment.date,
     time: appointment.time,
     serviceId: appointment.serviceId,
