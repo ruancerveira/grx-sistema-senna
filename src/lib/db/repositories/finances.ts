@@ -145,8 +145,12 @@ export async function removePlan(actor: string, id: string): Promise<void> {
   await writeAudit(actor, "excluir", "plano", id, "Plano removido.");
 }
 
-export async function listActivePlans(): Promise<Plan[]> {
-  const { data, error } = await admin().from("plans").select("*").eq("active", true).order("price", { ascending: true });
+export async function listActivePlans(barberId?: string): Promise<Plan[]> {
+  let query = admin().from("plans").select("*").eq("active", true);
+  if (barberId) {
+    query = query.eq("barber_id", barberId);
+  }
+  const { data, error } = await query.order("price", { ascending: true });
   if (error || !data) return [];
   return (data as RawPlan[]).map(mapPlan);
 }
@@ -156,6 +160,19 @@ export async function findActivePlan(planId: string): Promise<Plan | null> {
   if (!data) return null;
   return mapPlan(data as RawPlan);
 }
+
+export async function findPlan(id: string): Promise<Plan | null> {
+  const { data } = await admin().from("plans").select("*").eq("id", id).maybeSingle();
+  if (!data) return null;
+  return mapPlan(data as RawPlan);
+}
+
+export async function canBarberAccessPlan(planId: string, barberId: string): Promise<boolean> {
+  const plan = await findPlan(planId);
+  if (!plan) return false;
+  return (plan.barberId ?? "senna") === barberId;
+}
+
 
 // ---------------------------------------------------------------------------
 // Despesas

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { savePaymentFeesConfig, insertExpense, insertPlan } from "./finances";
+import { savePaymentFeesConfig, insertExpense, insertPlan, listActivePlans } from "./finances";
 import * as core from "./core";
 
 vi.mock("./core", () => ({
@@ -15,6 +15,9 @@ const makeChain = (data: any, error: any = null) => {
   chain.delete = vi.fn().mockReturnValue(chain);
   chain.eq = vi.fn().mockReturnValue(chain);
   chain.neq = vi.fn().mockReturnValue(chain);
+  chain.order = vi.fn().mockReturnValue(chain);
+  chain.select = vi.fn().mockReturnValue(chain);
+  chain.then = (fn: any) => Promise.resolve({ data, error }).then(fn);
   return chain;
 };
 
@@ -67,6 +70,20 @@ describe("Domain: Finances", () => {
       expect(chain.insert).toHaveBeenCalledWith(expect.objectContaining({
         cuts_per_month: 4, custom_price: false
       }));
+    });
+  });
+
+  describe("listActivePlans", () => {
+    it("deve filtrar por barber_id quando informado", async () => {
+      const chain = makeChain([{ id: "p1", name: "Plano Will", price: 100, benefits: [], active: true, custom_price: false, barber_id: "barber-2" }]);
+      chain.order = vi.fn().mockReturnValue(chain);
+      chain.select = vi.fn().mockReturnValue(chain);
+      vi.mocked(core.admin).mockReturnValue({ from: () => chain } as any);
+
+      const plans = await listActivePlans("barber-2");
+      expect(chain.eq).toHaveBeenCalledWith("barber_id", "barber-2");
+      expect(plans).toHaveLength(1);
+      expect(plans[0]?.name).toBe("Plano Will");
     });
   });
 });

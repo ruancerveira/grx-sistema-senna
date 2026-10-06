@@ -465,11 +465,11 @@ export function CustomerPortal(): ReactNode {
   ).length;
 
   const resolvedPlans = useMemo(() => {
-    let plans = portalPlans.length > 0 ? portalPlans : plansFromStore;
-    if (preferredBarberId) {
-      plans = plans.filter((p) => (p.barberId ?? "senna") === preferredBarberId);
+    if (!preferredBarberId) {
+      return [];
     }
-    return plans;
+    const plans = portalPlans.length > 0 ? portalPlans : plansFromStore;
+    return plans.filter((p) => (p.barberId ?? "senna") === preferredBarberId);
   }, [portalPlans, plansFromStore, preferredBarberId]);
 
   const clientPlan = useMemo(() => {

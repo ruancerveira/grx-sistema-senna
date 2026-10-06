@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mapClient, insertClient, patchClient, removeClient, archiveClient, getBirthdaysToday, findClientByPhone } from './clients';
+import { mapClient, insertClient, patchClient, removeClient, archiveClient, getBirthdaysToday, findClientByPhone, canBarberAccessClient } from './clients';
 import { admin } from './core';
 import type { RawClient } from './core';
 
@@ -177,5 +177,115 @@ describe('Clients Repository', () => {
 
     const result = await findClientByPhone('55110000');
     expect(result).toBeNull();
+  });
+
+  describe('canBarberAccessClient - Isolamento e Fallback Legado', () => {
+    it('retorna true quando preferredBarberId coincide com o barbeiro', async () => {
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: { id: 'c-will', name: 'Will Cli', preferred_barber_id: 'barber-2' },
+        error: null,
+      });
+      (admin as any).mockReturnValue({
+        from: (table: string) => ({
+          select: () => ({ eq: () => ({ maybeSingle: mockSingle }) }),
+        }),
+      });
+
+      const allowed = await canBarberAccessClient('c-will', 'barber-2');
+      expect(allowed).toBe(true);
+    });
+
+    it('retorna false quando preferredBarberId pertence a outro barbeiro', async () => {
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: { id: 'c-caio', name: 'Caio Cli', preferred_barber_id: 'senna' },
+        error: null,
+      });
+      (admin as any).mockReturnValue({
+        from: (table: string) => ({
+          select: () => ({ eq: () => ({ maybeSingle: mockSingle }) }),
+        }),
+      });
+
+      const allowed = await canBarberAccessClient('c-caio', 'barber-2');
+      expect(allowed).toBe(false);
+    });
+
+    it('concede acesso baseado no histórico de agendamentos quando preferredBarberId for nulo', async () => {
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: { id: 'c-sem-pref', name: 'Cliente Sem Pref', preferred_barber_id: null },
+        error: null,
+      });
+      (admin as any).mockReturnValue({
+        from: (table: string) => {
+          if (table === 'clients') {
+            return { select: () => ({ eq: () => ({ maybeSingle: mockSingle }) }) };
+          }
+          if (table === 'appointments') {
+            return {
+              select: () => ({
+                eq: () => Promise.resolve({ data: [{ barber_id: 'barber-2' }], error: null }),
+              }),
+            };
+          }
+          return {};
+        },
+      });
+
+      const allowedWill = await canBarberAccessClient('c-sem-pref', 'barber-2');
+      expect(allowedWill).toBe(true);
+    });
+
+    it('rejeita barbeiro diferente do histórico de agendamentos quando preferredBarberId for nulo', async () => {
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: { id: 'c-caio-appt', name: 'Cliente do Caio', preferred_barber_id: null },
+        error: null,
+      });
+      (admin as any).mockReturnValue({
+        from: (table: string) => {
+          if (table === 'clients') {
+            return { select: () => ({ eq: () => ({ maybeSingle: mockSingle }) }) };
+          }
+          if (table === 'appointments') {
+            return {
+              select: () => ({
+                eq: () => Promise.resolve({ data: [{ barber_id: 'senna' }], error: null }),
+              }),
+            };
+          }
+          return {};
+        },
+      });
+
+      const allowedWill = await canBarberAccessClient('c-caio-appt', 'barber-2');
+      expect(allowedWill).toBe(false);
+    });
+
+    it('aplica fallback legado (DEFAULT_LEGACY_BARBER_ID = senna) para cliente histórico sem agendamentos', async () => {
+      const mockSingle = vi.fn().mockResolvedValue({
+        data: { id: 'c-legado', name: 'Cliente Legado', preferred_barber_id: null },
+        error: null,
+      });
+      (admin as any).mockReturnValue({
+        from: (table: string) => {
+          if (table === 'clients') {
+            return { select: () => ({ eq: () => ({ maybeSingle: mockSingle }) }) };
+          }
+          if (table === 'appointments') {
+            return {
+              select: () => ({
+                eq: () => Promise.resolve({ data: [], error: null }),
+              }),
+            };
+          }
+          return {};
+        },
+      });
+
+      const allowedCaio = await canBarberAccessClient('c-legado', 'senna');
+      const allowedWill = await canBarberAccessClient('c-legado', 'barber-2');
+
+      expect(allowedCaio).toBe(true);
+      expect(allowedWill).toBe(false);
+    });
   });
 });

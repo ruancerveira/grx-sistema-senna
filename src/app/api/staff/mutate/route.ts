@@ -13,15 +13,44 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const action = await request.json();
     switch (action.op) {
-      case "createClient":
-        await repo.insertClient(actor, action.input, action.id);
+      case "createClient": {
+        const clientInput =
+          session.role === "barbeiro" && session.barberId
+            ? {
+                ...action.input,
+                preferredBarberId: action.input?.preferredBarberId ?? session.barberId,
+              }
+            : action.input;
+        await repo.insertClient(actor, clientInput, action.id);
         break;
-      case "updateClient":
-        await repo.patchClient(actor, action.id, action.input);
+      }
+      case "updateClient": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessClient(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para alterar clientes de outro profissional.", 403);
+          }
+        }
+        const clientInput =
+          session.role === "barbeiro" && session.barberId
+            ? {
+                ...action.input,
+                preferredBarberId: action.input?.preferredBarberId ?? session.barberId,
+              }
+            : action.input;
+        await repo.patchClient(actor, action.id, clientInput);
         break;
-      case "deleteClient":
+      }
+      case "deleteClient": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessClient(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para remover clientes de outro profissional.", 403);
+          }
+        }
         await repo.removeClient(actor, action.id);
         break;
+      }
       case "createPlan": {
         const planInput =
           session.role === "barbeiro" && session.barberId
@@ -31,6 +60,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         break;
       }
       case "updatePlan": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessPlan(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para alterar este plano.", 403);
+          }
+        }
         const planInput =
           session.role === "barbeiro" && session.barberId
             ? { ...action.input, barberId: session.barberId }
@@ -38,12 +73,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await repo.patchPlan(actor, action.id, planInput);
         break;
       }
-      case "deletePlan":
+      case "deletePlan": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessPlan(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para remover este plano.", 403);
+          }
+        }
         await repo.removePlan(actor, action.id);
         break;
-      case "archiveClient":
+      }
+      case "archiveClient": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessClient(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para arquivar clientes de outro profissional.", 403);
+          }
+        }
         await repo.archiveClient(actor, action.id);
         break;
+      }
       case "createService": {
         const srvInput =
           session.role === "barbeiro" && session.barberId
@@ -53,6 +102,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         break;
       }
       case "updateService": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessService(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para alterar este serviço.", 403);
+          }
+        }
         const srvInput =
           session.role === "barbeiro" && session.barberId
             ? { ...action.input, barberId: session.barberId }
@@ -60,9 +115,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await repo.patchService(actor, action.id, srvInput);
         break;
       }
-      case "deleteService":
+      case "deleteService": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessService(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para remover este serviço.", 403);
+          }
+        }
         await repo.removeService(actor, action.id);
         break;
+      }
       case "createAppointment": {
         const apptInput =
           session.role === "barbeiro" && session.barberId
@@ -72,6 +134,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         break;
       }
       case "updateAppointment": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessAppointment(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para alterar agendamentos de outro profissional.", 403);
+          }
+        }
         const apptInput =
           session.role === "barbeiro" && session.barberId
             ? { ...action.input, barberId: session.barberId }
@@ -79,12 +147,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await repo.patchAppointment(actor, action.id, apptInput);
         break;
       }
-      case "setAppointmentStatus":
+      case "setAppointmentStatus": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessAppointment(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para alterar agendamentos de outro profissional.", 403);
+          }
+        }
         await repo.setAppointmentStatus(actor, action.id, action.status, action.paymentMethod);
         break;
-      case "deleteAppointment":
+      }
+      case "deleteAppointment": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccess = await repo.canBarberAccessAppointment(action.id, session.barberId);
+          if (!canAccess) {
+            return jsonFail("Você não tem permissão para remover agendamentos de outro profissional.", 403);
+          }
+        }
         await repo.removeAppointment(actor, action.id);
         break;
+      }
       case "createProduct":
         await repo.insertProduct(actor, action.input);
         break;
@@ -98,6 +180,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         await repo.sellProduct(actor, action.productId, action.quantity, "balcao");
         break;
       case "sellPlan": {
+        if (session.role === "barbeiro" && session.barberId) {
+          const canAccessPlan = await repo.canBarberAccessPlan(action.planId, session.barberId);
+          if (!canAccessPlan) {
+            return jsonFail("Você não tem permissão para vender planos de outro profissional.", 403);
+          }
+        }
         const sellRes = await repo.sellPlan(actor, action.clientId, action.planId, action.paymentMethod);
         if (!sellRes.ok) return jsonFail(sellRes.error, 400);
         break;

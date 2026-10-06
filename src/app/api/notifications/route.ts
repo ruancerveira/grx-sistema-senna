@@ -23,11 +23,21 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
     }
 
-    const { data, error } = await db
+    let query = db
       .from("notifications")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(80);
+
+    if (session.role === "barbeiro" && session.barberId) {
+      const barberEmail = session.email;
+      const barberId = session.barberId;
+      query = query.or(
+        `recipient_id.eq.${barberEmail},recipient_id.eq.${barberId},recipient_id.eq.all,recipient_id.eq.*`
+      );
+    }
+
+    const { data, error } = await query;
 
     if (error || !data) {
       console.error("[API Notifications Manage] Erro ao listar:", error);
@@ -51,15 +61,60 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   // Modo padrão do portal do cliente / sino do gestor
   const recipientType = searchParams.get("type") as RecipientType | null;
-  const recipientId = searchParams.get("id");
 
-  // Notificações do gestor exigem sessão autenticada
+  // Notificações do gestor / barbeiro exigem sessão autenticada e ignoram id forjado na URL
   if (recipientType === "manager") {
     const session = await requireStaffSession();
     if (!session) {
       return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
     }
+
+    const sessionEmail = session.email;
+    const sessionBarberId = session.barberId;
+
+    const filterConditions = [
+      `recipient_type.eq.all`,
+      `recipient_id.eq.all`,
+      `recipient_id.eq.*`,
+    ];
+
+    if (sessionEmail) {
+      filterConditions.push(`recipient_id.eq.${sessionEmail}`);
+    }
+    if (sessionBarberId) {
+      filterConditions.push(`recipient_id.eq.${sessionBarberId}`);
+    }
+
+    const query = db
+      .from("notifications")
+      .select("*")
+      .or(filterConditions.join(","))
+      .order("created_at", { ascending: false })
+      .limit(40);
+
+    const { data, error } = await query;
+
+    if (error || !data) {
+      console.error("[API Notifications] Erro ao buscar:", error);
+      return NextResponse.json({ notifications: [] });
+    }
+
+    const notifications: AppNotification[] = data.map((row: any) => ({
+      id: row.id,
+      recipientType: row.recipient_type,
+      recipientId: row.recipient_id,
+      title: row.title,
+      body: row.body,
+      category: row.category,
+      data: row.data || {},
+      read: row.read,
+      createdAt: row.created_at,
+    }));
+
+    return NextResponse.json({ notifications });
   }
+
+  const recipientId = searchParams.get("id");
 
   if (!recipientType || !recipientId) {
     return NextResponse.json({ error: "Parâmetros type e id são obrigatórios." }, { status: 400 });
@@ -93,16 +148,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  if (recipientType === "manager") {
-    filterConditions.push(`recipient_id.eq.all`);
-  }
-
   const query = db
     .from("notifications")
     .select("*")
     .or(filterConditions.join(","))
     .order("created_at", { ascending: false })
     .limit(40);
+
 
   const { data, error } = await query;
 
@@ -328,12 +380,14 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   }
 
   // Marcação de notificações do gestor exige sessão
+  let session: Awaited<ReturnType<typeof requireStaffSession>> = null;
   if (body.recipientType === "manager") {
-    const session = await requireStaffSession();
+    session = await requireStaffSession();
     if (!session) {
       return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
     }
   }
+
 
   if (body.markAll && body.recipientId) {
     let actualRecipientId = body.recipientId;
@@ -344,21 +398,36 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       }
     }
 
+    if (body.recipientType === "manager") {
+      const managerConditions = [
+        `recipient_id.eq.all`,
+        `recipient_id.eq.*`,
+      ];
+      if (session?.email) {
+        managerConditions.push(`recipient_id.eq.${session.email}`);
+      }
+      if (session?.barberId) {
+        managerConditions.push(`recipient_id.eq.${session.barberId}`);
+      }
+      await db
+        .from("notifications")
+        .update({ read: true })
+        .or(managerConditions.join(","));
+      return NextResponse.json({ ok: true });
+    }
+
     const filterConditions = [
       `recipient_id.eq.${actualRecipientId}`,
       `recipient_type.eq.all`,
       `recipient_id.eq.*`,
     ];
-    if (body.recipientType === "manager") {
-      filterConditions.push(`recipient_type.eq.manager`);
-      filterConditions.push(`recipient_id.eq.all`);
-    }
 
     await db
       .from("notifications")
       .update({ read: true })
       .or(filterConditions.join(","));
     return NextResponse.json({ ok: true });
+
   }
 
   if (body.id) {

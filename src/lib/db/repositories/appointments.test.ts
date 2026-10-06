@@ -20,6 +20,14 @@ vi.mock("./core", () => ({
   safeNotify: vi.fn(),
 }));
 
+vi.mock("./barbers", () => ({
+  findBarber: vi.fn().mockImplementation((id: string) => {
+    if (id === "inactive-barber") return Promise.resolve({ id: "inactive-barber", name: "Inativo", active: false });
+    if (id === "non-existent") return Promise.resolve(null);
+    return Promise.resolve({ id: id || "senna", name: "Barbeiro", active: true });
+  }),
+}));
+
 const makeChain = (data: any, error: any = null) => {
   const chain: any = {};
   chain.select = vi.fn().mockReturnValue(chain);
@@ -84,7 +92,7 @@ describe("Domain: Appointments", () => {
     it("deve salvar barberId customizado quando informado no bookPublic", async () => {
       const chainSuccess = makeChain(null, null);
       const clientChain = makeChain([{ id: "cli-1", phone: "11999999999", name: "Cliente" }]);
-      const serviceChain = makeChain({ price: 50 });
+      const serviceChain = makeChain({ price: 50, barber_id: "barber-2" });
       
       vi.mocked(core.admin).mockReturnValue({
         from: (table: string) => {
@@ -106,11 +114,50 @@ describe("Domain: Appointments", () => {
       expect(result.ok).toBe(true);
       expect(chainSuccess.insert).toHaveBeenCalledWith(expect.objectContaining({ barber_id: "barber-2" }));
     });
+
+    it("deve rejeitar agendamento se o barbeiro não existir ou estiver inativo", async () => {
+      const result = await bookPublic({
+        name: "Ruan",
+        phone: "11999999999",
+        serviceId: "srv-1",
+        date: "2024-01-01",
+        time: "10:00",
+        barberId: "inactive-barber",
+      });
+
+      expect(result.ok).toBe(false);
+      expect((result as any).error).toContain("Profissional não disponível");
+    });
+
+    it("deve rejeitar agendamento se o serviço não pertencer ao barbeiro selecionado", async () => {
+      const clientChain = makeChain([{ id: "cli-1", phone: "11999999999", name: "Cliente" }]);
+      const serviceChain = makeChain({ price: 50, barber_id: "barber-2", active: true });
+
+      vi.mocked(core.admin).mockReturnValue({
+        from: (table: string) => {
+          if (table === "clients") return clientChain;
+          if (table === "services") return serviceChain;
+          return makeChain(null, null);
+        },
+      } as any);
+
+      const result = await bookPublic({
+        name: "Ruan",
+        phone: "11999999999",
+        serviceId: "srv-1",
+        date: "2024-01-01",
+        time: "10:00",
+        barberId: "senna",
+      });
+
+      expect(result.ok).toBe(false);
+      expect((result as any).error).toContain("não pertence ao profissional escolhido");
+    });
   });
 
   describe("cancelCustomerAppointment", () => {
-    it("deve alterar status para cancelado e notificar a equipe gerencial", async () => {
-      const apptChain = makeChain({ clients: { name: "Ruan", phone: "119" } });
+    it("deve alterar status para cancelado e notificar a equipe gerencial quando o telefone coincide", async () => {
+      const apptChain = makeChain({ barber_id: "senna", clients: { name: "Ruan", phone: "11999999999" } });
       const updateChain = makeChain(null, null);
       vi.mocked(core.admin).mockReturnValue({
         from: (table: string) => {
@@ -123,15 +170,33 @@ describe("Domain: Appointments", () => {
         }
       } as any);
 
-      const result = await cancelCustomerAppointment("app-123", "119");
+      const result = await cancelCustomerAppointment("app-123", "11999999999");
       expect(result.ok).toBe(true);
       expect(core.safeNotify).toHaveBeenCalledWith(expect.objectContaining({ category: "system", title: "❌ Cancelamento" }));
+    });
+
+    it("deve rejeitar cancelamento se o telefone informado divergir do telefone do cliente do agendamento", async () => {
+      const apptChain = makeChain({ barber_id: "senna", clients: { name: "Ruan", phone: "11999999999" } });
+      vi.mocked(core.admin).mockReturnValue({
+        from: (table: string) => {
+          if (table === "appointments") {
+            return {
+              select: vi.fn().mockReturnValue(apptChain),
+              update: vi.fn().mockReturnValue(makeChain(null, null))
+            };
+          }
+        }
+      } as any);
+
+      const result = await cancelCustomerAppointment("app-123", "11888888888");
+      expect(result.ok).toBe(false);
+      expect((result as any).error).toContain("não pertence ao cliente");
     });
   });
 
   describe("rescheduleCustomerAppointment", () => {
-    it("deve remarcar a data/hora e notificar cliente e gerência", async () => {
-      const selectChain = makeChain({ clients: { name: "Ruan", phone: "11999999999" } });
+    it("deve remarcar a data/hora e notificar cliente e gerência quando o telefone coincide e horário está livre", async () => {
+      const selectChain = makeChain({ barber_id: "senna", clients: { name: "Ruan", phone: "11999999999" } });
       const updateChain = makeChain(null, null);
       
       vi.mocked(core.admin).mockReturnValue({
@@ -142,6 +207,18 @@ describe("Domain: Appointments", () => {
       expect(result.ok).toBe(true);
       expect(core.safeNotify).toHaveBeenCalledTimes(2);
       expect(core.safeNotify).toHaveBeenCalledWith(expect.objectContaining({ title: "🔄 Horário Remarcado com Sucesso!" }));
+    });
+
+    it("deve rejeitar remarcação se o telefone informado divergir do agendamento", async () => {
+      const selectChain = makeChain({ barber_id: "senna", clients: { name: "Ruan", phone: "11999999999" } });
+      
+      vi.mocked(core.admin).mockReturnValue({
+        from: () => ({ select: vi.fn().mockReturnValue(selectChain) })
+      } as any);
+
+      const result = await rescheduleCustomerAppointment({ appointmentId: "app-123", phone: "11888888888", date: "2024-02-02", time: "11:00", serviceId: "srv-1" });
+      expect(result.ok).toBe(false);
+      expect((result as any).error).toContain("não pertence ao cliente");
     });
   });
 

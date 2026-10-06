@@ -50,7 +50,7 @@ describe("Fase 7: Notificações, Web Push e Lembretes por Barbeiro, AXON", () =
       });
 
       const clientChain = makeChain([{ id: "cli-1", phone: "11999999999", name: "Carlos Cliente" }]);
-      const serviceChain = makeChain({ price: 60 });
+      const serviceChain = makeChain({ price: 60, barber_id: "barber-2" });
       const insertApptChain = makeChain(null, null);
 
       vi.mocked(core.admin).mockReturnValue({

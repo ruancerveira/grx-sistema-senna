@@ -4,9 +4,11 @@ import { BARBER_ID } from "@/lib/config";
 import {
   deleteSubscriptionByPreapprovalId,
   findActivePlan,
+  findBarber,
   findSubscriptionEmail,
   upsertSubscription,
 } from "@/lib/db/repo";
+
 import { decodePixRef, decodeSubscriptionRef } from "@/lib/mercadopago/reference";
 import { getMercadoPagoConfig } from "@/lib/mercadopago/server";
 import { asMoneyAmount, mapMercadoPagoStatus } from "@/lib/mercadopago/status";
@@ -99,9 +101,11 @@ export async function syncPreapprovalById(
         const planName = plan?.name || preapproval.reason || "Plano de Assinatura";
         const clientIdentifier = payerEmail || "Cliente";
         const amountVal = asMoneyAmount(preapproval.auto_recurring?.transaction_amount);
+        const barber = await findBarber(plan?.barberId ?? "senna");
+        const barberEmail = barber?.email || "all";
         await createAndDispatchNotification({
           recipientType: "manager",
-          recipientId: "all",
+          recipientId: barberEmail,
           title: "💳 Pagamento de Plano Aceito",
           body: `Pagamento de R$ ${amountVal.toFixed(2).replace(".", ",")} aprovado no Cartão de Crédito para o plano "${planName}" (${clientIdentifier}).`,
           category: "plan_payment_approved",
@@ -120,6 +124,7 @@ export async function syncPreapprovalById(
         console.error("[syncPreapprovalById] Erro ao notificar pagamento aceito:", e);
       }
     })();
+
   }
 }
 
@@ -192,9 +197,11 @@ export async function syncPaymentById(paymentId: string): Promise<{
         try {
           const plan = await findActivePlan(ref.planId);
           const planName = plan?.name || "Plano de Assinatura";
+          const barber = await findBarber(plan?.barberId ?? ref.barberId ?? "senna");
+          const barberEmail = barber?.email || "all";
           await createAndDispatchNotification({
             recipientType: "manager",
-            recipientId: "all",
+            recipientId: barberEmail,
             title: "💳 Pagamento de Plano Aceito (PIX)",
             body: `Pagamento PIX de R$ ${amount.toFixed(2).replace(".", ",")} confirmado para o plano "${planName}" (${ref.customerEmail}).`,
             category: "plan_payment_approved",
@@ -213,6 +220,7 @@ export async function syncPaymentById(paymentId: string): Promise<{
           console.error("[syncPaymentById] Erro ao notificar PIX aceito:", e);
         }
       })();
+
     } else if (status === "rejected" || status === "cancelled") {
       // Quando der pagamento recusado ou cancelado, não há necessidade de exportar ao sistema.
       // Remove sumariamente eventuais registros preliminares para blindar o banco contra poluição.

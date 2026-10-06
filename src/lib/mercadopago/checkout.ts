@@ -1,6 +1,6 @@
 import "server-only";
 import { Payment, PreApproval } from "mercadopago";
-import { upsertSubscription } from "@/lib/db/repo";
+import { upsertSubscription, findBarber } from "@/lib/db/repo";
 import { cleanCpf } from "@/lib/cpf";
 import { encodePixRef, encodeSubscriptionRef } from "@/lib/mercadopago/reference";
 import { getMercadoPagoConfig } from "@/lib/mercadopago/server";
@@ -8,6 +8,7 @@ import { mapMercadoPagoStatus } from "@/lib/mercadopago/status";
 import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 import { createAndDispatchNotification } from "@/lib/push/server";
 import type { Plan } from "@/lib/types";
+
 
 export interface CreatedCheckout {
   readonly url: string;
@@ -98,26 +99,35 @@ export async function createPlanCheckout(input: {
     customEyebrows: input.customEyebrows ?? 0,
   });
 
-  void createAndDispatchNotification({
-    recipientType: "manager",
-    recipientId: "all",
-    title: "🎉 Novo Plano Feito (Cartão)",
-    body: `${input.customerName || input.customerEmail} iniciou adesão ao plano "${input.plan.name}" (R$ ${amount.toFixed(2).replace(".", ",")} via Cartão de Crédito).`,
-    category: "plan_created",
-    url: "/planos?tab=recorrentistas",
-    data: {
-      planId: input.plan.id,
-      planName: input.plan.name,
-      customerName: input.customerName,
-      customerEmail: input.customerEmail,
-      customerPhone: input.customerPhone,
-      amount,
-      paymentMethod: "mercadopago",
-    },
-    priority: "high",
-  }).catch(() => null);
+  void (async () => {
+    try {
+      const barber = await findBarber(input.plan.barberId ?? "senna");
+      const barberEmail = barber?.email || "all";
+      await createAndDispatchNotification({
+        recipientType: "manager",
+        recipientId: barberEmail,
+        title: "🎉 Novo Plano Feito (Cartão)",
+        body: `${input.customerName || input.customerEmail} iniciou adesão ao plano "${input.plan.name}" (R$ ${amount.toFixed(2).replace(".", ",")} via Cartão de Crédito).`,
+        category: "plan_created",
+        url: "/planos?tab=recorrentistas",
+        data: {
+          planId: input.plan.id,
+          planName: input.plan.name,
+          customerName: input.customerName,
+          customerEmail: input.customerEmail,
+          customerPhone: input.customerPhone,
+          amount,
+          paymentMethod: "mercadopago",
+        },
+        priority: "high",
+      });
+    } catch {
+      // safe fallback
+    }
+  })();
 
   return { url, preapprovalId };
+
 }
 
 /**
@@ -187,27 +197,36 @@ export async function createPixPayment(input: {
 
   // Assinatura será persistida somente quando o pagamento for efetivamente aprovado via Webhook ou Polling
 
-  void createAndDispatchNotification({
-    recipientType: "manager",
-    recipientId: "all",
-    title: "🎉 Novo Plano Feito (PIX)",
-    body: `${input.customerName} gerou cobrança PIX para o plano "${input.plan.name}" (R$ ${amount.toFixed(2).replace(".", ",")}).`,
-    category: "plan_created",
-    url: "/planos?tab=recorrentistas",
-    data: {
-      planId: input.plan.id,
-      planName: input.plan.name,
-      customerName: input.customerName,
-      customerEmail: input.customerEmail,
-      customerPhone: input.customerPhone,
-      amount,
-      paymentMethod: "pix",
-      paymentId,
-    },
-    priority: "high",
-  }).catch(() => null);
+  void (async () => {
+    try {
+      const barber = await findBarber(input.plan.barberId ?? "senna");
+      const barberEmail = barber?.email || "all";
+      await createAndDispatchNotification({
+        recipientType: "manager",
+        recipientId: barberEmail,
+        title: "🎉 Novo Plano Feito (PIX)",
+        body: `${input.customerName} gerou cobrança PIX para o plano "${input.plan.name}" (R$ ${amount.toFixed(2).replace(".", ",")}).`,
+        category: "plan_created",
+        url: "/planos?tab=recorrentistas",
+        data: {
+          planId: input.plan.id,
+          planName: input.plan.name,
+          customerName: input.customerName,
+          customerEmail: input.customerEmail,
+          customerPhone: input.customerPhone,
+          amount,
+          paymentMethod: "pix",
+          paymentId,
+        },
+        priority: "high",
+      });
+    } catch {
+      // safe fallback
+    }
+  })();
 
   return {
+
     paymentId,
     qrCode,
     qrCodeBase64,

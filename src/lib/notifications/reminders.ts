@@ -200,7 +200,7 @@ export async function checkAndDispatchDuePlanPayments(): Promise<number> {
 
   try {
     // 1. Carregar planos para ter nomes e valores
-    const { data: plansData } = await db.from("plans").select("id, name, price");
+    const { data: plansData } = await db.from("plans").select("id, name, price, barber_id");
     const plansMap = new Map((plansData ?? []).map((p) => [p.id, p]));
 
     // 2. Verificar assinaturas do Mercado Pago com vencimento/renovação HOJE e pagamento pendente
@@ -256,10 +256,15 @@ export async function checkAndDispatchDuePlanPayments(): Promise<number> {
           if (client?.phone && !clientPhone) clientPhone = client.phone;
         }
 
+        const barberId = (sub.barber_id === "barbearia-caio" ? "senna" : sub.barber_id) || "senna";
+        const barber = await findBarber(barberId);
+        const barberEmail = barber?.email || "all";
+
         const res = await createAndDispatchNotification({
           recipientType: "manager",
-          recipientId: "all",
+          recipientId: barberEmail,
           title: "⚠️ Mensalidade Pendente - Vence Hoje",
+
           body: `O pagamento do plano "${planName}" de ${clientName} (R$ ${amount.toFixed(2).replace(".", ",")}) vence hoje e está pendente no Mercado Pago.`,
           category: "plan_payment_due",
           url: "/planos?tab=recorrentistas",
@@ -286,7 +291,7 @@ export async function checkAndDispatchDuePlanPayments(): Promise<number> {
     // 3. Verificar clientes com plano manual / PIX vencendo HOJE
     const { data: clientsWithPlan } = await db
       .from("clients")
-      .select("id, name, phone, email, plan_id, default_price, plan_end_date")
+      .select("id, name, phone, email, plan_id, default_price, plan_end_date, preferred_barber_id")
       .not("plan_id", "is", null);
 
     if (clientsWithPlan && clientsWithPlan.length > 0) {
@@ -319,10 +324,15 @@ export async function checkAndDispatchDuePlanPayments(): Promise<number> {
         const planName = plan?.name || "Plano de Assinatura";
         const amount = Number(client.default_price) || Number(plan?.price ?? 0);
 
+        const clientBarberId = client.preferred_barber_id || plan?.barber_id || "senna";
+        const barber = await findBarber(clientBarberId);
+        const barberEmail = barber?.email || "all";
+
         const res = await createAndDispatchNotification({
           recipientType: "manager",
-          recipientId: "all",
+          recipientId: barberEmail,
           title: "⚠️ Mensalidade Pendente - Vence Hoje",
+
           body: `O plano "${planName}" de ${client.name} (R$ ${amount.toFixed(2).replace(".", ",")}) vence hoje e aguarda renovação via PIX/Balcão.`,
           category: "plan_payment_due",
           url: "/planos?tab=recorrentistas",

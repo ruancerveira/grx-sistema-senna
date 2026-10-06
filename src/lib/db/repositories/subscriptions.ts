@@ -1,5 +1,8 @@
 import { admin, writeAudit, safeNotify } from './core';
+import { findBarber } from './barbers';
+import { canBarberAccessClient } from './clients';
 import type { Subscription } from "@/lib/types";
+
 
 export interface RawSubscription {
   id: string;
@@ -95,8 +98,8 @@ export async function cancelCustomerPlan(
   phone: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const db = admin();
-  const { data: allClients } = await db.from("clients").select("id, phone, name");
-  const clients = (allClients ?? []) as { id: string; phone: string; name: string }[];
+  const { data: allClients } = await db.from("clients").select("id, phone, name, preferred_barber_id");
+  const clients = (allClients ?? []) as { id: string; phone: string; name: string; preferred_barber_id?: string | null }[];
 
   const phoneDigits = (phone || "").replace(/\D/g, "");
   const normSuffix = phoneDigits.slice(-8);
@@ -120,13 +123,17 @@ export async function cancelCustomerPlan(
   if (error) return { ok: false, error: "Falha ao cancelar plano." };
   await writeAudit("Portal do Cliente", "editar", "cliente", client.id, "Plano cancelado pelo cliente.");
 
+  const barber = client.preferred_barber_id ? await findBarber(client.preferred_barber_id) : null;
+  const barberEmail = barber?.email || "all";
+
   await safeNotify({
-    recipientType: "manager", recipientId: "all",
+    recipientType: "manager", recipientId: barberEmail,
     title: "⚠️ Assinatura Cancelada",
     body: `O cliente ${client.name || phone} cancelou o plano de assinatura.`,
     category: "plan_cancellation_requested", url: "/clientes",
     data: { clientId: client.id, phone },
   });
+
 
   return { ok: true };
 }
@@ -167,15 +174,20 @@ export async function syncCustomerEmailPlan(
 export async function listSubscriptions(barberId?: string): Promise<Subscription[]> {
   const db = admin();
   let query = db.from("subscriptions").select("*").order("created_at", { ascending: false });
-  if (barberId) query = query.eq("barber_id", barberId);
+  if (barberId === "senna") {
+    query = query.in("barber_id", ["senna", "barbearia-caio"]);
+  } else if (barberId) {
+    query = query.eq("barber_id", barberId);
+  }
 
   const { data, error } = await query;
   if (error || !data) return [];
 
   return (data as RawSubscription[]).map((r) => ({
     id: r.id,
-    barberId: r.barber_id,
+    barberId: r.barber_id === "barbearia-caio" ? "senna" : r.barber_id,
     planId: r.plan_id,
+
     customerEmail: r.customer_email,
     mpPayerId: r.mp_payer_id,
     mpPreapprovalId: r.mp_preapproval_id,
@@ -257,9 +269,13 @@ export async function findSubscriptionEmail(mpPreapprovalId: string): Promise<st
 export async function cancelSubscriptionStaff(
   actor: string,
   input: { type: "mercadopago" | "manual"; targetId: string },
+  barberScope?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const db = admin();
   const now = new Date().toISOString();
+
+  const normalizedScope =
+    barberScope === "barbearia-caio" ? "senna" : barberScope;
 
   if (input.type === "mercadopago") {
     const { data: sub, error: findErr } = await db
@@ -270,14 +286,22 @@ export async function cancelSubscriptionStaff(
 
     if (findErr || !sub) return { ok: false, error: "Assinatura não encontrada." };
 
+    const subData = sub as RawSubscription;
+    if (normalizedScope) {
+      const allowedBarbers =
+        normalizedScope === "senna" ? ["senna", "barbearia-caio"] : [normalizedScope];
+      if (!allowedBarbers.includes(subData.barber_id)) {
+        return { ok: false, error: "Você não tem permissão para cancelar assinaturas de outro profissional." };
+      }
+    }
+
     const { error: updateErr } = await db
       .from("subscriptions")
       .update({ status: "canceled", canceled_at: now, updated_at: now })
-      .eq("id", (sub as RawSubscription).id);
+      .eq("id", subData.id);
 
     if (updateErr) return { ok: false, error: "Falha ao cancelar assinatura." };
 
-    const subData = sub as RawSubscription;
     if (subData.customer_email) {
       await db.from("clients").update({ plan_canceled_at: now }).ilike("email", subData.customer_email);
     }
@@ -287,6 +311,14 @@ export async function cancelSubscriptionStaff(
     return { ok: true };
 
   } else {
+    if (normalizedScope) {
+      const canAccess = await canBarberAccessClient(input.targetId, normalizedScope);
+      if (!canAccess) {
+        return { ok: false, error: "Você não tem permissão para cancelar planos de clientes de outro profissional." };
+      }
+    }
+
+
     const { data: client, error: findErr } = await db
       .from("clients")
       .select("id, name, plan_id")
@@ -317,10 +349,29 @@ export async function updateSubscriberDatesStaff(
     startDate: string | null;
     endDate: string | null;
   },
+  barberScope?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const db = admin();
+  const normalizedScope =
+    barberScope === "barbearia-caio" ? "senna" : barberScope;
 
   if (input.type === "mercadopago") {
+    if (normalizedScope) {
+      const { data: sub, error: findErr } = await db
+        .from("subscriptions")
+        .select("barber_id")
+        .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`)
+        .maybeSingle();
+
+      if (findErr || !sub) return { ok: false, error: "Assinatura não encontrada." };
+      const subBarberId = (sub as { barber_id: string }).barber_id;
+      const allowedBarbers =
+        normalizedScope === "senna" ? ["senna", "barbearia-caio"] : [normalizedScope];
+      if (!allowedBarbers.includes(subBarberId)) {
+        return { ok: false, error: "Você não tem permissão para alterar vigência de assinaturas de outro profissional." };
+      }
+    }
+
     const { error } = await db
       .from("subscriptions")
       .update({ start_date: input.startDate, end_date: input.endDate, updated_at: new Date().toISOString() })
@@ -332,6 +383,14 @@ export async function updateSubscriberDatesStaff(
     return { ok: true };
 
   } else {
+    if (normalizedScope) {
+      const canAccess = await canBarberAccessClient(input.targetId, normalizedScope);
+      if (!canAccess) {
+        return { ok: false, error: "Você não tem permissão para alterar vigência de clientes de outro profissional." };
+      }
+    }
+
+
     const { error } = await db
       .from("clients")
       .update({ plan_start_date: input.startDate, plan_end_date: input.endDate })
@@ -343,3 +402,4 @@ export async function updateSubscriberDatesStaff(
     return { ok: true };
   }
 }
+

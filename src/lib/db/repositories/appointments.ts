@@ -230,6 +230,19 @@ export async function removeAppointment(actor: string, id: string): Promise<void
   await writeAudit(actor, "excluir", "agendamento", id, "Agendamento removido.");
 }
 
+export async function findAppointment(id: string): Promise<Appointment | null> {
+  const { data } = await admin().from("appointments").select("*").eq("id", id).maybeSingle();
+  if (!data) return null;
+  return mapAppointment(data as RawAppointment);
+}
+
+export async function canBarberAccessAppointment(appointmentId: string, barberId: string): Promise<boolean> {
+  const appt = await findAppointment(appointmentId);
+  if (!appt) return false;
+  return (appt.barberId ?? "senna") === barberId;
+}
+
+
 // ---------------------------------------------------------------------------
 // Portal público do cliente
 // ---------------------------------------------------------------------------
@@ -237,6 +250,12 @@ export async function bookPublic(
   input: Record<string, unknown>,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const db = admin();
+  const targetBarberId = (input as { barberId?: string }).barberId ?? "senna";
+  const barber = await findBarber(targetBarberId);
+  if (!barber || !barber.active) {
+    return { ok: false, error: "Profissional não disponível para agendamento." };
+  }
+
   const { data: allClients } = await db.from("clients").select("id, phone, name");
   const clients = (allClients ?? []) as { id: string; phone: string; name: string }[];
 
@@ -270,14 +289,28 @@ export async function bookPublic(
   }
 
   const serviceId = typeof input.serviceId === "string" ? input.serviceId : "";
-  const { data: service } = await db.from("services").select("price").eq("id", serviceId).maybeSingle();
-  const price = service ? Number((service as { price: number }).price) : (Number(input.price) || 50);
+  const { data: serviceRaw } = await db
+    .from("services")
+    .select("price, barber_id, active")
+    .eq("id", serviceId)
+    .maybeSingle();
+
+  const service = serviceRaw as { price: number; barber_id?: string | null; active?: boolean } | null;
+  if (!service || service.active === false) {
+    return { ok: false, error: "Serviço não encontrado ou inativo." };
+  }
+  const serviceBarberId = service.barber_id ?? "senna";
+  if (serviceBarberId !== targetBarberId) {
+    return { ok: false, error: "O serviço selecionado não pertence ao profissional escolhido." };
+  }
+
+  const price = service ? Number(service.price) : (Number(input.price) || 50);
 
   const timeRaw = typeof input.time === "string" ? input.time : "";
   const timeFmt = timeRaw.substring(0, 5);
 
   const payload = {
-    barber_id: (input as { barberId?: string }).barberId ?? "senna",
+    barber_id: targetBarberId,
     client_id: clientId,
     service_id: serviceId,
     date: input.date,
@@ -302,8 +335,6 @@ export async function bookPublic(
     `Agendamento confirmado para ${String(input.date)} às ${timeFmt}`);
 
   const clientName = typeof input.name === "string" ? input.name : "Cliente";
-  const targetBarberId = typeof input.barberId === "string" && input.barberId ? input.barberId : "senna";
-  const barber = await findBarber(targetBarberId);
   const barberName = barber?.name || "Caio Miranda";
   const barberEmail = barber?.email || "all";
 
@@ -350,17 +381,38 @@ export async function listAvailableStarts(
 
 export async function cancelCustomerAppointment(
   id: string,
-  _phone?: string,
+  phone?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   let clientName = "Cliente";
   let barberId = "senna";
-  try {
-    const { data: appt } = await admin().from("appointments").select("barber_id, clients(name)").eq("id", id).maybeSingle();
-    const c = (appt as { clients?: { name: string }; barber_id?: string } | null);
-    if (c?.clients?.name) clientName = c.clients.name;
-    if (c?.barber_id) barberId = c.barber_id;
-  } catch {
-    // fallback
+  let clientPhone = "";
+
+  const { data: appt, error: fetchErr } = await admin()
+    .from("appointments")
+    .select("barber_id, clients(name, phone)")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (fetchErr || !appt) {
+    return { ok: false, error: "Agendamento não encontrado." };
+  }
+
+  const c = appt as unknown as { clients?: { name: string; phone: string } | null; barber_id?: string } | null;
+  if (c?.clients?.name) clientName = c.clients.name;
+  if (c?.clients?.phone) clientPhone = c.clients.phone;
+  if (c?.barber_id) barberId = c.barber_id;
+
+  if (phone) {
+    const pReq = phone.replace(/\D/g, "");
+    const pAppt = clientPhone.replace(/\D/g, "");
+    const match =
+      pReq === pAppt ||
+      (pReq.length >= 8 &&
+        pAppt.length >= 8 &&
+        (pReq.endsWith(pAppt.slice(-8)) || pAppt.endsWith(pReq.slice(-8))));
+    if (!match) {
+      return { ok: false, error: "Agendamento não pertence ao cliente informado." };
+    }
   }
 
   const barber = await findBarber(barberId);
@@ -397,18 +449,33 @@ export async function rescheduleCustomerAppointment(input: {
   let clientPhone = input.phone || "";
   let barberId = "senna";
 
-  try {
-    const { data: appt } = await db
-      .from("appointments")
-      .select("barber_id, clients(name, phone)")
-      .eq("id", input.appointmentId)
-      .maybeSingle();
-    const c = (appt as { clients?: { name: string; phone: string }; barber_id?: string } | null);
-    if (c?.clients?.name) clientName = c.clients.name;
-    if (!clientPhone && c?.clients?.phone) clientPhone = c.clients.phone;
-    if (c?.barber_id) barberId = c.barber_id;
-  } catch {
-    // best-effort
+  const { data: appt, error: fetchErr } = await db
+    .from("appointments")
+    .select("barber_id, clients(name, phone)")
+    .eq("id", input.appointmentId)
+    .maybeSingle();
+
+  if (fetchErr || !appt) {
+    return { ok: false, error: "Agendamento não encontrado." };
+  }
+
+  const c = appt as unknown as { clients?: { name: string; phone: string } | null; barber_id?: string } | null;
+  if (c?.clients?.name) clientName = c.clients.name;
+  const apptPhone = c?.clients?.phone || "";
+  if (!clientPhone && apptPhone) clientPhone = apptPhone;
+  if (c?.barber_id) barberId = c.barber_id;
+
+  if (input.phone) {
+    const pReq = input.phone.replace(/\D/g, "");
+    const pAppt = apptPhone.replace(/\D/g, "");
+    const match =
+      pReq === pAppt ||
+      (pReq.length >= 8 &&
+        pAppt.length >= 8 &&
+        (pReq.endsWith(pAppt.slice(-8)) || pAppt.endsWith(pReq.slice(-8))));
+    if (!match) {
+      return { ok: false, error: "Agendamento não pertence ao cliente informado." };
+    }
   }
 
   const barber = await findBarber(barberId);

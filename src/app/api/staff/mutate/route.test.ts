@@ -8,17 +8,36 @@ vi.mock("@/lib/auth/staff-cookie", () => ({
   requireStaffSession: vi.fn(),
 }));
 
-vi.mock("@/lib/db/repo", () => ({
-  insertAppointment: vi.fn(),
-  patchAppointment: vi.fn(),
-  insertPlan: vi.fn(),
-  patchPlan: vi.fn(),
-  insertExpense: vi.fn(),
-  patchExpense: vi.fn(),
-  removeExpense: vi.fn(),
-  resetOperational: vi.fn(),
-  clearAuditOnly: vi.fn(),
-}));
+vi.mock("@/lib/db/repo", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db/repo")>();
+  return {
+    ...actual,
+    insertClient: vi.fn(),
+    patchClient: vi.fn(),
+    removeClient: vi.fn(),
+    archiveClient: vi.fn(),
+    canBarberAccessClient: vi.fn().mockResolvedValue(true),
+    insertAppointment: vi.fn(),
+    patchAppointment: vi.fn(),
+    removeAppointment: vi.fn(),
+    setAppointmentStatus: vi.fn(),
+    canBarberAccessAppointment: vi.fn().mockResolvedValue(true),
+    insertPlan: vi.fn(),
+    patchPlan: vi.fn(),
+    removePlan: vi.fn(),
+    canBarberAccessPlan: vi.fn().mockResolvedValue(true),
+    insertService: vi.fn(),
+    patchService: vi.fn(),
+    removeService: vi.fn(),
+    canBarberAccessService: vi.fn().mockResolvedValue(true),
+    insertExpense: vi.fn(),
+    patchExpense: vi.fn(),
+    removeExpense: vi.fn(),
+    resetOperational: vi.fn(),
+    clearAuditOnly: vi.fn(),
+    sellPlan: vi.fn().mockResolvedValue({ ok: true }),
+  };
+});
 
 describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", () => {
   beforeEach(() => {
@@ -73,7 +92,7 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
     expect(data.error).toBe("Não autorizado.");
   });
 
-  describe("createAppointment / updateAppointment", () => {
+  describe("createAppointment / updateAppointment / deleteAppointment", () => {
     it("deve neutralizar barberId forjado no payload e forçar o barberId da sessão do barbeiro", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
 
@@ -91,7 +110,6 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
       const res = await POST(makePostRequest(payload));
       expect(res.status).toBe(200);
 
-      // Deve ter chamado insertAppointment com barberId da sessão ('barber-2'), não o forjado ('senna')
       expect(repo.insertAppointment).toHaveBeenCalledWith(
         "Will Senna",
         expect.objectContaining({
@@ -102,6 +120,7 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
 
     it("deve neutralizar barberId forjado no updateAppointment e forçar o barberId da sessão do barbeiro", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessAppointment).mockResolvedValue(true);
 
       const payload = {
         op: "updateAppointment",
@@ -123,6 +142,37 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
           notes: "Atualizado",
         })
       );
+    });
+
+    it("deve rejeitar (403) quando barbeiro tentar alterar agendamento de outro profissional", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessAppointment).mockResolvedValue(false);
+
+      const payload = {
+        op: "updateAppointment",
+        id: "appt-caio-999",
+        input: { notes: "Tentando alterar agendamento do Caio" },
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      const data = await res.json();
+      expect(data.error).toContain("outro profissional");
+      expect(repo.patchAppointment).not.toHaveBeenCalled();
+    });
+
+    it("deve rejeitar (403) quando barbeiro tentar deletar agendamento de outro profissional", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessAppointment).mockResolvedValue(false);
+
+      const payload = {
+        op: "deleteAppointment",
+        id: "appt-caio-999",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.removeAppointment).not.toHaveBeenCalled();
     });
 
     it("deve permitir que admin defina o barberId enviado no payload", async () => {
@@ -151,7 +201,7 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
     });
   });
 
-  describe("createPlan / updatePlan", () => {
+  describe("createPlan / updatePlan / deletePlan", () => {
     it("deve forçar barberId da sessão ao criar plano", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(caioBarberSession);
 
@@ -178,6 +228,7 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
 
     it("deve forçar barberId da sessão ao atualizar plano", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(caioBarberSession);
+      vi.mocked(repo.canBarberAccessPlan).mockResolvedValue(true);
 
       const payload = {
         op: "updatePlan",
@@ -198,6 +249,182 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
           barberId: "senna",
         })
       );
+    });
+
+    it("deve rejeitar (403) quando Will tentar alterar plano do Caio", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessPlan).mockResolvedValue(false);
+
+      const payload = {
+        op: "updatePlan",
+        id: "plan-caio",
+        input: { name: "Plano Roubado" },
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.patchPlan).not.toHaveBeenCalled();
+    });
+
+    it("deve rejeitar (403) quando Will tentar deletar plano do Caio", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessPlan).mockResolvedValue(false);
+
+      const payload = {
+        op: "deletePlan",
+        id: "plan-caio",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.removePlan).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Serviços: updateService / deleteService", () => {
+    it("deve rejeitar (403) quando barbeiro tentar editar serviço de outro barbeiro", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessService).mockResolvedValue(false);
+
+      const payload = {
+        op: "updateService",
+        id: "srv-caio",
+        input: { name: "Corte do Will" },
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.patchService).not.toHaveBeenCalled();
+    });
+
+    it("deve rejeitar (403) quando barbeiro tentar deletar serviço de outro barbeiro", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessService).mockResolvedValue(false);
+
+      const payload = {
+        op: "deleteService",
+        id: "srv-caio",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.removeService).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Clientes: createClient / updateClient / deleteClient / archiveClient", () => {
+    it("deve atribuir preferredBarberId da sessão ao criar cliente", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+
+      const payload = {
+        op: "createClient",
+        input: { name: "Novo Cliente Will", phone: "11999991111" },
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(200);
+      expect(repo.insertClient).toHaveBeenCalledWith(
+        "Will Senna",
+        expect.objectContaining({ preferredBarberId: "barber-2" }),
+        undefined
+      );
+    });
+
+    it("deve rejeitar (403) quando barbeiro tentar alterar cliente de outro barbeiro", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessClient).mockResolvedValue(false);
+
+      const payload = {
+        op: "updateClient",
+        id: "cli-caio",
+        input: { name: "Nome Alterado" },
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.patchClient).not.toHaveBeenCalled();
+    });
+
+    it("deve rejeitar (403) quando barbeiro tentar deletar cliente de outro barbeiro", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessClient).mockResolvedValue(false);
+
+      const payload = {
+        op: "deleteClient",
+        id: "cli-caio",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.removeClient).not.toHaveBeenCalled();
+    });
+
+    it("deve rejeitar (403) quando barbeiro tentar arquivar cliente de outro barbeiro", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessClient).mockResolvedValue(false);
+
+      const payload = {
+        op: "archiveClient",
+        id: "cli-caio",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      expect(repo.archiveClient).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("sellPlan - Isolamento de Vendas de Planos", () => {
+    it("deve rejeitar (403) quando Will tentar vender plano do Caio", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessPlan).mockResolvedValue(false);
+
+      const payload = {
+        op: "sellPlan",
+        clientId: "cli-1",
+        planId: "plano-caio",
+        paymentMethod: "pix",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(403);
+      const data = await res.json();
+      expect(data.error).toBe("Você não tem permissão para vender planos de outro profissional.");
+      expect(repo.sellPlan).not.toHaveBeenCalled();
+    });
+
+    it("deve autorizar (200) quando Will vender plano pertencente a ele", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessPlan).mockResolvedValue(true);
+      vi.mocked(repo.sellPlan).mockResolvedValue({ ok: true });
+
+      const payload = {
+        op: "sellPlan",
+        clientId: "cli-1",
+        planId: "plano-will",
+        paymentMethod: "dinheiro",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(200);
+      expect(repo.sellPlan).toHaveBeenCalledWith("Will Senna", "cli-1", "plano-will", "dinheiro");
+    });
+
+    it("deve autorizar (200) quando administrador vender qualquer plano", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(adminSession);
+      vi.mocked(repo.sellPlan).mockResolvedValue({ ok: true });
+
+      const payload = {
+        op: "sellPlan",
+        clientId: "cli-1",
+        planId: "plano-qualquer",
+        paymentMethod: "cartao_credito",
+      };
+
+      const res = await POST(makePostRequest(payload));
+      expect(res.status).toBe(200);
+      expect(repo.canBarberAccessPlan).not.toHaveBeenCalled();
+      expect(repo.sellPlan).toHaveBeenCalledWith("Gestor Geral", "cli-1", "plano-qualquer", "cartao_credito");
     });
   });
 
@@ -265,3 +492,4 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
     });
   });
 });
+

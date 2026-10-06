@@ -49,3 +49,18 @@ export async function removeService(actor: string, id: string): Promise<void> {
   if (error) fail(error, "Falha ao remover serviço.");
   await writeAudit(actor, "excluir", "servico", id, "Serviço removido.");
 }
+
+export async function findService(
+  id: string,
+): Promise<{ id: string; barberId: string; name: string; price: number; durationMin: number; active: boolean } | null> {
+  const { data } = await admin().from("services").select("*").eq("id", id).maybeSingle();
+  if (!data) return null;
+  return mapService(data as RawService);
+}
+
+export async function canBarberAccessService(serviceId: string, barberId: string): Promise<boolean> {
+  const service = await findService(serviceId);
+  if (!service) return false;
+  return (service.barberId ?? "senna") === barberId;
+}
+

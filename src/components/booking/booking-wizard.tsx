@@ -109,7 +109,6 @@ export function BookingWizard({
     }
     return [
       { id: "senna", name: "Caio Miranda", slug: "senna", active: true },
-      { id: "barber-2", name: "Will Senna", slug: "will-senna", active: true },
     ];
   }, [barbers]);
 
@@ -545,7 +544,7 @@ function BookingSidebar({
           <BarberPicker
             barbers={barbers}
             selectedId={draft.barberId}
-            onSelect={(barberId) => onPatch({ barberId, time: null })}
+            onSelect={(barberId) => onPatch({ barberId, serviceId: null, time: null })}
           />
         </section>
       )}

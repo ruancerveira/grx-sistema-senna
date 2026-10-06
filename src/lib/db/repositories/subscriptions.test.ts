@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { sellPlan, cancelSubscriptionStaff, upsertSubscription, cancelCustomerPlan } from "./subscriptions";
+import { sellPlan, cancelSubscriptionStaff, upsertSubscription, cancelCustomerPlan, listSubscriptions } from "./subscriptions";
 import * as core from "./core";
+
 
 vi.mock("./core", () => ({
   admin: vi.fn(),
@@ -19,6 +20,8 @@ const makeChain = (data: any, error: any = null) => {
     return promise;
   });
   chain.eq = vi.fn().mockReturnValue(chain);
+  chain.in = vi.fn().mockReturnValue(chain);
+  chain.order = vi.fn().mockReturnValue(chain);
   chain.or = vi.fn().mockReturnValue(chain);
   chain.ilike = vi.fn().mockReturnValue(chain);
   chain.insert = vi.fn().mockResolvedValue({ data, error });
@@ -26,8 +29,12 @@ const makeChain = (data: any, error: any = null) => {
   chain.upsert = vi.fn().mockReturnValue(chain);
   chain.single = vi.fn().mockResolvedValue({ data, error });
   chain.maybeSingle = vi.fn().mockResolvedValue({ data, error });
+  chain.then = (onFulfilled?: any, onRejected?: any) =>
+    Promise.resolve({ data, error }).then(onFulfilled, onRejected);
+
   return chain;
 };
+
 
 describe("Domain: Subscriptions & MP", () => {
   beforeEach(() => {
@@ -144,5 +151,60 @@ describe("Domain: Subscriptions & MP", () => {
       expect(subChain.update).toHaveBeenCalledWith(expect.objectContaining({ status: "canceled" }));
       expect(clientChain.ilike).toHaveBeenCalledWith("email", "ruan@test.com"); 
     });
+
+    it("deve rejeitar cancelamento quando barbeiro tentar cancelar assinatura de outro barbeiro", async () => {
+      const subChain = makeChain({ id: "sub-caio", barber_id: "senna", customer_email: "caio_cliente@test.com" });
+      vi.mocked(core.admin).mockImplementation(() => {
+        return {
+          from: (table: string) => {
+            if (table === "subscriptions") return subChain;
+            return makeChain(null);
+          }
+        } as any;
+      });
+
+      // Will tenta cancelar assinatura do Caio
+      const res = await cancelSubscriptionStaff("Will Senna", { type: "mercadopago", targetId: "sub-caio" }, "barber-2");
+      expect(res.ok).toBe(false);
+      expect((res as any).error).toContain("outro profissional");
+      expect(subChain.update).not.toHaveBeenCalled();
+    });
+
+    it("deve permitir Caio cancelar assinatura legada que tenha barber_id = barbearia-caio", async () => {
+      const subChain = makeChain({ id: "sub-legada", barber_id: "barbearia-caio", customer_email: "legado@test.com" });
+      const clientChain = makeChain(null);
+      vi.mocked(core.admin).mockImplementation(() => {
+        return {
+          from: (table: string) => {
+            if (table === "subscriptions") return subChain;
+            if (table === "clients") return clientChain;
+            return makeChain(null);
+          }
+        } as any;
+      });
+
+      const res = await cancelSubscriptionStaff("Caio Miranda", { type: "mercadopago", targetId: "sub-legada" }, "senna");
+      expect(res.ok).toBe(true);
+      expect(subChain.update).toHaveBeenCalledWith(expect.objectContaining({ status: "canceled" }));
+    });
+  });
+
+  describe("listSubscriptions com Alias", () => {
+    it("deve buscar assinaturas com alias in('senna', 'barbearia-caio') quando barberId for 'senna' e normalizar barberId para 'senna'", async () => {
+      const mockRows = [
+        { id: "sub-1", barber_id: "barbearia-caio", plan_id: "p-1", amount: 100, status: "active", created_at: "2026-01-01" },
+        { id: "sub-2", barber_id: "senna", plan_id: "p-2", amount: 150, status: "active", created_at: "2026-02-01" },
+      ];
+      const chain = makeChain(mockRows);
+      vi.mocked(core.admin).mockReturnValue({ from: () => chain } as any);
+
+      const result = await listSubscriptions("senna");
+
+      expect(chain.in).toHaveBeenCalledWith("barber_id", ["senna", "barbearia-caio"]);
+      expect(result).toHaveLength(2);
+      expect(result[0].barberId).toBe("senna"); // Normalizado de 'barbearia-caio' para 'senna'
+      expect(result[1].barberId).toBe("senna");
+    });
   });
 });
+

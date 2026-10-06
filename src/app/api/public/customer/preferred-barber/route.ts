@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { clientIp, jsonFail, jsonFromUnknown, jsonOk, rateLimitCustomerPortal } from "@/lib/api/http";
-import { admin } from "@/lib/db/repositories/core";
+import { admin, findBarber } from "@/lib/db/repo";
 import { customerPreferredBarberSchema, firstZodError } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -23,6 +23,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const { phone, barberId } = parsed.data;
+  const barber = await findBarber(barberId);
+  if (!barber || !barber.active) {
+    return jsonFail("Profissional não disponível ou inexistente.", 400);
+  }
+
   const db = admin();
 
   try {

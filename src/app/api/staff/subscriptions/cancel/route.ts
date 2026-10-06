@@ -1,4 +1,4 @@
-﻿import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
@@ -30,11 +30,16 @@ export async function POST(
   }
 
   try {
-    const result = await cancelSubscriptionStaff(session.name, parsed.data);
+    const barberScope =
+      session.role === "barbeiro" && session.barberId
+        ? session.barberId
+        : undefined;
+    const result = await cancelSubscriptionStaff(session.name, parsed.data, barberScope);
     if (!result.ok) {
       return jsonFail(result.error, 400);
     }
     return jsonOk({ ok: true as const });
+
   } catch (error) {
     return jsonFromUnknown(error);
   }

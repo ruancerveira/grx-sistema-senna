@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { loadPublicCatalog } from "./repo";
+import { loadPublicCatalog, loadCustomerPortalData } from "./repo";
 import * as core from "./repositories/core";
 import * as barbersRepo from "./repositories/barbers";
 
@@ -72,5 +72,50 @@ describe("loadPublicCatalog", () => {
     // Serviços mapeados
     expect(catalog.services).toHaveLength(1);
     expect(catalog.services[0].id).toBe("srv-1");
+  });
+});
+
+describe("loadCustomerPortalData", () => {
+  it("deve sanitizar notes como null ao retornar cliente para o portal público", async () => {
+    vi.mocked(barbersRepo.listBarbers).mockResolvedValue([
+      { id: "senna", name: "Studio Senna", slug: "senna", active: true },
+    ]);
+
+    const fakeClients = makeChain([
+      {
+        id: "cli-1",
+        name: "Cliente Secreto",
+        phone: "11999999999",
+        notes: "CLIENTE VIP - NOTA INTERNA CONFIDENCIAL",
+        active: true,
+      },
+    ]);
+    const fakeServices = makeChain([]);
+    const fakePlans = makeChain([]);
+    const fakeAppointments = makeChain([]);
+
+    vi.mocked(core.admin).mockReturnValue({
+      from: vi.fn().mockImplementation((table: string) => {
+        if (table === "clients") return fakeClients;
+        if (table === "services") return fakeServices;
+        if (table === "plans") return fakePlans;
+        if (table === "appointments") {
+          return {
+            select: vi.fn().mockReturnValue({
+              eq: vi.fn().mockReturnValue({
+                order: vi.fn().mockReturnValue({
+                  then: (resolve: (v: unknown) => void) => resolve({ data: [], error: null }),
+                }),
+              }),
+            }),
+          };
+        }
+        return makeChain([]);
+      }),
+    } as any);
+
+    const data = await loadCustomerPortalData("11999999999");
+    expect(data.client).not.toBeNull();
+    expect(data.client?.notes).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import 'server-only';
 import type { ClientInput } from '@/lib/validation';
 import type { Client } from '@/lib/types';
 import { admin, writeAudit, fail, type RawClient } from './core';
+import { DEFAULT_LEGACY_BARBER_ID } from '@/lib/auth/state-scope';
 
 export function mapClient(c: RawClient) {
   return {
@@ -109,3 +110,31 @@ export async function findClientByPhone(phone: string): Promise<Client | null> {
   if (!data) return null;
   return mapClient(data as RawClient);
 }
+
+export async function findClientById(id: string): Promise<Client | null> {
+  const { data, error } = await admin().from("clients").select("*").eq("id", id).maybeSingle();
+  if (error) fail(error, "Erro ao buscar cliente por ID");
+  if (!data) return null;
+  return mapClient(data as RawClient);
+}
+
+export async function canBarberAccessClient(clientId: string, barberId: string): Promise<boolean> {
+  const client = await findClientById(clientId);
+  if (!client) return false;
+
+  if (client.preferredBarberId) {
+    return client.preferredBarberId === barberId;
+  }
+
+  const { data: appts } = await admin()
+    .from("appointments")
+    .select("barber_id")
+    .eq("client_id", clientId);
+
+  const list = (appts ?? []) as { barber_id?: string | null }[];
+  if (list.some((a) => a.barber_id === barberId)) return true;
+  if (list.some((a) => a.barber_id && a.barber_id !== barberId)) return false;
+
+  return barberId === DEFAULT_LEGACY_BARBER_ID;
+}
+

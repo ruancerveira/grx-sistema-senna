@@ -134,15 +134,21 @@ export async function loadSnapshot(
   };
 }
 
-export async function loadPublicCatalog(_forceFresh = false) {
+export async function loadPublicCatalog(_forceFresh = false, barberId?: string) {
   const db = admin();
+  let apptsQuery = db
+    .from("appointments")
+    .select("id, barber_id, date, time, service_id, status")
+    .eq("status", "agendado");
+
+  if (barberId) {
+    apptsQuery = apptsQuery.eq("barber_id", barberId);
+  }
+
   const [services, closures, appointments, barbers] = await Promise.all([
     db.from("services").select("*").eq("active", true),
     db.from("agenda_closures").select("*"),
-    db
-      .from("appointments")
-      .select("id, barber_id, date, time, service_id, status")
-      .eq("status", "agendado"),
+    apptsQuery,
     listBarbers(),
   ]);
 
@@ -153,6 +159,7 @@ export async function loadPublicCatalog(_forceFresh = false) {
     occupancy: ((appointments.data ?? []) as RawOccupancy[]).map(mapOccupancy),
   };
 }
+
 
 // ---------------------------------------------------------------------------
 // Clientes
@@ -180,8 +187,9 @@ export async function loadCustomerPortalData(
       db.from("plans").select("*").eq("active", true),
       db
         .from("appointments")
-        .select("id, date, time, service_id, status")
+        .select("id, barber_id, date, time, service_id, status")
         .eq("status", "agendado"),
+
       db.from("clients").select("*"),
       listBarbers(),
     ]);
@@ -267,9 +275,17 @@ export async function loadCustomerPortalData(
     : null;
 
   return {
-    client: { ...mappedClient, planName: clientPlan?.name ?? null },
+    client: {
+      ...mappedClient,
+      notes: null,
+      planName: clientPlan?.name ?? null,
+    },
     subscription: null,
-    appointments,
+    appointments: appointments.map((a) => ({
+      ...a,
+      notes: null,
+    })),
+
     services,
     plans,
     occupancy,
