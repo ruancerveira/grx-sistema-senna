@@ -278,8 +278,9 @@ describe("Regra de Isolamento Multi-Barbeiro: Caio e Will são barbeiros estrito
     expect(caioState.clients?.some((c) => c.id === "cli-will-explicito")).toBe(false);
     expect(caioState.clients?.some((c) => c.id === "cli-will-por-agendamento")).toBe(false);
 
-    // 5. Despesas e Auditoria: vazios para barbeiro parceiro
-    expect(caioState.expenses).toHaveLength(0);
+    // 5. Despesas e Auditoria: Caio vê sua própria despesa, Will não vê; auditoria vazia para barbeiro parceiro
+    expect(caioState.expenses).toHaveLength(1);
+    expect(caioState.expenses?.[0].id).toBe("exp-aluguel");
     expect(caioState.audit).toHaveLength(0);
 
     // 6. Senna Shop: compartilhado

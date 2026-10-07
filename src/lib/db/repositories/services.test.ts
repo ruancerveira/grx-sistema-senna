@@ -39,6 +39,9 @@ describe("Domain: Services", () => {
       
       await insertService("admin", { name: "Corte", price: 50, durationMin: 30, active: true, barberId: 'senna' });
       expect(chain.insert).toHaveBeenCalledWith(expect.objectContaining({ duration_min: 30 }));
+      expect(chain.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ id: expect.stringMatching(/^srv-/), barber_id: "senna" }),
+      );
       expect(core.writeAudit).toHaveBeenCalledWith("admin", "criar", "servico", null, expect.any(String));
     });
   });

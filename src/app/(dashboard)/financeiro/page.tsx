@@ -35,6 +35,8 @@ import { ShopFinanceTab } from "./components/shop-finance-tab";
 import { ConsolidatedFinanceTab } from "./components/consolidated-finance-tab";
 import { ToggleValuesButton } from "@/components/ui/values-visibility";
 
+import { isShopExpense } from "@/lib/finance";
+
 type FinanceTab = "barbearia" | "senna-shop" | "consolidado";
 
 const FINANCE_TABS: readonly SegmentedTabItem<FinanceTab>[] = [
@@ -132,10 +134,15 @@ export default function FinancePage(): ReactNode {
   }, [clients, activeBarberId, scopedPlans]);
 
   const scopedExpenses = useMemo(() => {
-    // Despesas operacionais do salão pertencem ao Studio Senna (Caio) ou à visão consolidada.
-    // Barbeiros parceiros (ex.: Will) não herdam despesas de infraestrutura do salão.
-    if (activeBarberId === "all" || activeBarberId === "senna") return expenses;
-    return [];
+    // Isolamento financeiro por profissional:
+    // Se "all" (gestor), traz todas as despesas da barbearia (exceto Senna Shop).
+    // Se barbeiro específico ativo (Caio ou Will), filtra estritamente por barberId.
+    if (activeBarberId === "all") {
+      return expenses.filter((e) => !isShopExpense(e));
+    }
+    return expenses.filter(
+      (e) => (e.barberId ?? "senna") === activeBarberId && !isShopExpense(e),
+    );
   }, [expenses, activeBarberId]);
 
   function handleOpenCreate(defaultCategory?: string): void {
@@ -220,9 +227,8 @@ export default function FinancePage(): ReactNode {
     setTimeout(() => setSuccessToast(null), 3000);
   }
 
-  const headerDescription = isBarber
-    ? "Acompanhe seus rendimentos operacionais, cortes realizados e planos de assinatura."
-    : activeTab === "barbearia"
+  const headerDescription =
+    activeTab === "barbearia"
       ? "Gestão exclusiva de receitas de cortes, planos e despesas operacionais da barbearia."
       : activeTab === "senna-shop"
         ? "Apuração contínua por ciclo de estoque. Despesa em Estoque inicia novo ciclo; reposições de bebidas somam ao custo ativo."
@@ -270,14 +276,12 @@ export default function FinancePage(): ReactNode {
         }
       />
 
-      {!isBarber && (
-        <SegmentedTabs
-          items={FINANCE_TABS}
-          activeId={activeTab}
-          onChange={setActiveTab}
-          layoutId="finance-tab-pill"
-        />
-      )}
+      <SegmentedTabs
+        items={FINANCE_TABS}
+        activeId={activeTab}
+        onChange={setActiveTab}
+        layoutId="finance-tab-pill"
+      />
 
       {successToast && (
         <div className="flex items-center justify-between rounded-xl border border-emerald-800/60 bg-emerald-950/40 p-3 text-xs text-emerald-300 shadow-[0_0_15px_-3px_rgba(52,211,153,0.15)]">
@@ -320,10 +324,6 @@ export default function FinancePage(): ReactNode {
           plans={scopedPlans}
           expenses={scopedExpenses}
           subscriptions={scopedSubscriptions}
-          isBarber={isBarber}
-          barbers={barbers}
-          selectedBarberId={selectedBarberId}
-          onSelectBarber={setSelectedBarberId}
           onOpenCreateExpense={handleOpenCreate}
           onOpenEditExpense={handleOpenEdit}
           onRequestDeleteExpense={(expense) => {

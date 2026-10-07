@@ -244,6 +244,11 @@ export interface Expense {
   date: string;
   /** true = despesa fixa recorrente, lançada em todos os meses a partir da data */
   recurring: boolean;
+  /**
+   * Dono da despesa. null/undefined: despesa do estúdio (legado) ou da loja
+   * (Senna Shop) — a atribuição efetiva é resolvida em `isExpenseOwnedByBarber`.
+   */
+  barberId?: string | null;
   readonly createdAt: string;
 }
 

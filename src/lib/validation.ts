@@ -214,6 +214,7 @@ export const expenseSchema = z.object({
   category: z.string().trim().min(2, "Informe a categoria").max(60),
   date: isoDate,
   recurring: z.boolean().default(false),
+  barberId: z.string().trim().min(1).max(60).nullish(),
 });
 
 export const loginSchema = z.object({

@@ -19,6 +19,9 @@ export async function POST(req: Request) {
     const session = await requireStaffSession();
     if (!session) return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
     const actor = session.name;
+    if (session.role !== "admin") {
+      return NextResponse.json({ error: "Somente administradores podem alterar as taxas." }, { status: 403 });
+    }
     const body = await req.json();
     const result = await savePaymentFeesConfig(actor, body.configs);
     if (!result.ok) {

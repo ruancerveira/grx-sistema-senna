@@ -1,6 +1,7 @@
 import { admin, fail, writeAudit } from './core';
 import type { PlanInput, ExpenseInput } from "@/lib/validation";
-import type { Plan, ExpenseKind } from "@/lib/types";
+import type { Plan, Expense, ExpenseKind } from "@/lib/types";
+import { isExpenseOwnedByBarber } from "@/lib/auth/state-scope";
 
 export interface RawPlan {
   id: string;
@@ -25,6 +26,7 @@ export interface RawExpense {
   category: string;
   date: string;
   recurring: boolean;
+  barber_id?: string | null;
   created_at: string;
 }
 
@@ -76,6 +78,7 @@ export function mapExpense(e: RawExpense) {
     category: e.category,
     date: e.date,
     recurring: Boolean(e.recurring),
+    barberId: e.barber_id ?? null,
     createdAt: e.created_at,
   };
 }
@@ -178,29 +181,45 @@ export async function canBarberAccessPlan(planId: string, barberId: string): Pro
 // Despesas
 // ---------------------------------------------------------------------------
 export async function insertExpense(actor: string, input: ExpenseInput): Promise<void> {
-  const { error } = await admin().from("expenses").insert({
+  const row: Record<string, unknown> = {
     description: input.description,
     amount: input.amount,
     kind: input.kind,
     category: input.category,
     date: input.date,
     recurring: input.recurring,
-  });
+  };
+  if (typeof input.barberId === "string") row.barber_id = input.barberId;
+  const { error } = await admin().from("expenses").insert(row);
   if (error) fail(error, "Falha ao registrar despesa.");
   await writeAudit(actor, "criar", "despesa", null, `Despesa "${input.description}" registrada (R$ ${input.amount.toFixed(2)}).`);
 }
 
 export async function patchExpense(actor: string, id: string, input: ExpenseInput): Promise<void> {
-  const { error } = await admin().from("expenses").update({
+  const updatePayload: Record<string, unknown> = {
     description: input.description,
     amount: input.amount,
     kind: input.kind,
     category: input.category,
     date: input.date,
     recurring: input.recurring,
-  }).eq("id", id);
+  };
+  if (typeof input.barberId === "string") updatePayload.barber_id = input.barberId;
+  const { error } = await admin().from("expenses").update(updatePayload).eq("id", id);
   if (error) fail(error, "Falha ao atualizar despesa.");
   await writeAudit(actor, "editar", "despesa", id, `Despesa "${input.description}" atualizada.`);
+}
+
+export async function findExpense(id: string): Promise<Expense | null> {
+  const { data } = await admin().from("expenses").select("*").eq("id", id).maybeSingle();
+  if (!data) return null;
+  return mapExpense(data as RawExpense);
+}
+
+export async function canBarberAccessExpense(expenseId: string, barberId: string): Promise<boolean> {
+  const expense = await findExpense(expenseId);
+  if (!expense) return false;
+  return isExpenseOwnedByBarber(expense, barberId);
 }
 
 export async function removeExpense(actor: string, id: string): Promise<void> {

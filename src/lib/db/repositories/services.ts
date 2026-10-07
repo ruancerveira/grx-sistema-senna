@@ -22,7 +22,9 @@ export function mapService(s: RawService) {
 }
 
 export async function insertService(actor: string, input: ServiceInput): Promise<void> {
+  // services.id é text NOT NULL sem DEFAULT: o id precisa ser gerado aqui.
   const { error } = await admin().from("services").insert({
+    id: `srv-${crypto.randomUUID()}`,
     barber_id: input.barberId ?? 'senna',
     name: input.name,
     price: input.price,

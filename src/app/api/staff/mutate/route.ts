@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonOk, jsonFromUnknown } from "@/lib/api/http";
 import * as repo from "@/lib/db/repo";
+import { isShopExpense } from "@/lib/finance";
 
 export const runtime = "nodejs";
 
@@ -192,18 +193,37 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
       case "createExpense":
       case "updateExpense":
-      case "deleteExpense":
+      case "deleteExpense": {
         if (session.role === "barbeiro") {
-          return jsonFail("Barbeiros não possuem permissão para gerenciar despesas.", 403);
+          if (!session.barberId) {
+            return jsonFail("Sessão de barbeiro sem profissional associado.", 403);
+          }
+          if (action.op !== "deleteExpense" && isShopExpense({
+            category: String(action.input?.category ?? ""),
+            description: String(action.input?.description ?? ""),
+          })) {
+            return jsonFail("Despesas do Senna Shop são gerenciadas pelo administrador.", 403);
+          }
+          if (action.op !== "createExpense") {
+            const canAccess = await repo.canBarberAccessExpense(action.id, session.barberId);
+            if (!canAccess) {
+              return jsonFail("Você não tem permissão para alterar despesas de outro profissional.", 403);
+            }
+          }
         }
+        const expenseInput =
+          session.role === "barbeiro" && session.barberId && action.op !== "deleteExpense"
+            ? { ...action.input, barberId: session.barberId }
+            : action.input;
         if (action.op === "createExpense") {
-          await repo.insertExpense(actor, action.input);
+          await repo.insertExpense(actor, expenseInput);
         } else if (action.op === "updateExpense") {
-          await repo.patchExpense(actor, action.id, action.input);
+          await repo.patchExpense(actor, action.id, expenseInput);
         } else {
           await repo.removeExpense(actor, action.id);
         }
         break;
+      }
       case "resetOperational":
         if (session.role !== "admin") return jsonFail("Somente administradores.", 403);
         await repo.resetOperational(actor);

@@ -71,6 +71,7 @@ describe("API: GET /api/staff/state", () => {
         category: "energia",
         date: "2024-05-01",
         recurring: false,
+        barberId: null,
         createdAt: "2024-05-01T10:00:00Z",
       },
     ],

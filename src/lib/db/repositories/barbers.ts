@@ -56,3 +56,32 @@ export async function findBarber(id: string): Promise<Barber | null> {
     return null;
   }
 }
+
+export interface BarberProfilePatch {
+  name: string;
+  phone: string | null;
+  avatarUrl: string | null;
+}
+
+/**
+ * Atualiza nome, telefone e avatar exclusivamente da linha do barbeiro informado.
+ * Retorna false se nenhuma linha foi afetada.
+ */
+export async function updateBarberProfile(
+  id: string,
+  patch: BarberProfilePatch,
+): Promise<boolean> {
+  const { data, error } = await admin()
+    .from('barbers')
+    .update({
+      name: patch.name,
+      phone: patch.phone,
+      avatar_url: patch.avatarUrl,
+    })
+    .eq('id', id)
+    .select('id');
+
+  if (error) fail(error, 'Erro ao atualizar perfil do barbeiro');
+  return Array.isArray(data) && data.length > 0;
+}
+

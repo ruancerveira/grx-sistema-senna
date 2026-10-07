@@ -109,6 +109,7 @@ export function BookingWizard({
     }
     return [
       { id: "senna", name: "Caio Miranda", slug: "senna", active: true },
+      { id: "barber-2", name: "Will Senna", slug: "barber-2", active: true },
     ];
   }, [barbers]);
 
@@ -243,7 +244,11 @@ export function BookingWizard({
     return <BookingSkeleton />;
   }
 
-  if (activeServices.length === 0) {
+  // Sem nenhum serviço ativo em toda a barbearia: agenda realmente indisponível.
+  // Se apenas o profissional selecionado não tem serviços, mantém o seletor visível
+  // para o cliente trocar de profissional.
+  const hasAnyActiveService = services.some((service) => service.active);
+  if (!hasAnyActiveService) {
     return (
       <EmptyState
         icon={Scissors}
@@ -564,14 +569,21 @@ function BookingSidebar({
             </span>
           )}
         </div>
-        <ServicePicker
-          services={services}
-          selectedId={draft.serviceId}
-          onSelect={(serviceId) => onPatch({ serviceId, time: null })}
-          hasActivePlan={hasActivePlan}
-          clientPlan={clientPlan}
-          customDetails={customDetails}
-        />
+        {services.length === 0 ? (
+          <p className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 text-xs text-zinc-400">
+            Este profissional ainda não publicou serviços. Escolha outro
+            profissional ou fale com a barbearia.
+          </p>
+        ) : (
+          <ServicePicker
+            services={services}
+            selectedId={draft.serviceId}
+            onSelect={(serviceId) => onPatch({ serviceId, time: null })}
+            hasActivePlan={hasActivePlan}
+            clientPlan={clientPlan}
+            customDetails={customDetails}
+          />
+        )}
       </section>
 
       <section aria-labelledby="booking-details-title" className="space-y-3">

@@ -33,6 +33,7 @@ vi.mock("@/lib/db/repo", async (importOriginal) => {
     insertExpense: vi.fn(),
     patchExpense: vi.fn(),
     removeExpense: vi.fn(),
+    canBarberAccessExpense: vi.fn().mockResolvedValue(true),
     resetOperational: vi.fn(),
     clearAuditOnly: vi.fn(),
     sellPlan: vi.fn().mockResolvedValue({ ok: true }),
@@ -428,31 +429,47 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
     });
   });
 
-  describe("Bloqueio de Despesas para Barbeiros", () => {
-    it("deve retornar 403 quando barbeiro tentar criar despesa", async () => {
+  describe("Despesas por barbeiro", () => {
+    it("força o barberId da sessão ao barbeiro criar despesa (ignora dono forjado)", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
 
       const res = await POST(
         makePostRequest({
           op: "createExpense",
-          input: { description: "Conta", amount: 100 },
+          input: { description: "Conta de luz", amount: 100, category: "Barbearia / Geral", barberId: "senna" },
         })
       );
 
-      expect(res.status).toBe(403);
-      const data = await res.json();
-      expect(data.error).toBe("Barbeiros não possuem permissão para gerenciar despesas.");
-      expect(repo.insertExpense).not.toHaveBeenCalled();
+      expect(res.status).toBe(200);
+      expect(repo.insertExpense).toHaveBeenCalledWith(
+        "Will Senna",
+        expect.objectContaining({ barberId: "barber-2" })
+      );
     });
 
-    it("deve retornar 403 quando barbeiro tentar atualizar despesa", async () => {
+    it("rejeita (403) barbeiro lançando despesa do Senna Shop", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
 
       const res = await POST(
         makePostRequest({
+          op: "createExpense",
+          input: { description: "Reposição", amount: 100, category: "Senna Shop / Bebidas" },
+        })
+      );
+
+      expect(res.status).toBe(403);
+      expect(repo.insertExpense).not.toHaveBeenCalled();
+    });
+
+    it("rejeita (403) Will atualizando despesa de outro profissional", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessExpense).mockResolvedValueOnce(false);
+
+      const res = await POST(
+        makePostRequest({
           op: "updateExpense",
-          id: "exp-1",
-          input: { amount: 200 },
+          id: "exp-caio",
+          input: { description: "Aluguel", amount: 200, category: "Barbearia / Aluguel" },
         })
       );
 
@@ -460,21 +477,40 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
       expect(repo.patchExpense).not.toHaveBeenCalled();
     });
 
-    it("deve retornar 403 quando barbeiro tentar deletar despesa", async () => {
+    it("rejeita (403) Will removendo despesa de outro profissional", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessExpense).mockResolvedValueOnce(false);
 
-      const res = await POST(
-        makePostRequest({
-          op: "deleteExpense",
-          id: "exp-1",
-        })
-      );
+      const res = await POST(makePostRequest({ op: "deleteExpense", id: "exp-caio" }));
 
       expect(res.status).toBe(403);
       expect(repo.removeExpense).not.toHaveBeenCalled();
     });
 
-    it("deve permitir que admin crie despesas", async () => {
+    it("permite Will atualizar e remover a própria despesa", async () => {
+      vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(willBarberSession);
+      vi.mocked(repo.canBarberAccessExpense).mockResolvedValue(true);
+
+      const upd = await POST(
+        makePostRequest({
+          op: "updateExpense",
+          id: "exp-will",
+          input: { description: "Navalhas", amount: 80, category: "Barbearia / Insumos" },
+        })
+      );
+      expect(upd.status).toBe(200);
+      expect(repo.patchExpense).toHaveBeenCalledWith(
+        "Will Senna",
+        "exp-will",
+        expect.objectContaining({ barberId: "barber-2" })
+      );
+
+      const del = await POST(makePostRequest({ op: "deleteExpense", id: "exp-will" }));
+      expect(del.status).toBe(200);
+      expect(repo.removeExpense).toHaveBeenCalledWith("Will Senna", "exp-will");
+    });
+
+    it("deve permitir que admin crie despesas sem checagem de posse", async () => {
       vi.mocked(staffCookie.requireStaffSession).mockResolvedValue(adminSession);
 
       const res = await POST(
@@ -485,6 +521,7 @@ describe("API: POST /api/staff/mutate - Segurança e Isolamento por Barbeiro", (
       );
 
       expect(res.status).toBe(200);
+      expect(repo.canBarberAccessExpense).not.toHaveBeenCalled();
       expect(repo.insertExpense).toHaveBeenCalledWith("Gestor Geral", {
         description: "Luz",
         amount: 150,

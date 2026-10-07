@@ -87,6 +87,16 @@ export const createSnapshotSlice: StateCreator<
   updateSessionProfile: (partial) => {
     set((state) => ({
       session: state.session ? { ...state.session, ...partial } : null,
+      barbers: state.barbers.map((b) =>
+        state.session?.barberId && b.id === state.session.barberId
+          ? {
+              ...b,
+              name: partial.name ?? b.name,
+              avatarUrl: partial.avatarUrl !== undefined ? partial.avatarUrl : b.avatarUrl,
+              phone: partial.phone !== undefined ? partial.phone : b.phone,
+            }
+          : b,
+      ),
     }));
   },
 
@@ -98,6 +108,7 @@ export const createSnapshotSlice: StateCreator<
       services: catalog.services,
       occupancy: catalog.occupancy,
       agendaClosures: catalog.agendaClosures || [],
+      syncReady: true,
     });
   },
 

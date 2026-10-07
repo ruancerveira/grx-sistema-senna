@@ -59,6 +59,15 @@ export function CustomerPortal(): ReactNode {
   const plansFromStore = useBarberStore((s) => s.plans);
   const servicesFromStore = useBarberStore((s) => s.services);
   const barbersFromStore = useBarberStore((s) => s.barbers);
+  const activeBarbers = useMemo(() => {
+    if (barbersFromStore && barbersFromStore.length > 0) {
+      return barbersFromStore.filter((b) => b.active);
+    }
+    return [
+      { id: "senna", name: "Caio Miranda", slug: "senna", active: true },
+      { id: "barber-2", name: "Will Senna", slug: "novo-profissional", active: true },
+    ];
+  }, [barbersFromStore]);
 
   const [portalPlans, setPortalPlans] = useState<Plan[]>([]);
   const [phone, setPhone] = useState<string>("");
@@ -622,32 +631,22 @@ export function CustomerPortal(): ReactNode {
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setLoginSelectedBarberId("senna")}
-                      className={cn(
-                        "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
-                        loginSelectedBarberId === "senna"
-                          ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
-                          : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
-                      )}
-                    >
-                      <Scissors className="h-3.5 w-3.5 text-army-400" />
-                      Caio Miranda
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLoginSelectedBarberId("barber-2")}
-                      className={cn(
-                        "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
-                        loginSelectedBarberId === "barber-2"
-                          ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
-                          : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
-                      )}
-                    >
-                      <Scissors className="h-3.5 w-3.5 text-army-400" />
-                      Will Senna
-                    </button>
+                    {activeBarbers.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setLoginSelectedBarberId(b.id)}
+                        className={cn(
+                          "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                          loginSelectedBarberId === b.id
+                            ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
+                            : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                        )}
+                      >
+                        <Scissors className="h-3.5 w-3.5 text-army-400" />
+                        {b.name}
+                      </button>
+                    ))}
                   </div>
                   <p className="text-[11px] text-zinc-500 leading-tight">
                     Você pode agendar com outros barbeiros sempre que necessitar.
@@ -1008,21 +1007,17 @@ export function CustomerPortal(): ReactNode {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
-                <Button
-                  type="button"
-                  onClick={() => void handleUpdatePreferredBarber("senna")}
-                  className="flex-1 md:flex-initial bg-army-600 hover:bg-army-500 text-white font-bold shadow-md text-xs px-4 py-2 cursor-pointer active:scale-95"
-                >
-                  Caio Miranda
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => void handleUpdatePreferredBarber("barber-2")}
-                  className="flex-1 md:flex-initial bg-army-600 hover:bg-army-500 text-white font-bold shadow-md text-xs px-4 py-2 cursor-pointer active:scale-95"
-                >
-                  Will Senna
-                </Button>
+              <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 flex-wrap">
+                {activeBarbers.map((b) => (
+                  <Button
+                    key={b.id}
+                    type="button"
+                    onClick={() => void handleUpdatePreferredBarber(b.id)}
+                    className="flex-1 md:flex-initial bg-army-600 hover:bg-army-500 text-white font-bold shadow-md text-xs px-4 py-2 cursor-pointer active:scale-95"
+                  >
+                    {b.name}
+                  </Button>
+                ))}
               </div>
             </div>
           )}

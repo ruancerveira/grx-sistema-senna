@@ -1,4 +1,5 @@
 import type { Appointment, Plan, Service, Expense, Client } from "@/lib/types";
+import { isShopExpense } from "@/lib/finance";
 
 export interface SnapshotLike {
   appointments?: Appointment[];
@@ -49,10 +50,27 @@ function isClientOfBarber(
 
 
 /**
+ * Despesa pertence ao barbeiro (pode editar/remover) quando NÃO é do Senna Shop e
+ * o dono explícito é ele. Despesas sem dono (legado) pertencem ao barbeiro fundador.
+ */
+export function isExpenseOwnedByBarber(expense: Expense, barberId: string): boolean {
+  if (isShopExpense(expense)) return false;
+  return (expense.barberId ?? DEFAULT_LEGACY_BARBER_ID) === barberId;
+}
+
+/**
+ * Despesa visível ao barbeiro: as suas + as do Senna Shop (loja compartilhada).
+ */
+export function isExpenseVisibleToBarber(expense: Expense, barberId: string): boolean {
+  return isShopExpense(expense) || isExpenseOwnedByBarber(expense, barberId);
+}
+
+/**
  * Escopo por Papel da Sessão:
  * - Se o usuário for barbeiro parceiro (role: "barbeiro" e barberId definido),
- *   filtra e entrega apenas seus próprios agendamentos, ocupação, planos, serviços e clientes.
- *   Esvazia completamente despesas corporativas e auditoria da barbearia.
+ *   filtra e entrega apenas seus próprios agendamentos, ocupação, planos, serviços,
+ *   clientes e despesas. Despesas do Senna Shop (loja compartilhada) permanecem visíveis.
+ *   Esvazia a auditoria da barbearia.
  *   Preserva produtos e vendas compartilhadas (Senna Shop).
  * - Se o usuário for administrador/gestor (role: "admin"),
  *   entrega a visão global consolidada com todos os dados da barbearia.
@@ -83,7 +101,8 @@ export function scopeSnapshotForSession<T extends SnapshotLike>(
         snapshot.clients?.filter((c) =>
           isClientOfBarber(c, barberId, allAppointments),
         ) ?? [],
-      expenses: [],
+      expenses:
+        snapshot.expenses?.filter((e) => isExpenseVisibleToBarber(e, barberId)) ?? [],
       audit: [],
     };
   }

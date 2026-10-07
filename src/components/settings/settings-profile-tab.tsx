@@ -171,6 +171,9 @@ export function SettingsProfileTab({}: SettingsProfileTabProps): ReactNode {
         phone: phone.trim() || null,
       });
 
+      // Puxa o estado atualizado do servidor para atualizar todos os componentes
+      void useBarberStore.getState().pullStaffState(true);
+
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch {
@@ -264,7 +267,7 @@ export function SettingsProfileTab({}: SettingsProfileTabProps): ReactNode {
                 </h1>
                 <span className="inline-flex items-center gap-1 rounded-full border border-army-500/30 bg-army-500/10 px-2.5 py-0.5 text-xs font-semibold text-army-300">
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  Administrador
+                  {session?.role === "barbeiro" ? "Profissional" : "Administrador"}
                 </span>
               </div>
 
@@ -362,13 +365,13 @@ export function SettingsProfileTab({}: SettingsProfileTabProps): ReactNode {
             {/* Nome Completo */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-zinc-300 block">
-                Nome Completo do Gestor
+                {session?.role === "barbeiro" ? "Nome Completo do Profissional" : "Nome Completo do Gestor"}
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex.: Caio Miranda"
+                placeholder={session?.role === "barbeiro" ? "Ex.: Will Senna" : "Ex.: Caio Miranda"}
                 required
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-army-500/60 focus:outline-none focus:ring-1 focus:ring-army-500/50"
               />
@@ -392,9 +395,11 @@ export function SettingsProfileTab({}: SettingsProfileTabProps): ReactNode {
             <div className="space-y-1.5 sm:col-span-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-zinc-300 block">
-                  E-mail de Login Corporativo
+                  {session?.role === "barbeiro" ? "E-mail de Acesso do Profissional" : "E-mail de Login Corporativo"}
                 </label>
-                <span className="text-[11px] text-zinc-400 font-mono">Credencial Master</span>
+                <span className="text-[11px] text-zinc-400 font-mono">
+                  {session?.role === "barbeiro" ? "Credencial do Barbeiro" : "Credencial Master"}
+                </span>
               </div>
               <input
                 type="email"
@@ -403,7 +408,9 @@ export function SettingsProfileTab({}: SettingsProfileTabProps): ReactNode {
                 className="w-full rounded-xl border border-white/5 bg-white/[0.03] px-3.5 py-2.5 text-xs sm:text-sm text-zinc-400 cursor-not-allowed font-mono"
               />
               <p className="text-[11px] text-zinc-400">
-                O e-mail de login é a chave mestre de autenticação configurada no servidor.
+                {session?.role === "barbeiro"
+                  ? "E-mail oficial associado ao seu perfil de atendimento na barbearia."
+                  : "O e-mail de login é a chave mestre de autenticação configurada no servidor."}
               </p>
             </div>
           </div>
@@ -432,10 +439,19 @@ export function SettingsProfileTab({}: SettingsProfileTabProps): ReactNode {
               <input
                 type="text"
                 value={studioName}
+                disabled={session?.role === "barbeiro"}
                 onChange={(e) => setStudioName(e.target.value)}
                 placeholder="Studio Senna"
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-army-500/60 focus:outline-none focus:ring-1 focus:ring-army-500/50"
+                className={cn(
+                  "w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-army-500/60 focus:outline-none focus:ring-1 focus:ring-army-500/50",
+                  session?.role === "barbeiro" && "bg-white/[0.03] text-zinc-400 cursor-not-allowed border-white/5",
+                )}
               />
+              {session?.role === "barbeiro" && (
+                <p className="text-[10px] text-zinc-500">
+                  Gerenciado exclusivamente pelo administrador geral da barbearia.
+                </p>
+              )}
             </div>
 
             {/* Alerta Sonoro */}
