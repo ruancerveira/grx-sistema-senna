@@ -1,7 +1,8 @@
-﻿import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { clientIp, jsonFail, jsonFromUnknown, jsonOk, rateLimitCustomerPortal } from "@/lib/api/http";
 import { syncCustomerEmailPlan } from "@/lib/db/repo";
+import { syncMercadoPagoByEmail } from "@/lib/mercadopago/sync";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
+    // Busca e sincroniza pagamentos/assinaturas ativas diretamente no Mercado Pago via API
+    await syncMercadoPagoByEmail(parsed.data.email);
+
     const result = await syncCustomerEmailPlan(parsed.data.phone, parsed.data.email);
     if (!result.ok) {
       return jsonFail(result.error, 400);

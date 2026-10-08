@@ -4,6 +4,7 @@ import {
   APPOINTMENT_STATUSES,
   PRICE_KINDS,
   type Appointment,
+  type CustomerSubscriptionData,
   type Plan,
   type Service,
   type SessionUser,
@@ -315,25 +316,7 @@ export async function postPublicBook(input: PublicBookingInput): Promise<StoreRe
   }
 }
 
-export interface CustomerSubscriptionData {
-  id: string;
-  planId: string;
-  planName?: string | null;
-  status: string;
-  amount: number;
-  nextPaymentDate: string | null;
-  paymentMethod: "mercadopago" | "manual" | "pix_manual";
-  lastChargedDate?: string | null;
-  startDate?: string | null;
-  endDate?: string | null;
-  customCuts?: number;
-  customBeards?: number;
-  customEyebrows?: number;
-  cancelRequestedAt?: string | null;
-  canceledAt?: string | null;
-  isGracePeriod?: boolean;
-  createdAt: string;
-}
+export type { CustomerSubscriptionData } from "@/lib/types";
 
 export interface CustomerPortalResponse {
   client: {

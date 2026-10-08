@@ -30,6 +30,7 @@ import type {
   Barber,
   Plan,
   Subscription,
+  CustomerSubscriptionData,
   AppointmentStatus,
   PriceKind,
   ExpenseKind,
@@ -172,7 +173,7 @@ export async function loadCustomerPortalData(
   preferredBarberId?: string | null,
 ): Promise<{
   client: (ReturnType<typeof mapClient> & { planName: string | null }) | null;
-  subscription: null;
+  subscription: CustomerSubscriptionData | null;
   appointments: ReturnType<typeof mapAppt>[];
   services: ReturnType<typeof mapService>[];
   plans: Plan[];
@@ -269,10 +270,92 @@ export async function loadCustomerPortalData(
     .order("date", { ascending: false });
 
   const appointments = ((clientAppts ?? []) as RawAppointment[]).map(mapAppt);
+
+  // Busca assinatura ativa vinculada ao cliente pelo e-mail
+  let activeSub: RawSubscription | null = null;
+  const clientEmail = (rawClient.email || email || "").trim().toLowerCase();
+
+  if (clientEmail) {
+    const { data: foundSub, error: subErr } = await db
+      .from("subscriptions")
+      .select("*")
+      .eq("status", "active")
+      .ilike("customer_email", clientEmail)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (subErr) {
+      console.warn("[loadCustomerPortalData] Erro ao buscar assinatura:", subErr);
+    }
+    if (foundSub) {
+      activeSub = foundSub as RawSubscription;
+      // Sincroniza plan_id no cliente caso esteja desatualizado
+      if (rawClient.plan_id !== activeSub.plan_id) {
+        rawClient.plan_id = activeSub.plan_id;
+        rawClient.plan_start_date = activeSub.start_date || new Date().toISOString().slice(0, 10);
+        rawClient.plan_end_date = activeSub.end_date || activeSub.next_payment_date || null;
+        const { error: syncClientErr } = await db
+          .from("clients")
+          .update({
+            plan_id: activeSub.plan_id,
+            plan_start_date: rawClient.plan_start_date,
+            plan_end_date: rawClient.plan_end_date,
+            plan_canceled_at: null,
+          })
+          .eq("id", rawClient.id);
+        if (syncClientErr) {
+          console.warn("[loadCustomerPortalData] Erro ao sincronizar cliente:", syncClientErr);
+        }
+      }
+    }
+  }
+
   const mappedClient = mapClient(rawClient);
-  const clientPlan = rawClient.plan_id
-    ? plans.find((p) => p.id === rawClient.plan_id)
+  const effectivePlanId = rawClient.plan_id || activeSub?.plan_id || null;
+  const clientPlan = effectivePlanId
+    ? plans.find((p) => p.id === effectivePlanId)
     : null;
+
+  let subscription: CustomerSubscriptionData | null = null;
+  if (activeSub) {
+    subscription = {
+      id: activeSub.id,
+      planId: activeSub.plan_id,
+      planName: clientPlan?.name ?? "Plano de Assinatura",
+      status: activeSub.status,
+      amount: Number(activeSub.amount) || 0,
+      nextPaymentDate: activeSub.next_payment_date,
+      paymentMethod: activeSub.mp_preapproval_id?.startsWith("pix_")
+        ? "pix_manual"
+        : "mercadopago",
+      lastChargedDate: activeSub.last_charged_date,
+      startDate: activeSub.start_date ?? activeSub.created_at?.slice(0, 10) ?? null,
+      endDate: activeSub.end_date ?? activeSub.next_payment_date ?? null,
+      customCuts: activeSub.custom_cuts != null ? Number(activeSub.custom_cuts) : undefined,
+      customBeards: activeSub.custom_beards != null ? Number(activeSub.custom_beards) : undefined,
+      customEyebrows: activeSub.custom_eyebrows != null ? Number(activeSub.custom_eyebrows) : undefined,
+      cancelRequestedAt: activeSub.cancel_requested_at,
+      canceledAt: activeSub.canceled_at,
+      createdAt: activeSub.created_at,
+    };
+  } else if (rawClient.plan_id && clientPlan) {
+    subscription = {
+      id: `client-${rawClient.id}`,
+      planId: rawClient.plan_id,
+      planName: clientPlan.name,
+      status: "active",
+      amount: Number(clientPlan.price) || 0,
+      nextPaymentDate: rawClient.plan_end_date ?? null,
+      paymentMethod: rawClient.payment_method === "mercadopago" ? "mercadopago" : "pix_manual",
+      startDate: rawClient.plan_start_date ?? null,
+      endDate: rawClient.plan_end_date ?? null,
+      customCuts: rawClient.custom_cuts != null ? Number(rawClient.custom_cuts) : undefined,
+      customBeards: rawClient.custom_beards != null ? Number(rawClient.custom_beards) : undefined,
+      customEyebrows: rawClient.custom_eyebrows != null ? Number(rawClient.custom_eyebrows) : undefined,
+      createdAt: rawClient.created_at || new Date().toISOString(),
+    };
+  }
 
   return {
     client: {
@@ -280,7 +363,7 @@ export async function loadCustomerPortalData(
       notes: null,
       planName: clientPlan?.name ?? null,
     },
-    subscription: null,
+    subscription,
     appointments: appointments.map((a) => ({
       ...a,
       notes: null,

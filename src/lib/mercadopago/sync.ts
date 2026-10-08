@@ -6,6 +6,7 @@ import {
   findActivePlan,
   findBarber,
   findSubscriptionEmail,
+  linkSubscriptionToClient,
   upsertSubscription,
 } from "@/lib/db/repo";
 
@@ -95,6 +96,23 @@ export async function syncPreapprovalById(
   });
 
   if (normalizedStatus === "active") {
+    const today = new Date().toISOString().slice(0, 10);
+    const nextPaymentDate =
+      isoDateOf(preapproval.next_payment_date) ||
+      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    await linkSubscriptionToClient({
+      customerEmail: payerEmail,
+      planId,
+      paymentMethod: "mercadopago",
+      startDate: today,
+      endDate: nextPaymentDate,
+      customCuts,
+      customBeards,
+      customEyebrows,
+      mpPreapprovalId: id,
+    });
+
     void (async () => {
       try {
         const plan = await findActivePlan(planId);
@@ -165,10 +183,34 @@ export async function syncPaymentById(paymentId: string): Promise<{
   const statusDetail = payment.status_detail ?? null;
   const isApproved = status === "approved";
 
+  let planId: string | null = null;
+  let customerEmail = payment.payer?.email?.trim().toLowerCase() ?? null;
+  let customCuts = 0;
+  let customBeards = 0;
+  let customEyebrows = 0;
+  let barberId = BARBER_ID;
+
   const ref = decodePixRef(payment.external_reference);
   if (ref !== null && ref.barberId === BARBER_ID) {
+    planId = ref.planId;
+    customerEmail = ref.customerEmail?.trim().toLowerCase() || customerEmail;
+    customCuts = ref.customCuts ?? 0;
+    customBeards = ref.customBeards ?? 0;
+    customEyebrows = ref.customEyebrows ?? 0;
+    barberId = ref.barberId;
+  } else {
+    // Pagamento via link direto do Mercado Pago ou sem external_reference
+    planId = resolvePlanIdFromMpData(
+      payment.description,
+      payment.transaction_amount,
+    );
+  }
+
+  const isCreditCard = payment.payment_type_id === "credit_card";
+  const preapprovalId = isCreditCard ? `card_${paymentId}` : `pix_${paymentId}`;
+
+  if (planId !== null) {
     const amount = asMoneyAmount(payment.transaction_amount);
-    const preapprovalId = `pix_${paymentId}`;
 
     if (isApproved) {
       // 30 dias de validade a partir de hoje
@@ -176,9 +218,9 @@ export async function syncPaymentById(paymentId: string): Promise<{
       const today = new Date().toISOString().slice(0, 10);
 
       await upsertSubscription({
-        barberId: ref.barberId,
-        planId: ref.planId,
-        customerEmail: ref.customerEmail,
+        barberId,
+        planId,
+        customerEmail,
         mpPayerId: payment.payer?.id ? String(payment.payer.id) : null,
         mpPreapprovalId: preapprovalId,
         status: "active",
@@ -187,46 +229,59 @@ export async function syncPaymentById(paymentId: string): Promise<{
         chargedAmount: amount,
         chargedQuantity: 1,
         lastChargedDate: today,
-        customCuts: ref.customCuts ?? 0,
-        customBeards: ref.customBeards ?? 0,
-        customEyebrows: ref.customEyebrows ?? 0,
+        customCuts,
+        customBeards,
+        customEyebrows,
         rejectionCode: null,
+      });
+
+      // Vincula ao cliente na tabela clients
+      await linkSubscriptionToClient({
+        customerEmail,
+        planId,
+        paymentMethod: isCreditCard ? "mercadopago" : "pix_manual",
+        startDate: today,
+        endDate: nextMonth,
+        customCuts,
+        customBeards,
+        customEyebrows,
+        mpPreapprovalId: preapprovalId,
       });
 
       void (async () => {
         try {
-          const plan = await findActivePlan(ref.planId);
-          const planName = plan?.name || "Plano de Assinatura";
-          const barber = await findBarber(plan?.barberId ?? ref.barberId ?? "senna");
+          const plan = await findActivePlan(planId);
+          const planName = plan?.name || payment.description || "Plano de Assinatura";
+          const barber = await findBarber(plan?.barberId ?? barberId ?? "senna");
           const barberEmail = barber?.email || "all";
+          const methodLabel = isCreditCard ? "Cartão de Crédito" : "PIX";
           await createAndDispatchNotification({
             recipientType: "manager",
             recipientId: barberEmail,
-            title: "💳 Pagamento de Plano Aceito (PIX)",
-            body: `Pagamento PIX de R$ ${amount.toFixed(2).replace(".", ",")} confirmado para o plano "${planName}" (${ref.customerEmail}).`,
+            title: `💳 Pagamento de Plano Aceito (${methodLabel})`,
+            body: `Pagamento ${methodLabel} de R$ ${amount.toFixed(2).replace(".", ",")} confirmado para o plano "${planName}" (${customerEmail || "Cliente"}).`,
             category: "plan_payment_approved",
             url: "/planos?tab=recorrentistas",
             data: {
-              planId: ref.planId,
+              planId,
               planName,
               amount,
-              payerEmail: ref.customerEmail,
-              paymentMethod: "pix",
+              payerEmail: customerEmail,
+              paymentMethod: isCreditCard ? "credit_card" : "pix",
               paymentId,
             },
             priority: "high",
           });
         } catch (e) {
-          console.error("[syncPaymentById] Erro ao notificar PIX aceito:", e);
+          console.error("[syncPaymentById] Erro ao notificar pagamento aceito:", e);
         }
       })();
 
     } else if (status === "rejected" || status === "cancelled") {
-      // Quando der pagamento recusado ou cancelado, não há necessidade de exportar ao sistema.
-      // Remove sumariamente eventuais registros preliminares para blindar o banco contra poluição.
+      // Quando der pagamento recusado ou cancelado, remove registros preliminares
       await deleteSubscriptionByPreapprovalId(preapprovalId);
       console.info(
-        `[mercadopago:sync] Pagamento Pix ${paymentId} recusado/cancelado (${statusDetail ?? status}). Removido/não exportado ao sistema.`,
+        `[mercadopago:sync] Pagamento ${paymentId} recusado/cancelado (${statusDetail ?? status}). Removido/não exportado ao sistema.`,
       );
     }
   }
@@ -236,6 +291,59 @@ export async function syncPaymentById(paymentId: string): Promise<{
     status,
     statusDetail,
   };
+}
+
+export async function syncMercadoPagoByEmail(email: string): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@")) return;
+
+  const config = getMercadoPagoConfig();
+  if (!config) return;
+
+  try {
+    const paymentApi = new Payment(config);
+    const pSearch = await paymentApi.search({
+      options: {
+        limit: 20,
+        sort: "date_created",
+        criteria: "desc",
+      },
+    });
+
+    const matchingPayments = (pSearch.results ?? []).filter(
+      (p) =>
+        p.status === "approved" &&
+        p.payer?.email?.trim().toLowerCase() === cleanEmail,
+    );
+
+    for (const p of matchingPayments) {
+      if (p.id) {
+        await syncPaymentById(String(p.id));
+      }
+    }
+
+    const paApi = new PreApproval(config);
+    const paSearch = await paApi.search({
+      options: {
+        payer_email: cleanEmail,
+        limit: 10,
+      },
+    });
+
+    const matchingPas = (paSearch.results ?? []).filter(
+      (pa) =>
+        pa.id &&
+        (pa.status === "authorized" || pa.status === "pending"),
+    );
+
+    for (const pa of matchingPas) {
+      if (pa.id) {
+        await syncPreapprovalById(pa.id);
+      }
+    }
+  } catch (error) {
+    console.warn("[mercadopago:syncByEmail] Erro ao sincronizar pagamentos por email:", error);
+  }
 }
 
 export async function dispatchMercadoPagoTopic(topic: string, dataId: string): Promise<void> {

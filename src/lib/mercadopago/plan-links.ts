@@ -62,7 +62,7 @@ export function resolvePlanIdFromMpData(reason?: string | null, amount?: number 
     if (cleanReason.includes("2x")) return "plan-corte-d5379b3c-287c-46cf-9889-72920b2e1073";
   }
   if (cleanReason.includes("personalizado") || cleanReason.includes("custom")) {
-    return "plan-custom";
+    return "plan-919b92d9-b6e4-43dc-bf21-319e14a72c4e";
   }
 
   // 2. Pelo valor exato se o reason for genérico

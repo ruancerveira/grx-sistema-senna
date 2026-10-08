@@ -138,13 +138,91 @@ export async function cancelCustomerPlan(
   return { ok: true };
 }
 
+export interface LinkSubscriptionInput {
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  planId: string;
+  paymentMethod: "mercadopago" | "pix_manual";
+  startDate?: string | null;
+  endDate?: string | null;
+  customCuts?: number | null;
+  customBeards?: number | null;
+  customEyebrows?: number | null;
+  mpPreapprovalId?: string;
+}
+
+export async function linkSubscriptionToClient(
+  params: LinkSubscriptionInput,
+): Promise<boolean> {
+  const db = admin();
+  let client: { id: string; phone: string; email: string | null } | null = null;
+
+  // 1. Tenta encontrar por e-mail
+  if (params.customerEmail && params.customerEmail.includes("@")) {
+    const { data } = await db
+      .from("clients")
+      .select("id, phone, email")
+      .ilike("email", params.customerEmail.trim())
+      .maybeSingle();
+    if (data) {
+      client = data as { id: string; phone: string; email: string | null };
+    }
+  }
+
+  // 2. Se não encontrou por e-mail, tenta por telefone
+  if (!client && params.customerPhone) {
+    const phoneDigits = params.customerPhone.replace(/\D/g, "");
+    const normSuffix = phoneDigits.slice(-8);
+    const { data: allClients } = await db.from("clients").select("id, phone, email");
+    if (allClients) {
+      const match = (allClients as { id: string; phone: string; email: string | null }[]).find((c) => {
+        const cDigits = (c.phone || "").replace(/\D/g, "");
+        return (
+          cDigits === phoneDigits ||
+          (cDigits.length >= 8 && phoneDigits.length >= 8 &&
+            (cDigits.endsWith(normSuffix) || phoneDigits.endsWith(cDigits.slice(-8))))
+        );
+      });
+      if (match) client = match;
+    }
+  }
+
+  if (!client) return false;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  const updateData: Record<string, unknown> = {
+    plan_id: params.planId,
+    plan_start_date: params.startDate || today,
+    plan_end_date: params.endDate || nextMonth,
+    plan_canceled_at: null,
+  };
+
+  if (params.customCuts != null) updateData.custom_cuts = params.customCuts;
+  if (params.customBeards != null) updateData.custom_beards = params.customBeards;
+  if (params.customEyebrows != null) updateData.custom_eyebrows = params.customEyebrows;
+  if (params.customerEmail && (!client.email || client.email.trim() === "")) {
+    updateData.email = params.customerEmail.trim();
+  }
+
+  await db.from("clients").update(updateData).eq("id", client.id);
+
+  return true;
+}
+
 export async function syncCustomerEmailPlan(
   phone: string,
   email: string,
 ): Promise<{ ok: true; data: { planName: string | null } } | { ok: false; error: string }> {
   const db = admin();
-  const { data: allClients } = await db.from("clients").select("id, phone, plan_id");
-  const clients = (allClients ?? []) as { id: string; phone: string; plan_id: string | null }[];
+  const cleanEmail = (email || "").trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@")) {
+    return { ok: false, error: "E-mail inválido." };
+  }
+
+  const { data: allClients } = await db.from("clients").select("id, phone, plan_id, name");
+  const clients = (allClients ?? []) as { id: string; phone: string; plan_id: string | null; name: string }[];
 
   const phoneDigits = (phone || "").replace(/\D/g, "");
   const normSuffix = phoneDigits.slice(-8);
@@ -160,15 +238,48 @@ export async function syncCustomerEmailPlan(
 
   if (!client) return { ok: false, error: "Cliente não encontrado." };
 
-  await db.from("clients").update({ email }).eq("id", client.id);
+  await db.from("clients").update({ email: cleanEmail }).eq("id", client.id);
 
-  let planName: string | null = null;
-  if (client.plan_id) {
-    const { data: p } = await db.from("plans").select("name").eq("id", client.plan_id).maybeSingle();
-    planName = (p as { name: string } | null)?.name ?? null;
+  // Busca se existe assinatura ativa com este e-mail
+  const { data: subData } = await db
+    .from("subscriptions")
+    .select("*")
+    .ilike("customer_email", cleanEmail)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (subData) {
+    const rawSub = subData as RawSubscription;
+    await linkSubscriptionToClient({
+      customerEmail: cleanEmail,
+      customerPhone: client.phone,
+      planId: rawSub.plan_id,
+      paymentMethod: rawSub.mp_preapproval_id.startsWith("pix_") ? "pix_manual" : "mercadopago",
+      startDate: rawSub.start_date,
+      endDate: rawSub.end_date || rawSub.next_payment_date,
+      customCuts: rawSub.custom_cuts,
+      customBeards: rawSub.custom_beards,
+      customEyebrows: rawSub.custom_eyebrows,
+      mpPreapprovalId: rawSub.mp_preapproval_id,
+    });
+
+    const { data: p } = await db.from("plans").select("name").eq("id", rawSub.plan_id).maybeSingle();
+    const planName = (p as { name: string } | null)?.name ?? "Plano de Assinatura";
+    return { ok: true, data: { planName } };
   }
 
-  return { ok: true, data: { planName } };
+  if (client.plan_id) {
+    const { data: p } = await db.from("plans").select("name").eq("id", client.plan_id).maybeSingle();
+    const planName = (p as { name: string } | null)?.name ?? "Plano de Assinatura";
+    return { ok: true, data: { planName } };
+  }
+
+  return {
+    ok: false,
+    error: "Nenhuma assinatura ativa encontrada para este e-mail no Mercado Pago. Verifique se digitou o mesmo e-mail usado no pagamento.",
+  };
 }
 
 export async function listSubscriptions(barberId?: string): Promise<Subscription[]> {
@@ -230,7 +341,7 @@ export async function upsertSubscription(
   if (sub.chargedAmount !== undefined) row.charged_amount = Number(sub.chargedAmount) || 0;
   if (sub.chargedQuantity !== undefined) row.charged_quantity = Number(sub.chargedQuantity) || 0;
   if (sub.lastChargedDate !== undefined) row.last_charged_date = sub.lastChargedDate;
-  if (sub.rejectionCode !== undefined) row.rejection_code = sub.rejectionCode;
+  if (sub.rejectionCode) row.rejection_code = sub.rejectionCode;
   if (sub.customCuts !== undefined) row.custom_cuts = sub.customCuts;
   if (sub.customBeards !== undefined) row.custom_beards = sub.customBeards;
   if (sub.customEyebrows !== undefined) row.custom_eyebrows = sub.customEyebrows;

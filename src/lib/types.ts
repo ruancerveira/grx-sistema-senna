@@ -148,6 +148,26 @@ export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
   unpaid: "Não paga",
 };
 
+export interface CustomerSubscriptionData {
+  id: string;
+  planId: string;
+  planName?: string | null;
+  status: string;
+  amount: number;
+  nextPaymentDate: string | null;
+  paymentMethod: "mercadopago" | "manual" | "pix_manual";
+  lastChargedDate?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  customCuts?: number;
+  customBeards?: number;
+  customEyebrows?: number;
+  cancelRequestedAt?: string | null;
+  canceledAt?: string | null;
+  isGracePeriod?: boolean;
+  createdAt: string;
+}
+
 export interface Service {
   readonly id: ID;
   barberId?: string;
