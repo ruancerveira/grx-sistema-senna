@@ -316,9 +316,18 @@ export function calculatePlanQuotaUsage(
   let eyebrowsLimit: number | null = null;
 
   if (isCustom) {
-    cutsLimit = customDetails?.cuts ?? plan.cutsPerMonth ?? 0;
-    beardsLimit = customDetails?.beards ?? 0;
-    eyebrowsLimit = customDetails?.eyebrows ?? 0;
+    const rawCuts = customDetails?.cuts ?? plan.cutsPerMonth;
+    const rawBeards = customDetails?.beards;
+    const rawEyebrows = customDetails?.eyebrows;
+    if ((rawCuts == null || rawCuts === 0) && (rawBeards == null || rawBeards === 0) && (rawEyebrows == null || rawEyebrows === 0)) {
+      cutsLimit = 4;
+      beardsLimit = 4;
+      eyebrowsLimit = 0;
+    } else {
+      cutsLimit = rawCuts ?? 0;
+      beardsLimit = rawBeards ?? 0;
+      eyebrowsLimit = rawEyebrows ?? 0;
+    }
   } else if (line === "club") {
     cutsLimit = plan.cutsPerMonth ?? 0;
     beardsLimit = 0;
@@ -483,13 +492,19 @@ export function isServiceCoveredByPlan(
     const hasBarba = benefitsText.includes("barba");
     const hasSobrancelha = benefitsText.includes("sobrancelha");
 
-    if (sId === "srv-corte") return hasCorte;
-    if (sId === "srv-barba") return hasBarba;
-    if (sId === "srv-sobrancelha") return hasSobrancelha;
-    if (sId === "srv-corte-barba") return hasCorte && hasBarba;
-    if (sId === "srv-corte-sobrancelha") return hasCorte && hasSobrancelha;
-    if (sId === "srv-combo-full") return hasCorte && hasBarba && hasSobrancelha;
-    return false;
+    if (hasCorte || hasBarba || hasSobrancelha) {
+      if (sId === "srv-corte") return hasCorte;
+      if (sId === "srv-barba") return hasBarba;
+      if (sId === "srv-sobrancelha") return hasSobrancelha;
+      if (sId === "srv-corte-barba") return hasCorte && hasBarba;
+      if (sId === "srv-corte-sobrancelha") return hasCorte && hasSobrancelha;
+      if (sId === "srv-combo-full") return hasCorte && hasBarba && hasSobrancelha;
+      return false;
+    }
+
+    // Fallback defensivo para plano personalizado ativo sem discriminação rígida:
+    // Cobre os serviços base de barbearia (corte, barba e combo corte+barba)
+    return sId === "srv-corte" || sId === "srv-barba" || sId === "srv-corte-barba";
   }
 
   // Linhas Oficiais

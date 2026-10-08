@@ -1,6 +1,7 @@
 import { admin, fail, safeNotify, writeAudit } from "./core";
 import { findBarber } from "./barbers";
-import type { PriceKind, AppointmentStatus, Appointment } from "@/lib/types";
+import type { Plan, PriceKind, AppointmentStatus, Appointment } from "@/lib/types";
+import { isServiceCoveredByPlan, type CustomPlanDetails } from "@/lib/plans";
 import type { AppointmentInput, AgendaClosureInput } from "@/lib/validation";
 
 export interface RawAppointment {
@@ -89,6 +90,12 @@ export async function insertAppointment(
   input: AppointmentInput,
 ): Promise<void> {
   const timeFormatted = (input.time || "").substring(0, 5);
+  let listPrice = input.price;
+  if (input.price === 0 && input.serviceId) {
+    const { data: s } = await admin().from("services").select("price").eq("id", input.serviceId).maybeSingle();
+    if (s && s.price) listPrice = Number(s.price);
+  }
+
   const payload = {
     barber_id: input.barberId ?? "senna",
     client_id: input.clientId,
@@ -97,8 +104,8 @@ export async function insertAppointment(
     time: timeFormatted,
     status: input.status ?? "agendado",
     price: input.price,
-    list_price: input.price,
-    price_kind: "tabela" as PriceKind,
+    list_price: listPrice,
+    price_kind: (input.price === 0 ? "cortesia" : "tabela") as PriceKind,
     notes: input.notes ?? null,
   };
 
@@ -137,14 +144,20 @@ export async function patchAppointment(
   id: string,
   input: AppointmentInput,
 ): Promise<void> {
+  let listPrice = input.price;
+  if (input.price === 0 && input.serviceId) {
+    const { data: s } = await admin().from("services").select("price").eq("id", input.serviceId).maybeSingle();
+    if (s && s.price) listPrice = Number(s.price);
+  }
+
   const { error } = await admin().from("appointments").update({
     client_id: input.clientId,
     service_id: input.serviceId,
     date: input.date,
     time: input.time,
     price: input.price,
-    list_price: input.price,
-    price_kind: "tabela",
+    list_price: listPrice,
+    price_kind: input.price === 0 ? "cortesia" : "tabela",
     notes: input.notes ?? null,
   }).eq("id", id);
   if (error) fail(error, "Falha ao atualizar agendamento.");
@@ -304,7 +317,52 @@ export async function bookPublic(
     return { ok: false, error: "O serviço selecionado não pertence ao profissional escolhido." };
   }
 
-  const price = service ? Number(service.price) : (Number(input.price) || 50);
+  const servicePrice = service ? Number(service.price) : (Number(input.price) || 50);
+  let finalPrice = servicePrice;
+  let priceKind: PriceKind = (input.priceKind as PriceKind) ?? "tabela";
+
+  // Verifica se o cliente possui plano ativo que cobre este serviço
+  const { data: clientRow } = await db
+    .from("clients")
+    .select("plan_id, custom_cuts, custom_beards, custom_eyebrows, plan_end_date, plan_canceled_at")
+    .eq("id", clientId)
+    .maybeSingle();
+
+  if (clientRow && clientRow.plan_id && !clientRow.plan_canceled_at) {
+    const today = new Date().toISOString().slice(0, 10);
+    const notExpired = !clientRow.plan_end_date || clientRow.plan_end_date >= today;
+    if (notExpired) {
+      const { data: planData } = await db
+        .from("plans")
+        .select("*")
+        .eq("id", clientRow.plan_id)
+        .maybeSingle();
+
+      if (planData && planData.active) {
+        const mappedPlan: Plan = {
+          id: planData.id,
+          name: planData.name,
+          description: planData.description || "",
+          price: Number(planData.price),
+          active: planData.active,
+          benefits: planData.benefits || [],
+          cutsPerMonth: planData.cuts_per_month,
+          customPrice: planData.custom_price,
+          createdAt: planData.created_at || new Date().toISOString(),
+        };
+        const customDetails: CustomPlanDetails = {
+          cuts: clientRow.custom_cuts,
+          beards: clientRow.custom_beards,
+          eyebrows: clientRow.custom_eyebrows,
+        };
+        const isCovered = isServiceCoveredByPlan(serviceId, mappedPlan, customDetails);
+        if (isCovered) {
+          finalPrice = 0;
+          priceKind = "cortesia";
+        }
+      }
+    }
+  }
 
   const timeRaw = typeof input.time === "string" ? input.time : "";
   const timeFmt = timeRaw.substring(0, 5);
@@ -330,9 +388,9 @@ export async function bookPublic(
     date: input.date,
     time: timeFmt,
     status: "agendado",
-    price,
-    list_price: price,
-    price_kind: input.priceKind ?? "tabela",
+    price: finalPrice,
+    list_price: servicePrice,
+    price_kind: priceKind,
     notes: input.notes ?? null,
   };
 

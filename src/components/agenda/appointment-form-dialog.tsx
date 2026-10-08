@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Plus, UserPlus, X } from "lucide-react";
+import { Plus, Sparkles, UserPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
@@ -9,6 +9,7 @@ import { ClientSearchCombobox } from "@/components/agenda/client-search-combobox
 import { AGENDA_CONFIG, listAvailableStarts } from "@/lib/agenda";
 import { normalizePhone } from "@/lib/phone";
 import { resolvePriceKind } from "@/lib/pricing";
+import { isServiceCoveredByPlan } from "@/lib/plans";
 import { useBarberStore } from "@/lib/store";
 import type { Appointment, AppointmentStatus, Client, PriceKind, Service, StoreResult } from "@/lib/types";
 import { APPOINTMENT_STATUS_LABEL, APPOINTMENT_STATUSES, PRICE_KIND_LABEL, isAppointmentStatus } from "@/lib/types";
@@ -82,11 +83,25 @@ export function AppointmentFormDialog({
 
   function handleClientSelect(clientId: string): void {
     const client = clients.find((c) => c.id === clientId);
+    const clientP = client?.planId ? plans.find((p) => p.id === client.planId) : null;
+    let newPrice = form?.price;
+
+    if (client?.planId && clientP && form?.serviceId) {
+      const covered = isServiceCoveredByPlan(form.serviceId, clientP, {
+        cuts: client.customCuts,
+        beards: client.customBeards,
+        eyebrows: client.customEyebrows,
+      });
+      if (covered) {
+        newPrice = "0";
+      }
+    } else if (client && client.defaultPrice > 0 && (!form?.price || form.price === "" || form.price === "0")) {
+      newPrice = String(client.defaultPrice);
+    }
+
     patchForm({
       clientId,
-      ...(client && client.defaultPrice > 0 && (!form?.price || form.price === "" || form.price === "0")
-        ? { price: String(client.defaultPrice) }
-        : {}),
+      ...(newPrice !== undefined ? { price: newPrice } : {}),
     });
   }
 
@@ -148,7 +163,19 @@ export function AppointmentFormDialog({
     }
   }
 
+  const selectedClient = clients.find((c) => c.id === form?.clientId);
+  const clientPlan = selectedClient?.planId ? plans.find((p) => p.id === selectedClient.planId) : null;
+
   const selectedService = services.find((service) => service.id === form?.serviceId);
+  const isCoveredByPlan = useMemo(() => {
+    if (!selectedClient?.planId || !clientPlan || !selectedService) return false;
+    return isServiceCoveredByPlan(selectedService.id, clientPlan, {
+      cuts: selectedClient.customCuts,
+      beards: selectedClient.customBeards,
+      eyebrows: selectedClient.customEyebrows,
+    });
+  }, [selectedClient, clientPlan, selectedService]);
+
   const listPrice = selectedService?.price ?? 0;
   const chargedPreview = Number((form?.price ?? "").replace(",", "."));
   const priceKindPreview: PriceKind | null =
@@ -193,9 +220,22 @@ export function AppointmentFormDialog({
 
   function handleServiceChange(serviceId: string): void {
     const service = services.find((item) => item.id === serviceId);
+    let newPrice = service ? String(service.price) : form?.price;
+
+    if (selectedClient?.planId && clientPlan && service) {
+      const covered = isServiceCoveredByPlan(service.id, clientPlan, {
+        cuts: selectedClient.customCuts,
+        beards: selectedClient.customBeards,
+        eyebrows: selectedClient.customEyebrows,
+      });
+      if (covered) {
+        newPrice = "0";
+      }
+    }
+
     patchForm({
       serviceId,
-      price: service ? String(service.price) : form?.price,
+      price: newPrice,
     });
   }
 
@@ -367,6 +407,19 @@ export function AppointmentFormDialog({
             onChange={(event) => patchForm({ price: event.target.value })}
           />
           <div className="flex flex-wrap items-center gap-2">
+            {clientPlan && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-emerald-600/50 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50"
+                disabled={selectedService === undefined}
+                onClick={() => patchForm({ price: "0" })}
+              >
+                <Sparkles className="h-3 w-3 mr-1 text-amber-400" />
+                Incluso no Plano (R$ 0)
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -393,6 +446,12 @@ export function AppointmentFormDialog({
               </span>
             ) : null}
           </div>
+          {isCoveredByPlan && form.price === "0" ? (
+            <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5 rounded-lg border border-emerald-900/40 bg-emerald-950/30 px-2.5 py-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              Cliente Assinante — Incluso no plano {clientPlan?.name} (R$ 0,00).
+            </p>
+          ) : null}
           {priceKindPreview === "cortesia" ? (
             <p className="text-[11px] text-amber-400/90">
               Cortesia — não gera receita de corte no Financeiro ao concluir.
