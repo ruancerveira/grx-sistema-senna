@@ -126,7 +126,7 @@ export function CustomerPlansTab({
     }
 
     setIsConfirmModalOpen(false);
-    window.open(result.url, "_self"); // redirects the user
+    window.open(result.url, "_blank", "noopener"); // abre no navegador seguro do sistema
   }
 
   if (activePlans.length === 0) {

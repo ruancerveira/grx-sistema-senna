@@ -119,5 +119,5 @@ export async function checkPaymentStatus(
 }
 
 export function redirectToCheckout(url: string): void {
-  window.open(url, "_self");
+  window.open(url, "_blank", "noopener");
 }

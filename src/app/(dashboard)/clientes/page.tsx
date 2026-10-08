@@ -299,7 +299,7 @@ export default function ClientsPage(): ReactNode {
       setChargeError(result.error);
       return;
     }
-    window.open(result.url, "_blank", "noopener,noreferrer");
+    window.open(result.url, "_blank", "noopener");
   }
 
   async function handleConfirmDeleteClient(): Promise<void> {

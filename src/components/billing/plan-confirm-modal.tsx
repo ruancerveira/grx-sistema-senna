@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import { Check, Copy, ExternalLink, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ClientPortal } from "@/components/ui/portal";
 import { formatBRL } from "@/lib/utils";
@@ -41,11 +41,13 @@ export function PlanConfirmModal({
   const [customBeards, setCustomBeards] = useState<string>("");
   const [customEyebrows, setCustomEyebrows] = useState<string>("");
   const [pixError, setPixError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
   useEffect(() => {
     if (isOpen) {
       setMethod(defaultMethod);
       setPixError(null);
+      setCopiedLink(false);
       if (clientName) setPixName(clientName);
     }
   }, [isOpen, defaultMethod, clientName]);
@@ -67,9 +69,20 @@ export function PlanConfirmModal({
   const hasCardLink = isCard && mpLink !== null;
   const isCustom = plan.customPrice === true;
 
+  async function handleCopyCardLink(): Promise<void> {
+    if (!mpLink) return;
+    try {
+      await navigator.clipboard.writeText(mpLink);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    } catch {
+      // fallback
+    }
+  }
+
   function handleCardConfirm(): void {
     if (hasCardLink) {
-      window.open(mpLink, "_blank", "noopener,noreferrer");
+      window.open(mpLink, "_blank", "noopener");
       onClose();
       return;
     }
@@ -279,15 +292,45 @@ export function PlanConfirmModal({
 
                 {/* Painel do Método Selecionado */}
                 {isCard ? (
-                  <div className="rounded-xl border border-army-700/30 bg-army-950/20 p-3.5 space-y-2">
-                    <p className="text-xs text-zinc-300 font-medium">
-                      Cobrança Recorrente Automática
-                    </p>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  <div className="rounded-xl border border-army-700/30 bg-army-950/20 p-3.5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-zinc-300 font-medium">
+                        Cobrança Recorrente Automática
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded-full">
+                        <ShieldCheck className="h-3 w-3" />
+                        Navegador Seguro
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] text-zinc-300 leading-relaxed">
                       {isCustom 
                         ? "Para planos personalizados, informe seus dados e as quantidades escolhidas. Você receberá o link seguro do Mercado Pago do gestor."
-                        : "Ao clicar em confirmar, você irá para o checkout seguro oficial do Mercado Pago para registrar seu cartão com tranquilidade."}
+                        : "Por normas de segurança antifraude e validação 3D Secure dos bancos (Itaú, Nubank, Bradesco), o checkout do cartão é aberto com segurança no navegador padrão do seu celular (Chrome ou Safari)."}
                     </p>
+
+                    {hasCardLink && !isCustom && (
+                      <div className="flex items-center gap-2 pt-1 border-t border-white/5">
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyCardLink()}
+                          className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition-colors py-1 px-2 rounded-lg hover:bg-white/5"
+                        >
+                          {copiedLink ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              <span className="text-emerald-400 font-medium">Link do cartão copiado!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Copiar link se preferir colar no Chrome ou Safari</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
                     {!hasCardLink && !isCustom && (
                       <p className="text-[11px] text-amber-300 pt-1">
                         Link de cartão em configuração para este plano. Utilize Pix ou consulte a recepção.
@@ -441,15 +484,28 @@ export function PlanConfirmModal({
                 {/* Ações */}
                 <div className="space-y-2 pt-2">
                   {isCard ? (
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      className="w-full"
-                      disabled={!hasCardLink && !isCustom}
-                      onClick={handleCardConfirm}
-                    >
-                      Confirmar e ir para o Pagamento
-                    </Button>
+                    hasCardLink ? (
+                      <a
+                        href={mpLink}
+                        target="_blank"
+                        rel="noopener"
+                        onClick={() => onClose()}
+                        className="flex items-center justify-center gap-2 w-full h-11 px-4 rounded-xl bg-army-600 hover:bg-army-500 text-white font-medium text-sm transition-colors shadow-md shadow-army-950/40 cursor-pointer text-center"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                        Pagar no Mercado Pago (Navegador Seguro)
+                      </a>
+                    ) : (
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        className="w-full"
+                        disabled={!isCustom}
+                        onClick={handleCardConfirm}
+                      >
+                        Confirmar e ir para o Pagamento
+                      </Button>
+                    )
                   ) : (
                     <Button
                       variant="primary"
