@@ -102,9 +102,10 @@ export function activeAppointmentsOnDate<T extends SlotOccupancy>(
 export function appointmentInterval(
   appointment: SlotOccupancy,
   services: Service[],
-): TimeInterval | null {
-  const durationMin = resolveDuration(appointment.serviceId, services);
-  if (durationMin === null) return null;
+): TimeInterval {
+  const durationMin =
+    resolveDuration(appointment.serviceId, services) ??
+    AGENDA_CONFIG.slotMinutes;
   return toInterval(appointment.time, durationMin);
 }
 
@@ -147,7 +148,7 @@ export function canStartServiceAt(params: {
 
   for (const appointment of occupied) {
     const interval = appointmentInterval(appointment, params.services);
-    if (interval !== null && intervalsOverlap(candidate, interval)) {
+    if (intervalsOverlap(candidate, interval)) {
       return { ok: false, error: "Esse horário já está ocupado." };
     }
   }

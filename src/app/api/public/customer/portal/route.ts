@@ -2,14 +2,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { clientIp, jsonFail, jsonFromUnknown, jsonOk, rateLimitCustomerPortal } from "@/lib/api/http";
 import { loadCustomerPortalData } from "@/lib/db/repo";
 import { customerPortalLookupSchema, firstZodError } from "@/lib/validation";
-import { autoRunRemindersBackground } from "@/lib/notifications/reminders";
 
 export const runtime = "nodejs";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  // Automação autônoma do sistema
-  autoRunRemindersBackground();
-
   if (!rateLimitCustomerPortal(clientIp(request))) {
     return jsonFail("Muitas tentativas. Aguarde um momento.", 429);
   }

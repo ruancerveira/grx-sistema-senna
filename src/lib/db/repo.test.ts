@@ -20,6 +20,7 @@ function makeChain(data: unknown, error: unknown = null) {
   const chain: any = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    in: vi.fn().mockReturnThis(),
     then: (resolve: (v: unknown) => void) => resolve({ data, error }),
   };
   return chain;
@@ -100,14 +101,14 @@ describe("loadCustomerPortalData", () => {
         if (table === "services") return fakeServices;
         if (table === "plans") return fakePlans;
         if (table === "appointments") {
+          const apptChain: any = {
+            eq: vi.fn().mockReturnThis(),
+            in: vi.fn().mockReturnThis(),
+            order: vi.fn().mockReturnThis(),
+            then: (resolve: (v: unknown) => void) => resolve({ data: [], error: null }),
+          };
           return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                order: vi.fn().mockReturnValue({
-                  then: (resolve: (v: unknown) => void) => resolve({ data: [], error: null }),
-                }),
-              }),
-            }),
+            select: vi.fn().mockReturnValue(apptChain),
           };
         }
         return makeChain([]);

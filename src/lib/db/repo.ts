@@ -139,7 +139,7 @@ export async function loadPublicCatalog(_forceFresh = false, barberId?: string) 
   let apptsQuery = db
     .from("appointments")
     .select("id, barber_id, date, time, service_id, status")
-    .eq("status", "agendado");
+    .in("status", ["agendado", "confirmado"]);
 
   if (barberId) {
     apptsQuery = apptsQuery.eq("barber_id", barberId);
@@ -188,7 +188,7 @@ export async function loadCustomerPortalData(
       db
         .from("appointments")
         .select("id, barber_id, date, time, service_id, status")
-        .eq("status", "agendado"),
+        .in("status", ["agendado", "confirmado"]),
 
       db.from("clients").select("*"),
       listBarbers(),

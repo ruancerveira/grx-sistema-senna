@@ -70,11 +70,12 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
       const dedupeKey = `remind_d1_${appt.id}_${today}`;
       if (sentRemindersToday.has(dedupeKey)) continue;
 
+      const normPhone = normalizePhone(phone);
       // Verificação persistente no banco para evitar disparos duplicados após cold starts
       const { data: alreadySent } = await db
         .from("notifications")
         .select("id")
-        .eq("recipient_id", phone)
+        .in("recipient_id", [phone, normPhone])
         .eq("category", "appointment_reminder")
         .gte("created_at", `${today}T00:00:00Z`)
         .contains("data", { appointmentId: appt.id, reminderType: "d1" })
@@ -131,11 +132,12 @@ export async function dispatchDailyReminders(): Promise<RemindersDispatchResult>
       const dedupeKey = `remind_d0_${appt.id}_${today}`;
       if (sentRemindersToday.has(dedupeKey)) continue;
 
+      const normPhone = normalizePhone(phone);
       // Verificação persistente no banco para o dia de hoje
       const { data: alreadySent } = await db
         .from("notifications")
         .select("id")
-        .eq("recipient_id", phone)
+        .in("recipient_id", [phone, normPhone])
         .eq("category", "appointment_reminder")
         .gte("created_at", `${today}T00:00:00Z`)
         .contains("data", { appointmentId: appt.id, reminderType: "d0" })
@@ -407,7 +409,15 @@ export async function confirmCustomerPresence(
 
   const client = appt.clients as any;
   const clientPhone = client?.phone || "";
-  if (normalizePhone(clientPhone) !== phoneKey) {
+  const pReq = phoneKey;
+  const pAppt = normalizePhone(clientPhone);
+  const phoneMatch =
+    pReq === pAppt ||
+    (pReq.length >= 8 &&
+      pAppt.length >= 8 &&
+      (pReq.endsWith(pAppt.slice(-8)) || pAppt.endsWith(pReq.slice(-8))));
+
+  if (!phoneMatch) {
     return { ok: false, error: "Você não tem permissão para confirmar este horário." };
   }
 

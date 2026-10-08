@@ -406,7 +406,7 @@ export async function postCustomerPreferredBarber(
   try {
     const response = await fetch("/api/public/customer/preferred-barber", {
       method: "POST",
-      credentials: "omit",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phone, barberId }),
       signal: AbortSignal.timeout(10000),
@@ -428,7 +428,7 @@ export async function postCustomerCancel(
   try {
     const response = await fetch("/api/public/customer/cancel", {
       method: "POST",
-      credentials: "omit",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ appointmentId, phone }),
       signal: AbortSignal.timeout(10000),
@@ -449,7 +449,7 @@ export async function postCustomerReschedule(
   try {
     const response = await fetch("/api/public/customer/reschedule", {
       method: "POST",
-      credentials: "omit",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(10000),

@@ -309,6 +309,20 @@ export async function bookPublic(
   const timeRaw = typeof input.time === "string" ? input.time : "";
   const timeFmt = timeRaw.substring(0, 5);
 
+  // Verificação defensiva de colisão: impede concorrência e duplo agendamento no mesmo horário
+  const { data: conflict } = await db
+    .from("appointments")
+    .select("id")
+    .eq("barber_id", targetBarberId)
+    .eq("date", input.date)
+    .eq("time", timeFmt)
+    .in("status", ["agendado", "confirmado"])
+    .maybeSingle();
+
+  if (conflict) {
+    return { ok: false, error: "Esse horário acabou de ser ocupado. Por favor, escolha outro." };
+  }
+
   const payload = {
     barber_id: targetBarberId,
     client_id: clientId,

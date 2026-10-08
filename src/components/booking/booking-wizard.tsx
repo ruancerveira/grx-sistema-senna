@@ -379,7 +379,7 @@ export function BookingWizard({
             <BookingSlotStep
               service={selectedService}
               occupancy={barberOccupancy}
-              services={activeServices}
+              services={services}
               weekAnchor={draft.weekAnchor}
               selectedDate={draft.date}
               selectedTime={draft.time}
