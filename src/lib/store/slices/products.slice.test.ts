@@ -102,6 +102,33 @@ describe("Store - Products Slice", () => {
     expect(state.sales).toHaveLength(1);
     expect(state.sales[0].quantity).toBe(2);
     expect(state.sales[0].productId).toBe("prod-1");
+    expect(state.sales[0].barberId).toBe("senna"); // fallback Caio Miranda
+    expect(mockRunRemote).toHaveBeenCalledTimes(1);
+  });
+
+  it("sellProduct atribui corretamente barberId para Will Senna ('barber-2')", async () => {
+    store.setState({
+      products: [{
+        id: "prod-2",
+        name: "Pomada Modeladora",
+        costPrice: 15,
+        salePrice: 35,
+        stock: 10,
+        minStock: 2,
+        active: true,
+        createdAt: "2026-09-01T00:00:00Z"
+      }],
+      sales: []
+    });
+
+    const result = await store.getState().sellProduct("prod-2", 1, "barber-2");
+    expect(result.ok).toBe(true);
+
+    const state = store.getState();
+    expect(state.products[0].stock).toBe(9);
+    expect(state.sales).toHaveLength(1);
+    expect(state.sales[0].barberId).toBe("barber-2");
+    expect(state.sales[0].productId).toBe("prod-2");
     expect(mockRunRemote).toHaveBeenCalledTimes(1);
   });
 

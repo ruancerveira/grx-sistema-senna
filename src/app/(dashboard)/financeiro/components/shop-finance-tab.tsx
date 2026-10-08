@@ -63,6 +63,7 @@ export function ShopFinanceTab({
   const maskBRL = useMaskedBRL();
   const [filterMode, setFilterMode] = useState<"todas" | "base" | "reposicoes">("todas");
   const [expenseFilter, setExpenseFilter] = useState<ShopExpenseSubfilter>("todas");
+  const [salesBarberFilter, setSalesBarberFilter] = useState<"todos" | "senna" | "barber-2">("todos");
   const [selectedCycleId, setSelectedCycleId] = useState<string | null>(null);
 
   const shopFinance: ShopMonthlyFinance = useMemo(
@@ -82,6 +83,38 @@ export function ShopFinanceTab({
     () => [...currentCycle.sales].sort((a, b) => b.soldAt.localeCompare(a.soldAt)),
     [currentCycle],
   );
+
+  const salesByBarber = useMemo(() => {
+    let caioTotal = 0;
+    let caioQty = 0;
+    let willTotal = 0;
+    let willQty = 0;
+
+    for (const sale of currentCycle.sales) {
+      const isWill = sale.barberId === "barber-2";
+      const total = sale.unitPrice * sale.quantity;
+      if (isWill) {
+        willTotal += total;
+        willQty += sale.quantity;
+      } else {
+        caioTotal += total;
+        caioQty += sale.quantity;
+      }
+    }
+
+    return {
+      caio: { total: caioTotal, qty: caioQty },
+      will: { total: willTotal, qty: willQty },
+    };
+  }, [currentCycle]);
+
+  const filteredCycleSales = useMemo(() => {
+    if (salesBarberFilter === "todos") return cycleSales;
+    if (salesBarberFilter === "barber-2") {
+      return cycleSales.filter((s) => s.barberId === "barber-2");
+    }
+    return cycleSales.filter((s) => (s.barberId || "senna") !== "barber-2");
+  }, [cycleSales, salesBarberFilter]);
 
   const productBreakdown = useMemo(() => {
     const map = new Map<string, number>();
@@ -509,22 +542,90 @@ export function ShopFinanceTab({
               <div>
                 <h2 className="text-sm font-semibold text-white">Vendas do Ciclo Atual</h2>
                 <p className="text-xs text-zinc-500">
-                  Transparência de cada item faturado desde o início deste lote
+                  Transparência de cada item faturado e identificação do vendedor
                 </p>
               </div>
               <Badge tone="info">{cycleSales.length} venda(s)</Badge>
             </div>
 
-            {cycleSales.length === 0 ? (
+            {/* Resumo por Vendedor */}
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-zinc-400">Caio Miranda</span>
+                  <Badge tone="info">Principal</Badge>
+                </div>
+                <p className="text-base font-semibold text-white font-mono mt-1">
+                  <CurrencyDisplay value={formatBRL(salesByBarber.caio.total)} />
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  {salesByBarber.caio.qty} produto(s) vendido(s)
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-zinc-400">Will Senna</span>
+                  <Badge tone="warning">Vendedor</Badge>
+                </div>
+                <p className="text-base font-semibold text-white font-mono mt-1">
+                  <CurrencyDisplay value={formatBRL(salesByBarber.will.total)} />
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  {salesByBarber.will.qty} produto(s) vendido(s)
+                </p>
+              </div>
+            </div>
+
+            {/* Filtros por Vendedor */}
+            <div className="mb-4 flex items-center gap-1.5 rounded-xl border border-white/5 bg-black/30 p-1 w-full sm:w-fit overflow-x-auto no-scrollbar">
+              <button
+                type="button"
+                onClick={() => setSalesBarberFilter("todos")}
+                className={`flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-medium transition-colors text-center ${
+                  salesBarberFilter === "todos"
+                    ? "bg-army-600 text-white shadow"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Todos ({cycleSales.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSalesBarberFilter("senna")}
+                className={`flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-medium transition-colors text-center ${
+                  salesBarberFilter === "senna"
+                    ? "bg-army-600 text-white shadow"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Caio Miranda ({cycleSales.filter((s) => (s.barberId || "senna") !== "barber-2").length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSalesBarberFilter("barber-2")}
+                className={`flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-medium transition-colors text-center ${
+                  salesBarberFilter === "barber-2"
+                    ? "bg-army-600 text-white shadow"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                Will Senna ({cycleSales.filter((s) => s.barberId === "barber-2").length})
+              </button>
+            </div>
+
+            {filteredCycleSales.length === 0 ? (
               <p className="text-xs text-zinc-500 py-2">
-                Nenhuma venda registrada neste ciclo até o momento.
+                Nenhuma venda registrada para este filtro até o momento.
               </p>
             ) : (
-              <div className="max-h-56 overflow-y-auto pr-1">
+              <div className="max-h-64 overflow-y-auto pr-1">
                 <ul className="divide-y divide-white/5 text-xs">
-                  {cycleSales.map((sale) => {
+                  {filteredCycleSales.map((sale) => {
                     const prod = productMap.get(sale.productId);
                     const prodName = prod?.name ?? "Produto";
+                    const isWill = sale.barberId === "barber-2";
+                    const sellerName = isWill ? "Will Senna" : "Caio Miranda";
                     const totalSale = sale.unitPrice * sale.quantity;
                     const profitSale = (sale.unitPrice - sale.unitCost) * sale.quantity;
 
@@ -534,10 +635,15 @@ export function ShopFinanceTab({
                         className="flex items-center justify-between py-2.5 hover:bg-white/[0.02] gap-3"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium text-white truncate">
-                            {prodName}
-                          </p>
-                          <p className="text-zinc-500 truncate">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-white truncate">
+                              {prodName}
+                            </p>
+                            <Badge tone={isWill ? "warning" : "info"}>
+                              {sellerName}
+                            </Badge>
+                          </div>
+                          <p className="text-zinc-500 truncate mt-0.5">
                             {sale.quantity}x a {formatBRL(sale.unitPrice)} ·{" "}
                             {formatISODate(sale.soldAt.slice(0, 10))}
                           </p>

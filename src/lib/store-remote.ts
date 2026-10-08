@@ -120,6 +120,7 @@ export const staffSnapshotSchema = z.object({
       feeAmount: money.optional(),
       netPrice: money.optional(),
       soldAt: z.string(),
+      barberId: z.string().optional(),
     }),
   ),
   expenses: z.array(
@@ -511,7 +512,12 @@ export const remoteMutate: {
   createProduct: (input: ProductInput) => Promise<StoreResult>;
   updateProduct: (id: string, input: ProductInput) => Promise<StoreResult>;
   deleteProduct: (id: string) => Promise<StoreResult>;
-  sellProduct: (productId: string, quantity: number) => Promise<StoreResult>;
+  sellProduct: (
+    productId: string,
+    quantity: number,
+    barberId?: string,
+    paymentMethod?: string,
+  ) => Promise<StoreResult>;
   sellPlan: (clientId: string, planId: string, paymentMethod: string) => Promise<StoreResult>;
   createExpense: (input: ExpenseInput) => Promise<StoreResult>;
   updateExpense: (id: string, input: ExpenseInput) => Promise<StoreResult>;
@@ -536,7 +542,8 @@ export const remoteMutate: {
   createProduct: (input) => mutate({ op: "createProduct", input }),
   updateProduct: (id, input) => mutate({ op: "updateProduct", id, input }),
   deleteProduct: (id) => mutate({ op: "deleteProduct", id }),
-  sellProduct: (productId, quantity) => mutate({ op: "sellProduct", productId, quantity }),
+  sellProduct: (productId, quantity, barberId, paymentMethod) =>
+    mutate({ op: "sellProduct", productId, quantity, barberId, paymentMethod }),
   sellPlan: (clientId, planId, paymentMethod) => mutate({ op: "sellPlan", clientId, planId, paymentMethod }),
   createExpense: (input) => mutate({ op: "createExpense", input }),
   updateExpense: (id, input) => mutate({ op: "updateExpense", id, input }),

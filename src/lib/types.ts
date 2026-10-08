@@ -232,6 +232,7 @@ export interface Product {
 export interface Sale {
   readonly id: ID;
   productId: ID;
+  barberId?: string;
   quantity: number;
   /** Custo unitário congelado no momento da venda */
   unitCost: number;

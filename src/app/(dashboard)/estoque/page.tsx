@@ -27,7 +27,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { useBarberStore } from "@/lib/store";
 import type { Product } from "@/lib/types";
 import { firstZodError, productSchema, saleSchema, type ProductInput } from "@/lib/validation";
-import { currentMonthKey, formatBRL, monthKeyOf } from "@/lib/utils";
+import { currentMonthKey, formatBRL, formatISODate, monthKeyOf } from "@/lib/utils";
 import { ToggleValuesButton, CurrencyDisplay, useMaskedBRL } from "@/components/ui/values-visibility";
 
 interface ProductFormState {
@@ -54,6 +54,8 @@ export default function InventoryPage(): ReactNode {
   const maskBRL = useMaskedBRL();
   const products = useBarberStore((s) => s.products);
   const sales = useBarberStore((s) => s.sales);
+  const barbers = useBarberStore((s) => s.barbers);
+  const session = useBarberStore((s) => s.session);
   const createProduct = useBarberStore((s) => s.createProduct);
   const updateProduct = useBarberStore((s) => s.updateProduct);
   const deleteProduct = useBarberStore((s) => s.deleteProduct);
@@ -66,6 +68,7 @@ export default function InventoryPage(): ReactNode {
   const [sellingId, setSellingId] = useState<string | null>(null);
   const [paymentModalShopId, setPaymentModalShopId] = useState<string | null>(null);
   const [sellQuantity, setSellQuantity] = useState<string>("1");
+  const [sellBarberId, setSellBarberId] = useState<string>("senna");
   const [sellError, setSellError] = useState<string | null>(null);
 
   const [restockingId, setRestockingId] = useState<string | null>(null);
@@ -113,6 +116,16 @@ export default function InventoryPage(): ReactNode {
     [products],
   );
 
+  const productMap = useMemo(
+    () => new Map(products.map((p) => [p.id, p])),
+    [products],
+  );
+
+  const recentSales = useMemo(
+    () => [...sales].sort((a, b) => b.soldAt.localeCompare(a.soldAt)).slice(0, 20),
+    [sales],
+  );
+
   function openCreate(): void {
     setEditingId(null);
     setForm(emptyProductForm());
@@ -137,6 +150,9 @@ export default function InventoryPage(): ReactNode {
   function openSell(product: Product): void {
     setSellingId(product.id);
     setSellQuantity("1");
+    const initialBarber =
+      session?.role === "barbeiro" && session.barberId ? session.barberId : "senna";
+    setSellBarberId(initialBarber);
     setSellError(null);
   }
 
@@ -213,20 +229,26 @@ export default function InventoryPage(): ReactNode {
     const parsed = saleSchema.safeParse({
       productId: sellingId,
       quantity: Number(sellQuantity),
+      barberId: sellBarberId,
     });
     if (!parsed.success) {
       setSellError(firstZodError(parsed.error));
       return;
     }
     setIsSelling(true);
-    const result = await sellProduct(parsed.data.productId, parsed.data.quantity);
+    const result = await sellProduct(
+      parsed.data.productId,
+      parsed.data.quantity,
+      sellBarberId,
+    );
     setIsSelling(false);
     if (!result.ok) {
       setSellError(result.error);
       return;
     }
     setSellingId(null);
-    setToastMessage("Venda confirmada no estoque!");
+    const sellerLabel = sellBarberId === "barber-2" ? "Will Senna" : "Caio Miranda";
+    setToastMessage(`Venda registrada com sucesso (${sellerLabel})!`);
     setTimeout(() => setToastMessage(null), 3500);
   }
 
@@ -519,6 +541,66 @@ export default function InventoryPage(): ReactNode {
         </>
       )}
 
+      {/* Histórico Recente de Vendas do Senna Shop com Identificação de Vendedor */}
+      {sales.length > 0 && (
+        <Card className="p-4 sm:p-5 mt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <ShoppingCart className="h-4 w-4 text-army-400" />
+                <h2 className="text-sm font-semibold text-white">Vendas Recentes do Senna Shop</h2>
+              </div>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Identificação do vendedor e itens faturados no balcão
+              </p>
+            </div>
+            <Badge tone="neutral">{sales.length} venda(s) registrada(s)</Badge>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-zinc-500">
+                  <th className="px-3 py-2 font-medium">Data</th>
+                  <th className="px-3 py-2 font-medium">Produto</th>
+                  <th className="px-3 py-2 font-medium">Qtd</th>
+                  <th className="px-3 py-2 font-medium">Total</th>
+                  <th className="px-3 py-2 font-medium text-right">Vendido por</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {recentSales.map((sale) => {
+                  const prod = productMap.get(sale.productId);
+                  const isWill = sale.barberId === "barber-2";
+                  const sellerName = isWill ? "Will Senna" : "Caio Miranda";
+                  return (
+                    <tr key={sale.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="px-3 py-2.5 text-zinc-400 font-mono">
+                        {formatISODate(sale.soldAt.slice(0, 10))}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-white">
+                        {prod?.name ?? "Produto"}
+                      </td>
+                      <td className="px-3 py-2.5 text-zinc-300">
+                        {sale.quantity} un
+                      </td>
+                      <td className="px-3 py-2.5 font-semibold text-white font-mono">
+                        <CurrencyDisplay value={formatBRL(sale.unitPrice * sale.quantity)} />
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        <Badge tone={isWill ? "warning" : "info"}>
+                          {sellerName}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
       <Modal
         open={modalOpen}
         title={editingId === null ? "Novo produto" : "Editar produto"}
@@ -624,6 +706,25 @@ export default function InventoryPage(): ReactNode {
               <span className="font-medium text-white">{sellingProduct?.stock ?? 0} un</span>
             </div>
           </div>
+          <SelectField
+            label="Vendedor"
+            value={sellBarberId}
+            onChange={(e) => setSellBarberId(e.target.value)}
+            disabled={session?.role === "barbeiro" && Boolean(session.barberId)}
+          >
+            {barbers.length > 0 ? (
+              barbers.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))
+            ) : (
+              <>
+                <option value="senna">Caio Miranda</option>
+                <option value="barber-2">Will Senna</option>
+              </>
+            )}
+          </SelectField>
           <TextField
             label="Quantidade"
             type="number"

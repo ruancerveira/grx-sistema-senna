@@ -12,7 +12,12 @@ export interface ProductsSlice {
   createProduct: (input: ProductInput) => Promise<StoreResult>;
   updateProduct: (id: ID, input: ProductInput) => Promise<StoreResult>;
   deleteProduct: (id: ID) => Promise<StoreResult>;
-  sellProduct: (productId: ID, quantity: number, paymentMethod?: string) => Promise<StoreResult>;
+  sellProduct: (
+    productId: ID,
+    quantity: number,
+    barberId?: string,
+    paymentMethod?: string,
+  ) => Promise<StoreResult>;
   restockProduct: (
     productId: ID,
     quantity: number,
@@ -103,7 +108,7 @@ export const createProductsSlice: StateCreator<
     );
   },
 
-  sellProduct: async (productId, quantity, paymentMethod) => {
+  sellProduct: async (productId, quantity, barberId, paymentMethod) => {
     const state = get();
     const product = state.products.find((p) => p.id === productId);
     
@@ -124,6 +129,12 @@ export const createProductsSlice: StateCreator<
     const prevSales = state.sales;
     const prevAudit = state.audit;
 
+    const resolvedBarberId =
+      barberId ||
+      (state.session?.role === "barbeiro" && state.session.barberId ? state.session.barberId : "senna");
+
+    const sellerName = resolvedBarberId === "barber-2" ? "Will Senna" : "Caio Miranda";
+
     const sale: Sale = {
       id: uid(),
       productId,
@@ -131,6 +142,8 @@ export const createProductsSlice: StateCreator<
       unitCost: product.costPrice,
       unitPrice: product.salePrice,
       soldAt: nowISO(),
+      barberId: resolvedBarberId,
+      paymentMethod: paymentMethod || "balcao",
     };
 
     set((current) => ({
@@ -145,14 +158,13 @@ export const createProductsSlice: StateCreator<
           "vender",
           "venda",
           sale.id,
-          `Venda de ${quantity}x "${product.name}" registrada.`
+          `Venda de ${quantity}x "${product.name}" registrada (${sellerName}).`
         )
       ),
     }));
 
     return get().runRemote(
-      // The remote Mutate doesn't take paymentMethod in the original code, only productId and quantity
-      () => remoteMutate.sellProduct(productId, quantity),
+      () => remoteMutate.sellProduct(productId, quantity, resolvedBarberId, paymentMethod || "balcao"),
       () => set({ products: prevProducts, sales: prevSales, audit: prevAudit })
     );
   },

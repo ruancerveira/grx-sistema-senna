@@ -205,6 +205,8 @@ export const saleSchema = z.object({
     .number()
     .min(0.01, "Quantidade mínima é 0,01")
     .max(999999, "Quantidade acima do limite permitido"),
+  barberId: z.string().trim().min(1).optional(),
+  paymentMethod: z.string().trim().optional(),
 });
 
 export const expenseSchema = z.object({

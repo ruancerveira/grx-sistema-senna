@@ -177,9 +177,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       case "deleteProduct":
         await repo.removeProduct(actor, action.id);
         break;
-      case "sellProduct":
-        await repo.sellProduct(actor, action.productId, action.quantity, "balcao");
+      case "sellProduct": {
+        const sellerBarberId =
+          session.role === "barbeiro" && session.barberId
+            ? session.barberId
+            : (action.barberId as string | undefined) || "senna";
+        await repo.sellProduct(
+          actor,
+          action.productId,
+          action.quantity,
+          (action.paymentMethod as string | undefined) || "balcao",
+          sellerBarberId,
+        );
         break;
+      }
       case "sellPlan": {
         if (session.role === "barbeiro" && session.barberId) {
           const canAccessPlan = await repo.canBarberAccessPlan(action.planId, session.barberId);

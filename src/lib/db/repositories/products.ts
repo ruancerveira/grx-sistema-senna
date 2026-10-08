@@ -15,6 +15,7 @@ export interface RawProduct {
 export interface RawSale {
   id: string;
   product_id: string;
+  barber_id?: string | null;
   quantity: number | string;
   unit_cost: number | string | null;
   unit_price: number | string | null;
@@ -42,6 +43,7 @@ export function mapSale(s: RawSale) {
   return {
     id: s.id,
     productId: s.product_id,
+    barberId: s.barber_id || "senna",
     quantity: Number(s.quantity),
     unitCost: Number(s.unit_cost ?? 0),
     unitPrice: Number(s.unit_price ?? 0),
@@ -89,6 +91,7 @@ export async function sellProduct(
   id: string,
   qty: number,
   method: string,
+  barberId: string = "senna",
 ): Promise<{ ok: true }> {
   const db = admin();
   const { data: p, error: pErr } = await db
@@ -105,12 +108,14 @@ export async function sellProduct(
     fail(new Error("Estoque insuficiente"), `Estoque insuficiente: restam ${currentStock} unidade(s).`);
   }
 
+  const resolvedBarberId = barberId || "senna";
   const { error: rpcErr } = await db.rpc("sell_product_stock", {
     p_id: id,
     p_qty: qty,
     p_cost: Number(product.cost_price),
     p_price: Number(product.sale_price),
     p_method: method || "balcao",
+    p_barber_id: resolvedBarberId,
   });
 
   if (rpcErr) {
@@ -130,10 +135,12 @@ export async function sellProduct(
       payment_method: method || "balcao",
       fee_amount: 0,
       net_price: Number(product.sale_price) * qty,
+      barber_id: resolvedBarberId,
     });
     if (saleErr) fail(saleErr, "Falha ao registrar venda.");
   }
 
-  await writeAudit(actor, "criar", "venda", id, `Venda de ${qty}x "${product.name}" (${method || "balcao"}).`);
+  const sellerName = resolvedBarberId === "barber-2" ? "Will Senna" : "Caio Miranda";
+  await writeAudit(actor, "criar", "venda", id, `Venda de ${qty}x "${product.name}" (${method || "balcao"}) realizada por ${sellerName}.`);
   return { ok: true };
 }
