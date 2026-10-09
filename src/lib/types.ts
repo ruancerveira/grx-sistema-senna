@@ -25,7 +25,7 @@ export interface SessionUser {
   readonly role: UserRole;
   readonly avatarUrl?: string | null;
   readonly phone?: string | null;
-  readonly barberId?: string;
+  readonly barberId?: string | null;
 }
 
 export interface AppSettings {
@@ -67,7 +67,7 @@ export interface Client {
 
 export interface Plan {
   readonly id: ID;
-  barberId?: string;
+  barberId?: string | null;
   name: string;
   description: string;
   /** Mensalidade em BRL */
@@ -170,7 +170,7 @@ export interface CustomerSubscriptionData {
 
 export interface Service {
   readonly id: ID;
-  barberId?: string;
+  barberId?: string | null;
   name: string;
   price: number;
   durationMin: number;
@@ -199,7 +199,7 @@ export type PriceKind = (typeof PRICE_KINDS)[number];
 export interface Appointment {
   readonly id: ID;
   clientId: ID;
-  barberId?: string;
+  barberId?: string | null;
   serviceId: ID;
   /** Data ISO: yyyy-MM-dd */
   date: string;
@@ -233,7 +233,7 @@ export interface Product {
 export interface Sale {
   readonly id: ID;
   productId: ID;
-  barberId?: string;
+  barberId?: string | null;
   quantity: number;
   /** Custo unitário congelado no momento da venda */
   unitCost: number;

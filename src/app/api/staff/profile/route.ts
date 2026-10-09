@@ -138,7 +138,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     session.role,
     avatarUrl ?? null,
     phone ?? null,
-    session.barberId,
+    session.barberId || undefined,
   );
 
   const res = jsonOk({
@@ -148,7 +148,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       email: session.email,
       name,
       role: session.role,
-      barberId: session.barberId,
+      barberId: session.barberId || undefined,
       avatarUrl: avatarUrl ?? null,
       phone: phone ?? null,
     },

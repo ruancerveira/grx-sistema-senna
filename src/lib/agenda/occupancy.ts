@@ -17,7 +17,7 @@ export interface TimeInterval {
 
 /** Campos suficientes para conflito de horário — sem nome, telefone, notas ou preço. */
 export type SlotOccupancy = Pick<Appointment, "id" | "date" | "time" | "serviceId" | "status"> & {
-  barberId?: string;
+  barberId?: string | null;
 };
 
 export type TimelineItem =

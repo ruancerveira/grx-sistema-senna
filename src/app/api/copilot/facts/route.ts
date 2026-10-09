@@ -11,7 +11,7 @@ export async function GET(): Promise<NextResponse> {
   if (session === null) return jsonFail("Não autorizado.", 401);
 
   try {
-    const facts = await buildBarberFacts(BARBER_ID, session.barberId);
+    const facts = await buildBarberFacts(BARBER_ID, session.barberId || undefined);
     const response = jsonOk(facts);
     response.headers.set("Cache-Control", "no-store");
     return response;

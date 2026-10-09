@@ -77,7 +77,7 @@ export function isExpenseVisibleToBarber(expense: Expense, barberId: string): bo
  */
 export function scopeSnapshotForSession<T extends SnapshotLike>(
   snapshot: T,
-  session: { role?: string; barberId?: string },
+  session: { role?: string; barberId?: string | null },
 ): T {
   if (session.role === "barbeiro" && session.barberId) {
     const barberId = session.barberId;

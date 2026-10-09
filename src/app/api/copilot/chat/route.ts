@@ -37,7 +37,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       session.id,
       parsed.data.model,
       parsed.data.messages,
-      session.barberId,
+      session.barberId || undefined,
     );
     return jsonOk(response);
   } catch (error) {
