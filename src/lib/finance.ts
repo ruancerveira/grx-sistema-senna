@@ -251,8 +251,11 @@ export function isShopExpense(expense: Pick<Expense, "category" | "description">
     cat.includes("estoque") ||
     cat.includes("bebida") ||
     cat.includes("produto") ||
+    cat.includes("cosmético") ||
     desc.includes("shop") ||
-    desc.includes("bebida")
+    desc.includes("bebida") ||
+    desc.includes("produto") ||
+    desc.includes("cosmético")
   );
 }
 
@@ -350,34 +353,59 @@ export function computeShopCycles(
   sales: Sale[],
   products: Product[],
   expenses: Expense[],
+  categoryFilter?: "produto" | "bebida",
 ): ShopCycle[] {
-  // Despesas base que inauguram um novo ciclo (Senna Shop / Estoque ou despesa de estoque principal)
-  const baseExpenses = expenses
+  // Filter sales based on product category if specified
+  const filteredSales = categoryFilter
+    ? sales.filter((s) => {
+        const p = products.find((prod) => prod.id === s.productId);
+        return p?.category === categoryFilter;
+      })
+    : sales;
+
+  // Filter expenses based on category if specified
+  const filteredExpenses = expenses.filter((e) => {
+    if (!isShopExpense(e)) return false;
+    if (!categoryFilter) return true;
+    
+    const cat = e.category.toLowerCase();
+    const desc = e.description.toLowerCase();
+    
+    if (categoryFilter === "bebida") {
+      return cat.includes("bebida") || cat.includes("estoque") || desc.includes("bebida") || desc.includes("estoque");
+    } else {
+      return cat.includes("produto") || desc.includes("produto") || desc.includes("cosmético");
+    }
+  });
+
+  // Despesas base que inauguram um novo ciclo
+  const baseExpenses = filteredExpenses
     .filter(
       (e) =>
-        isShopExpense(e) &&
-        (e.category === "Senna Shop / Estoque" ||
-          e.category.toLowerCase().includes("estoque") ||
-          (!e.category.includes("Bebidas") && isRestockExpense(e))),
+        e.category === "Senna Shop / Estoque" ||
+        e.category === "Senna Shop / Bebidas" ||
+        e.category === "Senna Shop / Produtos" ||
+        e.category.toLowerCase().includes("estoque") ||
+        isRestockExpense(e)
     )
     .sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
 
   if (baseExpenses.length === 0) {
-    const anyShopExpense = expenses.filter(isShopExpense).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const anyShopExpense = filteredExpenses.sort((a, b) => a.date.localeCompare(b.date))[0];
     if (anyShopExpense) {
       baseExpenses.push(anyShopExpense);
     }
   }
 
   if (baseExpenses.length === 0) {
-    const totalRevenue = sales.reduce((sum, s) => sum + s.unitPrice * s.quantity, 0);
-    const totalUnits = sales.reduce((sum, s) => sum + s.quantity, 0);
-    const cost = sales.reduce((sum, s) => sum + s.unitCost * s.quantity, 0);
+    const totalRevenue = filteredSales.reduce((sum, s) => sum + s.unitPrice * s.quantity, 0);
+    const totalUnits = filteredSales.reduce((sum, s) => sum + s.quantity, 0);
+    const cost = filteredSales.reduce((sum, s) => sum + s.unitCost * s.quantity, 0);
     return [
       {
         id: "default-cycle",
         name: "Ciclo Ativo",
-        startDate: sales[0]?.soldAt.slice(0, 10) ?? "2026-01-01",
+        startDate: filteredSales[0]?.soldAt.slice(0, 10) ?? "2026-01-01",
         endDate: null,
         isActive: true,
         baseExpense: null,
@@ -385,10 +413,10 @@ export function computeShopCycles(
         baseCost: 0,
         additionalCost: 0,
         totalCycleCost: cost,
-        sales,
+        sales: filteredSales,
         revenue: totalRevenue,
         totalUnitsSold: totalUnits,
-        averageTicket: sales.length > 0 ? totalRevenue / sales.length : 0,
+        averageTicket: filteredSales.length > 0 ? totalRevenue / filteredSales.length : 0,
         netProfit: totalRevenue - cost,
         netMarginPercent: totalRevenue > 0 ? ((totalRevenue - cost) / totalRevenue) * 100 : 0,
         recoveryPercent: cost > 0 ? (totalRevenue / cost) * 100 : 100,
@@ -407,7 +435,7 @@ export function computeShopCycles(
     const endDate = nextBase ? nextBase.date : null;
 
     // Vendas pertencentes a este ciclo (a partir do marco zero até a próxima despesa marco)
-    const cycleSales = sales.filter((s) => {
+    const cycleSales = filteredSales.filter((s) => {
       const saleDate = s.soldAt.slice(0, 10);
       if (endDate) {
         return saleDate >= startDate && saleDate < endDate;
@@ -415,9 +443,8 @@ export function computeShopCycles(
       return saleDate >= startDate;
     });
 
-    // Despesas adicionais acumuladas neste ciclo (ex.: Senna Shop / Bebidas)
-    const cycleAdditionalExpenses = expenses.filter((e) => {
-      if (!isShopExpense(e)) return false;
+    // Despesas adicionais acumuladas neste ciclo
+    const cycleAdditionalExpenses = filteredExpenses.filter((e) => {
       if (e.id === currentBase.id) return false;
       if (baseExpenses.some((b) => b.id === e.id)) return false;
 

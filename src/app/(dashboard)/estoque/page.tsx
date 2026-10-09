@@ -37,6 +37,7 @@ interface ProductFormState {
   stock: string;
   minStock: string;
   active: boolean;
+  category: "produto" | "bebida";
 }
 
 function emptyProductForm(): ProductFormState {
@@ -47,6 +48,7 @@ function emptyProductForm(): ProductFormState {
     stock: "",
     minStock: "",
     active: true,
+    category: "bebida",
   };
 }
 
@@ -142,6 +144,7 @@ export default function InventoryPage(): ReactNode {
       stock: String(product.stock),
       minStock: String(product.minStock),
       active: product.active,
+      category: product.category,
     });
     setFormError(null);
     setModalOpen(true);
@@ -201,6 +204,7 @@ export default function InventoryPage(): ReactNode {
       stock: Number(form.stock),
       minStock: Number(form.minStock === "" ? "0" : form.minStock),
       active: form.active,
+      category: form.category,
     };
     const parsed = productSchema.safeParse(payload);
     if (!parsed.success) {
@@ -274,7 +278,7 @@ export default function InventoryPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Estoque de bebidas"
+        title="Senna Shop: Estoque"
         description="Preço de custo × preço de venda. Cada venda registrada alimenta o lucro do Financeiro."
         actions={
           <div className="flex items-center gap-2">
@@ -339,7 +343,7 @@ export default function InventoryPage(): ReactNode {
           hint="Se todo o estoque for vendido"
         />
         <StatCard
-          label="Lucro do mês (bebidas)"
+          label="Lucro do mês"
           value={formatBRL(monthProfit)}
           icon={GlassWater}
           tone="positive"
@@ -385,7 +389,7 @@ export default function InventoryPage(): ReactNode {
                         <span className="font-semibold text-sm text-white truncate">{product.name}</span>
                         {!product.active ? <Badge tone="danger">Inativo</Badge> : null}
                       </div>
-                      <p className="mt-0.5 text-xs text-zinc-400">Senna Shop · Bebidas & Insumos</p>
+                      <p className="mt-0.5 text-xs text-zinc-400">Senna Shop · {product.category === "produto" ? "Produto (Cosmético)" : "Bebida (Bar)"}</p>
                     </div>
 
                     <Badge tone={low ? "warning" : "success"}>
@@ -479,9 +483,12 @@ export default function InventoryPage(): ReactNode {
                   return (
                     <tr key={product.id} className="transition-colors hover:bg-white/[0.02]">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-white">{product.name}</span>
-                          {!product.active ? <Badge tone="danger">Inativo</Badge> : null}
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-white">{product.name}</span>
+                            {!product.active ? <Badge tone="danger">Inativo</Badge> : null}
+                          </div>
+                          <span className="text-xs text-zinc-500 mt-0.5">{product.category === "produto" ? "Produto (Cosmético)" : "Bebida (Bar)"}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-zinc-400"><CurrencyDisplay value={formatBRL(product.costPrice)} /></td>
@@ -651,10 +658,17 @@ export default function InventoryPage(): ReactNode {
             onChange={(e) => setForm((f) => ({ ...f, minStock: e.target.value }))}
           />
           <SelectField
+            label="Categoria"
+            value={form.category}
+            onChange={(e) => setForm((f) => ({ ...f, category: e.target.value as "produto" | "bebida" }))}
+          >
+            <option value="bebida">Bebida (Geladeira / Bar)</option>
+            <option value="produto">Produto (Cosmético / Venda)</option>
+          </SelectField>
+          <SelectField
             label="Status"
             value={form.active ? "ativo" : "inativo"}
             onChange={(e) => setForm((f) => ({ ...f, active: e.target.value === "ativo" }))}
-            wrapperClassName="sm:col-span-2"
           >
             <option value="ativo">Ativo (à venda)</option>
             <option value="inativo">Inativo</option>

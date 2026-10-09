@@ -226,6 +226,7 @@ export interface Product {
   stock: number;
   minStock: number;
   active: boolean;
+  category: "produto" | "bebida";
   readonly createdAt: string;
 }
 

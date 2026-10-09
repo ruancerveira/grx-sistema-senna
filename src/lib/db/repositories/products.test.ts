@@ -27,8 +27,8 @@ describe("Domain: Products & Sales", () => {
 
   describe("Mappers", () => {
     it("deve mapear Product convertendo os tipos do banco", () => {
-      const raw = { id: "p-1", name: "Pomada", cost_price: "20.00", sale_price: "40.00", stock: "10", min_stock: "2", active: true, created_at: "2023-01-01" };
-      const prod = mapProduct(raw);
+      const raw = { id: "p-1", name: "Pomada", category: "produto", cost_price: "20.00", sale_price: "40.00", stock: "10", min_stock: "2", active: true, created_at: "2023-01-01" };
+      const prod = mapProduct(raw as any);
       expect(prod.stock).toBe(10);
       expect(prod.salePrice).toBe(40);
     });

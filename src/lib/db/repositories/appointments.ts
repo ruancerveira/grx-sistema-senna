@@ -408,7 +408,7 @@ export async function bookPublic(
 
   const clientName = typeof input.name === "string" ? input.name : "Cliente";
   const barberName = barber?.name || "Caio Miranda";
-  const barberEmail = barber?.email || "all";
+  const barberEmail = barber?.email ? barber.email.trim().toLowerCase() : "all";
 
   await safeNotify({
     recipientType: "manager",

@@ -193,6 +193,7 @@ export const productSchema = z
     stock: z.number().min(0, "Estoque não pode ser negativo"),
     minStock: z.number().min(0, "Estoque mínimo não pode ser negativo"),
     active: z.boolean(),
+    category: z.enum(["produto", "bebida"]).default("bebida"),
   })
   .refine((p) => p.salePrice >= p.costPrice, {
     message: "Preço de venda não pode ser menor que o custo",

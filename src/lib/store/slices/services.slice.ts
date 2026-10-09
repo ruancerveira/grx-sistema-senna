@@ -24,7 +24,9 @@ export const createServicesSlice: StateCreator<
   createService: async (input) => {
     const prevServices = get().services;
     const prevAudit = get().audit;
-    const service: Service = { id: `srv-${uid()}`, ...input };
+    const barberId = input.barberId || get().session?.barberId || "senna";
+    const serviceInput = { ...input, barberId };
+    const service: Service = { id: `srv-${uid()}`, ...serviceInput };
     
     set((state) => ({
       services: [service, ...state.services],
@@ -41,7 +43,7 @@ export const createServicesSlice: StateCreator<
     }));
 
     return get().runRemote(
-      () => remoteMutate.createService(input),
+      () => remoteMutate.createService(serviceInput),
       () => set({ services: prevServices, audit: prevAudit })
     );
   },

@@ -27,7 +27,7 @@ export const createSubscriptionsSlice: StateCreator<
   createPlan: async (input) => {
     const prevPlans = get().plans;
     const prevAudit = get().audit;
-    const barberId = get().session?.barberId ?? "senna";
+    const barberId = input.barberId || get().session?.barberId || "senna";
     const planInput = { ...input, barberId };
     const plan: Plan = {
       id: planIdForLine(input.line),

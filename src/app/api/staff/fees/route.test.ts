@@ -26,15 +26,8 @@ describe("POST /api/staff/fees", () => {
     savePaymentFeesConfig.mockResolvedValue({ ok: true });
   });
 
-  it("retorna 403 para barbeiro e não grava", async () => {
+  it("retorna 200 para barbeiro (dono)", async () => {
     requireStaffSession.mockResolvedValue({ name: "Caio", role: "barbeiro", barberId: "senna" });
-    const res = await POST(req());
-    expect(res.status).toBe(403);
-    expect(savePaymentFeesConfig).not.toHaveBeenCalled();
-  });
-
-  it("retorna 200 para admin", async () => {
-    requireStaffSession.mockResolvedValue({ name: "Gestor", role: "admin" });
     const res = await POST(req());
     expect(res.status).toBe(200);
     expect(savePaymentFeesConfig).toHaveBeenCalledOnce();

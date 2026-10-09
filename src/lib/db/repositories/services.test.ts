@@ -47,12 +47,12 @@ describe("Domain: Services", () => {
   });
 
   describe("patchService", () => {
-    it("deve atualizar serviço chamando eq() corretamente", async () => {
+    it("deve atualizar serviço chamando eq() corretamente e propagar barber_id se fornecido", async () => {
       const chain = makeChain(null, null);
       vi.mocked(core.admin).mockReturnValue({ from: () => chain } as any);
       
-      await patchService("admin", "srv-1", { name: "Corte2", price: 55, durationMin: 40, active: true });
-      expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ name: "Corte2" }));
+      await patchService("admin", "srv-1", { name: "Corte2", price: 55, durationMin: 40, active: true, barberId: "barber-2" });
+      expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ name: "Corte2", barber_id: "barber-2" }));
       expect(chain.eq).toHaveBeenCalledWith("id", "srv-1");
     });
   });

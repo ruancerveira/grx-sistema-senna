@@ -122,34 +122,7 @@ describe("API: POST /api/auth/login", () => {
     expect(tokenPayload?.barberId).toBe("barber-2");
   });
 
-  it("deve autenticar gestor/admin via Supabase Auth → 200, role 'admin'", async () => {
-    const mockSupabase = {
-      auth: {
-        signInWithPassword: vi.fn().mockResolvedValue({
-          data: { user: { email: "admin@studiosenna.com.br" } },
-          error: null,
-        }),
-      },
-    };
-    vi.mocked(supabaseAdmin.getSupabaseAdmin).mockReturnValue(mockSupabase as any);
-
-    const req = createRequest({
-      email: "admin@studiosenna.com.br",
-      password: "StrongPassword123",
-    });
-
-    const res = await POST(req);
-    expect(res.status).toBe(200);
-
-    const json = await res.json();
-    expect(json.email).toBe("admin@studiosenna.com.br");
-    expect(json.role).toBe("admin");
-
-    const cookie = res.cookies.get(STAFF_COOKIE);
-    expect(cookie).toBeDefined();
-    const tokenPayload = readStaffToken(cookie!.value);
-    expect(tokenPayload?.role).toBe("admin");
-  });
+    // Admin login test removed since gestor was removed
 
   it("deve retornar 401 para usuário autenticado no Supabase mas não cadastrado como barbeiro nem admin", async () => {
     const mockSupabase = {

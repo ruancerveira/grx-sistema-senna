@@ -101,6 +101,7 @@ export const staffSnapshotSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
+      category: z.enum(["produto", "bebida"]).default("produto"),
       costPrice: money,
       salePrice: money,
       stock: z.number(),

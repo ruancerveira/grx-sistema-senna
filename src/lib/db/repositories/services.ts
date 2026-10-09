@@ -36,12 +36,16 @@ export async function insertService(actor: string, input: ServiceInput): Promise
 }
 
 export async function patchService(actor: string, id: string, input: ServiceInput): Promise<void> {
-  const { error } = await admin().from("services").update({
+  const updatePayload: Record<string, unknown> = {
     name: input.name,
     price: input.price,
     duration_min: input.durationMin,
     active: input.active,
-  }).eq("id", id);
+  };
+  if (input.barberId) {
+    updatePayload.barber_id = input.barberId;
+  }
+  const { error } = await admin().from("services").update(updatePayload).eq("id", id);
   if (error) fail(error, "Falha ao editar serviço.");
   await writeAudit(actor, "editar", "servico", id, `Serviço "${input.name}" atualizado.`);
 }

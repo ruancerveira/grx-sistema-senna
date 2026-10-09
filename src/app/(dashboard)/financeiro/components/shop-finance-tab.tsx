@@ -22,6 +22,7 @@ import type { Expense, Product, Sale } from "@/lib/types";
 import { EXPENSE_KIND_LABEL } from "@/lib/types";
 import {
   computeShopMonthlyFinance,
+  computeShopCycles,
   computeShopProductBreakdown,
   isShopExpense,
   type ShopMonthlyFinance,
@@ -71,6 +72,9 @@ export function ShopFinanceTab({
     [sales, products, expenses, monthKey],
   );
 
+  const cyclesProdutos = useMemo(() => computeShopCycles(sales, products, expenses, "produto"), [sales, products, expenses]);
+  const cyclesBebidas = useMemo(() => computeShopCycles(sales, products, expenses, "bebida"), [sales, products, expenses]);
+
   const currentCycle = useMemo(() => {
     if (selectedCycleId) {
       const found = shopFinance.allCycles.find((c) => c.id === selectedCycleId);
@@ -78,6 +82,15 @@ export function ShopFinanceTab({
     }
     return shopFinance.activeCycle;
   }, [shopFinance, selectedCycleId]);
+
+  // Se selecionou um ciclo antigo, tenta achar os ciclos correspondentes de produtos/bebidas que estavam ativos na mesma época
+  const currentCycleProdutos = useMemo(() => {
+    return cyclesProdutos.find((c) => c.startDate <= currentCycle.startDate && (!c.endDate || c.endDate > currentCycle.startDate)) || cyclesProdutos[0];
+  }, [cyclesProdutos, currentCycle]);
+
+  const currentCycleBebidas = useMemo(() => {
+    return cyclesBebidas.find((c) => c.startDate <= currentCycle.startDate && (!c.endDate || c.endDate > currentCycle.startDate)) || cyclesBebidas[0];
+  }, [cyclesBebidas, currentCycle]);
 
   const cycleSales = useMemo(
     () => [...currentCycle.sales].sort((a, b) => b.soldAt.localeCompare(a.soldAt)),
@@ -168,7 +181,7 @@ export function ShopFinanceTab({
               </Badge>
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Contagem contínua desde {formatISODate(currentCycle.startDate)}. Reposições de bebidas são somadas ao custo deste lote.
+              Contagem contínua desde {formatISODate(currentCycle.startDate)}. Reposições de bebidas e produtos são somadas aos custos deste lote.
             </p>
           </div>
         </div>
@@ -192,30 +205,89 @@ export function ShopFinanceTab({
       </div>
 
       {/* Barra de Break-Even / Retorno sobre Custo Reposto */}
-      <div className="rounded-xl border border-white/5 bg-black/40 p-3.5 space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
-          <span className="text-zinc-400 font-medium">
-            Recuperação do Custo Reposto (Break-even):
-          </span>
-          <span
-            className={cn(
-              "font-bold font-mono text-xs sm:text-sm",
-              currentCycle.recoveryPercent >= 100 ? "text-emerald-400" : "text-amber-400",
-            )}
-          >
-            {currentCycle.recoveryPercent.toFixed(1)}% ({formatBRL(currentCycle.revenue)} faturados de {formatBRL(currentCycle.totalCycleCost)} reposto)
-          </span>
+      <div className="grid gap-4 md:grid-cols-3">
+        {/* Ciclo Total */}
+        <div className="rounded-xl border border-white/5 bg-black/40 p-3.5 space-y-2">
+          <div className="flex flex-col gap-1 text-xs">
+            <span className="text-zinc-400 font-medium">
+              Ciclo Total (Geral):
+            </span>
+            <span
+              className={cn(
+                "font-bold font-mono text-sm",
+                currentCycle.recoveryPercent >= 100 ? "text-emerald-400" : "text-amber-400",
+              )}
+            >
+              {currentCycle.recoveryPercent.toFixed(1)}% ({formatBRL(currentCycle.revenue)} fat / {formatBRL(currentCycle.totalCycleCost)} rep)
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-zinc-800/80 overflow-hidden">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-500",
+                currentCycle.recoveryPercent >= 100
+                  ? "bg-emerald-500 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                  : "bg-amber-500",
+              )}
+              style={{ width: `${Math.min(100, currentCycle.recoveryPercent)}%` }}
+            />
+          </div>
         </div>
-        <div className="h-2 w-full rounded-full bg-zinc-800/80 overflow-hidden">
-          <div
-            className={cn(
-              "h-full rounded-full transition-all duration-500",
-              currentCycle.recoveryPercent >= 100
-                ? "bg-emerald-500 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                : "bg-amber-500",
-            )}
-            style={{ width: `${Math.min(100, currentCycle.recoveryPercent)}%` }}
-          />
+
+        {/* Ciclo Produtos */}
+        <div className="rounded-xl border border-white/5 bg-black/40 p-3.5 space-y-2">
+          <div className="flex flex-col gap-1 text-xs">
+            <span className="text-zinc-400 font-medium">
+              Ciclo de Produtos (Cosméticos):
+            </span>
+            <span
+              className={cn(
+                "font-bold font-mono text-sm",
+                currentCycleProdutos.recoveryPercent >= 100 ? "text-sky-400" : "text-amber-400",
+              )}
+            >
+              {currentCycleProdutos.recoveryPercent.toFixed(1)}% ({formatBRL(currentCycleProdutos.revenue)} fat / {formatBRL(currentCycleProdutos.totalCycleCost)} rep)
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-zinc-800/80 overflow-hidden">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-500",
+                currentCycleProdutos.recoveryPercent >= 100
+                  ? "bg-sky-500 shadow-[0_0_12px_rgba(56,189,248,0.6)]"
+                  : "bg-amber-500",
+              )}
+              style={{ width: `${Math.min(100, currentCycleProdutos.recoveryPercent)}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Ciclo Bebidas */}
+        <div className="rounded-xl border border-white/5 bg-black/40 p-3.5 space-y-2">
+          <div className="flex flex-col gap-1 text-xs">
+            <span className="text-zinc-400 font-medium">
+              Ciclo de Bebidas (Bar):
+            </span>
+            <span
+              className={cn(
+                "font-bold font-mono text-sm",
+                currentCycleBebidas.recoveryPercent >= 100 ? "text-purple-400" : "text-amber-400",
+              )}
+            >
+              {currentCycleBebidas.recoveryPercent.toFixed(1)}% ({formatBRL(currentCycleBebidas.revenue)} fat / {formatBRL(currentCycleBebidas.totalCycleCost)} rep)
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-zinc-800/80 overflow-hidden">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-500",
+                currentCycleBebidas.recoveryPercent >= 100
+                  ? "bg-purple-500 shadow-[0_0_12px_rgba(167,139,250,0.6)]"
+                  : "bg-amber-500",
+              )}
+              style={{ width: `${Math.min(100, currentCycleBebidas.recoveryPercent)}%` }}
+            />
+          </div>
         </div>
       </div>
 
@@ -239,7 +311,7 @@ export function ShopFinanceTab({
           hint={currentCycle.baseExpense ? `Marco: ${currentCycle.baseExpense.description}` : "Estoque inicial"}
         />
         <StatCard
-          label="Reposições de Bebidas"
+          label="Reposições Adicionais"
           value={formatBRL(currentCycle.additionalCost)}
           icon={TrendingDown}
           hint={`${currentCycle.additionalExpenses.length} reposição(ões) adicionadas ao ciclo`}
@@ -411,7 +483,7 @@ export function ShopFinanceTab({
               <div>
                 <h2 className="text-sm font-semibold text-white">Despesas do Ciclo Atual</h2>
                 <p className="text-xs text-zinc-500">
-                  Estoque geral marco zero + reposições acumuladas de bebidas
+                  Estoque geral marco zero + reposições acumuladas (bebidas e produtos)
                 </p>
               </div>
               <Button
@@ -465,7 +537,7 @@ export function ShopFinanceTab({
               <EmptyState
                 icon={Receipt}
                 title="Nenhuma despesa neste ciclo"
-                description="Registre gastos com reposição de estoque ou bebidas para apurar o ciclo."
+                description="Registre gastos com reposição de estoque, bebidas ou produtos para apurar o ciclo."
               />
             ) : (
               <>
@@ -495,7 +567,7 @@ export function ShopFinanceTab({
                           {isBase ? (
                             <Badge tone="success">Marco Zero (Estoque)</Badge>
                           ) : (
-                            <Badge tone="warning">Reposição Bebida (+ Adicionada)</Badge>
+                            <Badge tone="warning">Reposição (+ Adicionada)</Badge>
                           )}
                           <span className="hidden sm:inline-block w-24 text-right text-sm font-semibold text-red-300 font-mono">
                             −{formatBRL(expense.amount)}

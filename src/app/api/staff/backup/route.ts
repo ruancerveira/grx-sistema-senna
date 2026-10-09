@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const session = await requireStaffSession();
   if (session === null) return jsonFail("Não autorizado.", 401);
-  if (session.role !== "admin") return jsonFail("Acesso restrito. Apenas administradores podem realizar backups.", 403);
+    // Barbeiros so os donos, tm acesso.
 
   try {
     const actor = session.name || session.email || "Gestor";
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const session = await requireStaffSession();
   if (session === null) return jsonFail("Não autorizado.", 401);
-  if (session.role !== "admin") return jsonFail("Acesso restrito. Apenas administradores podem restaurar backups.", 403);
+    // Barbeiros so os donos, tm acesso.
 
   try {
     const body = await request.json().catch(() => null);

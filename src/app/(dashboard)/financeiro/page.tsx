@@ -415,7 +415,8 @@ export default function FinancePage(): ReactNode {
             </optgroup>
             <optgroup label="Senna Shop">
               <option value="Senna Shop / Estoque">Senna Shop / Estoque & Reposição</option>
-              <option value="Senna Shop / Bebidas">Senna Shop / Bebidas</option>
+              <option value="Senna Shop / Bebidas">Senna Shop / Bebidas (Bar)</option>
+              <option value="Senna Shop / Produtos">Senna Shop / Produtos (Cosméticos)</option>
               <option value="Senna Shop / Insumos">Senna Shop / Embalagens & Sacolas</option>
             </optgroup>
             <optgroup label="Administrativo / Marketing">
@@ -429,7 +430,7 @@ export default function FinancePage(): ReactNode {
               ⚡ <strong>Marco Zero (Novo Ciclo):</strong> Lançar nesta categoria fecha o ciclo anterior do Senna Shop e inicia um novo ciclo com contagem zerada a partir desta data.
             </div>
           )}
-          {form.category === "Senna Shop / Bebidas" && (
+          {(form.category === "Senna Shop / Bebidas" || form.category === "Senna Shop / Produtos") && (
             <div className="sm:col-span-2 rounded-xl border border-sky-800/40 bg-sky-950/20 p-2.5 text-xs text-sky-300">
               ➕ <strong>Reposição Cumulativa:</strong> Esta despesa será somada ao custo do ciclo atual do Senna Shop, adicionando-se à despesa de estoque anterior.
             </div>

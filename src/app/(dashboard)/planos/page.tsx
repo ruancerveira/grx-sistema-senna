@@ -39,6 +39,7 @@ const PLAN_TABS: readonly SegmentedTabItem<"planos" | "recorrentistas">[] = [
 ] as const;
 
 interface PlanFormState {
+  barberId: string;
   name: string;
   description: string;
   price: string;
@@ -51,8 +52,9 @@ interface PlanFormState {
   line: PlanLineId;
 }
 
-function emptyPlanForm(): PlanFormState {
+function emptyPlanForm(defaultBarberId = "senna"): PlanFormState {
   return {
+    barberId: defaultBarberId,
     name: "",
     description: "",
     price: "",
@@ -68,6 +70,7 @@ function emptyPlanForm(): PlanFormState {
 
 function planToForm(plan: Plan): PlanFormState {
   return {
+    barberId: plan.barberId ?? "senna",
     name: plan.name,
     description: plan.description,
     price: String(plan.price),
@@ -89,6 +92,7 @@ function parsePlanForm(form: PlanFormState): PlanInput | string {
   const rawPrice = form.price.trim();
   const priceNum = rawPrice === "" ? 0 : Number(rawPrice.replace(",", "."));
   const parsed = planSchema.safeParse({
+    barberId: form.barberId,
     name: form.name,
     description: form.description,
     price: Number.isNaN(priceNum) ? 0 : priceNum,
@@ -105,18 +109,20 @@ function parsePlanForm(form: PlanFormState): PlanInput | string {
 }
 
 interface ServiceFormState {
+  barberId: string;
   name: string;
   price: string;
   durationMin: string;
   active: boolean;
 }
 
-function emptyServiceForm(): ServiceFormState {
-  return { name: "", price: "", durationMin: "30", active: true };
+function emptyServiceForm(defaultBarberId = "senna"): ServiceFormState {
+  return { barberId: defaultBarberId, name: "", price: "", durationMin: "30", active: true };
 }
 
 function serviceToForm(service: Service): ServiceFormState {
   return {
+    barberId: service.barberId ?? "senna",
     name: service.name,
     price: String(service.price),
     durationMin: String(service.durationMin),
@@ -126,6 +132,7 @@ function serviceToForm(service: Service): ServiceFormState {
 
 function parseServiceForm(form: ServiceFormState): ServiceInput | string {
   const parsed = serviceSchema.safeParse({
+    barberId: form.barberId,
     name: form.name,
     price: Number(form.price.replace(",", ".")),
     durationMin: Number(form.durationMin),
@@ -139,11 +146,27 @@ const DURATION_OPTIONS = [15, 30, 45, 60, 90, 120, 150, 180, 240] as const;
 
 export default function PlansPage(): ReactNode {
   const maskBRL = useMaskedBRL();
-  const plans = useBarberStore((s) => s.plans);
-  const services = useBarberStore((s) => s.services);
+  const barbers = useBarberStore((s) => s.barbers);
+  const rawPlans = useBarberStore((s) => s.plans);
+  const rawServices = useBarberStore((s) => s.services);
   const clients = useBarberStore((s) => s.clients);
+  const session = useBarberStore((s) => s.session);
   const deletePlan = useBarberStore((s) => s.deletePlan);
   const deleteService = useBarberStore((s) => s.deleteService);
+
+  const plans = useMemo(() => {
+    if (session?.barberId) {
+      return rawPlans.filter((p) => (p.barberId ?? "senna") === session.barberId);
+    }
+    return rawPlans;
+  }, [rawPlans, session]);
+
+  const services = useMemo(() => {
+    if (session?.barberId) {
+      return rawServices.filter((s) => (s.barberId ?? "senna") === session.barberId);
+    }
+    return rawServices;
+  }, [rawServices, session]);
 
   const [planEditor, setPlanEditor] = useState<
     { mode: "create"; line: PlanLineId } | { mode: "edit"; plan: Plan } | null
@@ -293,6 +316,7 @@ export default function PlansPage(): ReactNode {
               <thead className="bg-white/[0.03] text-[11px] uppercase tracking-wider text-zinc-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Serviço</th>
+                  <th className="px-4 py-3 font-medium">Profissional</th>
                   <th className="px-4 py-3 font-medium">Preço</th>
                   <th className="px-4 py-3 font-medium">Duração</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -302,18 +326,25 @@ export default function PlansPage(): ReactNode {
                 </tr>
               </thead>
               <tbody>
-                {services.map((service) => (
-                  <tr key={service.id} className="border-t border-white/5">
-                    <td className="px-4 py-3 font-medium text-white">{service.name}</td>
-                    <td className="px-4 py-3 text-army-300"><CurrencyDisplay value={formatBRL(service.price)} /></td>
-                    <td className="px-4 py-3 text-zinc-300">{service.durationMin} min</td>
-                    <td className="px-4 py-3">
-                      {service.active ? (
-                        <Badge tone="success">Ativo</Badge>
-                      ) : (
-                        <Badge tone="danger">Inativo</Badge>
-                      )}
-                    </td>
+                {services.map((service) => {
+                  const barberName = barbers.find((b) => b.id === (service.barberId ?? "senna"))?.name ?? "Caio Miranda";
+                  return (
+                    <tr key={service.id} className="border-t border-white/5">
+                      <td className="px-4 py-3 font-medium text-white">{service.name}</td>
+                      <td className="px-4 py-3 text-xs text-zinc-400">
+                        <span className="inline-flex items-center rounded-md bg-white/5 px-2 py-0.5 text-xs text-zinc-300">
+                          {barberName}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-army-300"><CurrencyDisplay value={formatBRL(service.price)} /></td>
+                      <td className="px-4 py-3 text-zinc-300">{service.durationMin} min</td>
+                      <td className="px-4 py-3">
+                        {service.active ? (
+                          <Badge tone="success">Ativo</Badge>
+                        ) : (
+                          <Badge tone="danger">Inativo</Badge>
+                        )}
+                      </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" onClick={() => openEditService(service)}>
@@ -331,7 +362,8 @@ export default function PlansPage(): ReactNode {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -387,6 +419,7 @@ export default function PlansPage(): ReactNode {
                       plan={plan}
                       subscribers={subscriberCount.get(plan.id) ?? 0}
                       featured={plan.cutsPerMonth === 3}
+                      barberName={barbers.find((b) => b.id === (plan.barberId ?? "senna"))?.name ?? "Caio Miranda"}
                       onEdit={() => openEditPlan(plan)}
                       onDelete={() => setDeletingPlanId(plan.id)}
                     />
@@ -504,8 +537,12 @@ interface PlanFormModalProps {
 function PlanFormModal({ plan, line, onClose }: PlanFormModalProps): ReactNode {
   const createPlan = useBarberStore((s) => s.createPlan);
   const updatePlan = useBarberStore((s) => s.updatePlan);
+  const barbers = useBarberStore((s) => s.barbers);
+  const session = useBarberStore((s) => s.session);
+  const defaultBarberId = session?.barberId || "senna";
+
   const [form, setForm] = useState<PlanFormState>(() =>
-    plan === null ? { ...emptyPlanForm(), line: line ?? "club" } : planToForm(plan),
+    plan === null ? { ...emptyPlanForm(defaultBarberId), line: line ?? "club" } : planToForm(plan),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
@@ -531,6 +568,19 @@ function PlanFormModal({ plan, line, onClose }: PlanFormModalProps): ReactNode {
   return (
     <Modal open title={plan === null ? "Novo plano" : "Editar plano"} onClose={onClose}>
       <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4 sm:grid-cols-2" noValidate>
+        <SelectField
+          label="Profissional Responsável"
+          value={form.barberId}
+          onChange={(e) => setForm((current) => ({ ...current, barberId: e.target.value }))}
+          disabled={session?.role === "barbeiro"}
+          wrapperClassName="sm:col-span-2"
+        >
+          {barbers.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </SelectField>
         <TextField
           label="Nome do plano"
           placeholder="Ex.: Senna Club — 3x"
@@ -636,8 +686,12 @@ interface ServiceFormModalProps {
 function ServiceFormModal({ service, onClose }: ServiceFormModalProps): ReactNode {
   const createService = useBarberStore((s) => s.createService);
   const updateService = useBarberStore((s) => s.updateService);
+  const barbers = useBarberStore((s) => s.barbers);
+  const session = useBarberStore((s) => s.session);
+  const defaultBarberId = session?.barberId || "senna";
+
   const [form, setForm] = useState<ServiceFormState>(() =>
-    service === null ? emptyServiceForm() : serviceToForm(service),
+    service === null ? emptyServiceForm(defaultBarberId) : serviceToForm(service),
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
@@ -664,6 +718,19 @@ function ServiceFormModal({ service, onClose }: ServiceFormModalProps): ReactNod
   return (
     <Modal open title={service === null ? "Novo serviço" : "Editar serviço"} onClose={onClose}>
       <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4 sm:grid-cols-2" noValidate>
+        <SelectField
+          label="Profissional Responsável"
+          value={form.barberId}
+          onChange={(e) => setForm((current) => ({ ...current, barberId: e.target.value }))}
+          disabled={session?.role === "barbeiro"}
+          wrapperClassName="sm:col-span-2"
+        >
+          {barbers.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </SelectField>
         <TextField
           label="Nome"
           placeholder="Ex.: Corte + Barba"
@@ -722,11 +789,12 @@ interface PlanCardProps {
   plan: Plan;
   subscribers: number;
   featured: boolean;
+  barberName?: string;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-function PlanCard({ plan, subscribers, featured, onEdit, onDelete }: PlanCardProps): ReactNode {
+function PlanCard({ plan, subscribers, featured, barberName, onEdit, onDelete }: PlanCardProps): ReactNode {
   return (
     <motion.div
       layout={false}
@@ -742,7 +810,14 @@ function PlanCard({ plan, subscribers, featured, onEdit, onDelete }: PlanCardPro
         >
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="truncate text-base font-semibold text-white">{plan.name}</h3>
+                {barberName ? (
+                  <span className="inline-flex shrink-0 items-center rounded-md bg-white/5 border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-300">
+                    {barberName}
+                  </span>
+                ) : null}
+              </div>
               <p className="mt-1 line-clamp-2 text-xs text-zinc-500">{plan.description}</p>
             </div>
             {!plan.active ? <Badge tone="danger">Inativo</Badge> : null}

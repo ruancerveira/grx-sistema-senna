@@ -9,6 +9,7 @@ export interface RawProduct {
   stock: number | string;
   min_stock: number | string | null;
   active: boolean;
+  category: "produto" | "bebida";
   created_at: string;
 }
 
@@ -35,6 +36,7 @@ export function mapProduct(p: RawProduct) {
     stock: Number(p.stock),
     minStock: Number(p.min_stock ?? 0),
     active: Boolean(p.active),
+    category: p.category || "bebida",
     createdAt: p.created_at,
   };
 }
@@ -62,6 +64,7 @@ export async function insertProduct(actor: string, input: ProductInput): Promise
     stock: input.stock,
     min_stock: input.minStock,
     active: input.active,
+    category: input.category,
   });
   if (error) fail(error, "Falha ao criar produto.");
   await writeAudit(actor, "criar", "produto", null, `Produto "${input.name}" cadastrado.`);
@@ -75,6 +78,7 @@ export async function patchProduct(actor: string, id: string, input: ProductInpu
     stock: input.stock,
     min_stock: input.minStock,
     active: input.active,
+    category: input.category,
   }).eq("id", id);
   if (error) fail(error, "Falha ao atualizar produto.");
   await writeAudit(actor, "editar", "produto", id, `Produto "${input.name}" atualizado.`);

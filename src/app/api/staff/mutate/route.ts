@@ -236,11 +236,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         break;
       }
       case "resetOperational":
-        if (session.role !== "admin") return jsonFail("Somente administradores.", 403);
         await repo.resetOperational(actor);
         break;
       case "clearAuditOnly":
-        if (session.role !== "admin") return jsonFail("Somente administradores.", 403);
         await repo.clearAuditOnly(actor);
         break;
       case "createAgendaClosure":

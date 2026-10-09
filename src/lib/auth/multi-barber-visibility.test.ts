@@ -174,6 +174,7 @@ describe("Regra de Isolamento Multi-Barbeiro: Caio e Will são barbeiros estrito
     {
       id: "prod-pomada",
       name: "Pomada Modeladora Senna",
+      category: "produto",
       salePrice: 45,
       costPrice: 20,
       stock: 10,

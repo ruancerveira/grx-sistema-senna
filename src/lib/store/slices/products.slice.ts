@@ -188,17 +188,20 @@ export const createProductsSlice: StateCreator<
       stock: product.stock + quantity,
       minStock: product.minStock,
       active: product.active,
+      category: product.category,
     });
 
     if (!updateProductResult.ok) {
       return updateProductResult;
     }
 
+    const expenseCategory = product.category === "produto" ? "Senna Shop / Produtos" : "Senna Shop / Bebidas";
+
     const createExpenseResult = await get().createExpense({
       description: `Reposição: ${quantity}x ${product.name}`,
       amount: totalAmount,
       kind: "variavel",
-      category: "Senna Shop / Bebidas",
+      category: expenseCategory,
       date: todayISO(),
       recurring: false,
     });

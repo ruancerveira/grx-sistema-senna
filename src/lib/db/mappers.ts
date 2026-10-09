@@ -172,6 +172,7 @@ export function mapProduct(row: unknown): Product | null {
   return {
     id: asString(row.id),
     name: asString(row.name),
+    category: row.category === "bebida" ? "bebida" : "produto",
     costPrice: asNumber(row.cost_price),
     salePrice: asNumber(row.sale_price),
     stock: asNumber(row.stock),

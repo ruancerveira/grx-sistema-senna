@@ -34,6 +34,7 @@ describe("Store - Products Slice", () => {
   it("createProduct updates state and calls runRemote", async () => {
     const input: ProductInput = {
       name: "Cerveja",
+      category: "bebida",
       costPrice: 5,
       salePrice: 10,
       stock: 50,
@@ -55,6 +56,7 @@ describe("Store - Products Slice", () => {
       products: [{
         id: "prod-1",
         name: "Cerveja",
+        category: "bebida",
         costPrice: 5,
         salePrice: 10,
         stock: 50,
@@ -66,6 +68,7 @@ describe("Store - Products Slice", () => {
 
     const result = await store.getState().updateProduct("prod-1", {
       name: "Cerveja",
+      category: "bebida",
       costPrice: 5,
       salePrice: 12, // price change
       stock: 50,
@@ -84,6 +87,7 @@ describe("Store - Products Slice", () => {
       products: [{
         id: "prod-1",
         name: "Cerveja",
+        category: "bebida",
         costPrice: 5,
         salePrice: 10,
         stock: 50,
@@ -111,6 +115,7 @@ describe("Store - Products Slice", () => {
       products: [{
         id: "prod-2",
         name: "Pomada Modeladora",
+        category: "produto",
         costPrice: 15,
         salePrice: 35,
         stock: 10,
@@ -137,6 +142,7 @@ describe("Store - Products Slice", () => {
       products: [{
         id: "prod-1",
         name: "Cerveja",
+        category: "bebida",
         costPrice: 5,
         salePrice: 10,
         stock: 1, // Only 1 left
@@ -157,6 +163,7 @@ describe("Store - Products Slice", () => {
       products: [{
         id: "prod-1",
         name: "Cerveja",
+        category: "bebida",
         costPrice: 5,
         salePrice: 10,
         stock: 10,

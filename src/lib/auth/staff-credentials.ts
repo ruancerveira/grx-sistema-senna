@@ -61,25 +61,7 @@ export function resolveStaffRole(
   adminEmail?: string,
 ): ResolvedStaffAuth {
   const normalizedInput = normalizeEmail(email);
-  const normalizedAdmin = adminEmail ? normalizeEmail(adminEmail) : "";
 
-  // 1. Identifica se é o gestor / admin mestre (via config de env ou email institucional padrão)
-  const isMasterAdmin =
-    (normalizedAdmin.length > 0 && secretsEqual(normalizedInput, normalizedAdmin)) ||
-    secretsEqual(normalizedInput, "gestor@studiosenna.com.br");
-
-  if (isMasterAdmin) {
-    const matchedBarber = barbers.find(
-      (b) => b.email && b.active && secretsEqual(normalizedInput, normalizeEmail(b.email)),
-    );
-    return {
-      email: normalizedInput,
-      role: "admin",
-      barberId: matchedBarber ? matchedBarber.id : undefined,
-    };
-  }
-
-  // 2. Barbeiro parceiro da equipe
   const matchedBarber = barbers.find(
     (b) => b.email && b.active && secretsEqual(normalizedInput, normalizeEmail(b.email)),
   );
