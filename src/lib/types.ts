@@ -16,6 +16,7 @@ export interface Barber {
   phone?: string | null;
   avatarUrl?: string | null;
   active: boolean;
+  paymentLink?: string | null;
 }
 
 export interface SessionUser {
@@ -61,6 +62,7 @@ export interface Client {
   netPrice?: number;
   preferredBarberId?: string | null;
   active: boolean;
+  paymentLink?: string | null;
   birthDate?: string | null;
   readonly createdAt: string;
 }
@@ -76,6 +78,7 @@ export interface Plan {
   cutsPerMonth: number | null;
   benefits: string[];
   active: boolean;
+  paymentLink?: string | null;
   /** true = preço aberto/editável no checkout */
   customPrice: boolean;
   /** Data ISO (yyyy-MM-dd) de início da vigência do plano */
@@ -175,6 +178,7 @@ export interface Service {
   price: number;
   durationMin: number;
   active: boolean;
+  paymentLink?: string | null;
 }
 
 export const APPOINTMENT_STATUSES = [
@@ -226,6 +230,7 @@ export interface Product {
   stock: number;
   minStock: number;
   active: boolean;
+  paymentLink?: string | null;
   category: "produto" | "bebida";
   readonly createdAt: string;
 }

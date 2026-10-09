@@ -115,6 +115,7 @@ export async function insertPlan(actor: string, input: PlanInput, id?: string): 
     benefits: input.benefits,
     active: input.active,
     custom_price: input.customPrice,
+      payment_link: (input as any).paymentLink,
     start_date: input.startDate,
     end_date: input.endDate,
   });
@@ -131,6 +132,7 @@ export async function patchPlan(actor: string, id: string, input: PlanInput): Pr
     benefits: input.benefits,
     active: input.active,
     custom_price: input.customPrice,
+      payment_link: (input as any).paymentLink,
     start_date: input.startDate,
     end_date: input.endDate,
   };

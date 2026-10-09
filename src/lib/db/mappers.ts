@@ -68,8 +68,9 @@ export function mapPlan(row: unknown): Plan | null {
     benefits: asStringArray(row.benefits),
     active: asBool(row.active),
     customPrice: asBool(row.custom_price),
-    startDate: asNullableString(row.start_date),
-    endDate: asNullableString(row.end_date),
+      startDate: asNullableString(row.start_date),
+      endDate: asNullableString(row.end_date),
+      paymentLink: asNullableString(row.payment_link),
     createdAt: asString(row.created_at),
   };
 }

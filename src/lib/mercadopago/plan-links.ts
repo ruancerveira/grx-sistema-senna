@@ -24,7 +24,8 @@ export const MERCADOPAGO_PLAN_LINKS: Record<string, string> = {
  * Retorna o link do Mercado Pago para o plano informado.
  * Retorna null para planos personalizados (sem link fixo).
  */
-export function getMercadoPagoLink(plan: { id: string; customPrice?: boolean; name?: string } | string): string | null {
+export function getMercadoPagoLink(plan: { id: string; customPrice?: boolean; name?: string; paymentLink?: string | null } | string): string | null {
+  if (typeof plan === "object" && plan.paymentLink) return plan.paymentLink;
   const planId = typeof plan === "string" ? plan : plan.id;
   const isCustom =
     typeof plan === "object"

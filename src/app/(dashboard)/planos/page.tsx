@@ -21,6 +21,7 @@ import {
   sortPlansStable,
   type PlanLineId,
 } from "@/lib/plans";
+import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 import { useBarberStore } from "@/lib/store";
 import type { Plan, Service } from "@/lib/types";
 import {
@@ -50,6 +51,7 @@ interface PlanFormState {
   startDate: string;
   endDate: string;
   line: PlanLineId;
+  paymentLink: string;
 }
 
 function emptyPlanForm(defaultBarberId = "senna"): PlanFormState {
@@ -64,6 +66,7 @@ function emptyPlanForm(defaultBarberId = "senna"): PlanFormState {
     customPrice: false,
     startDate: "",
     endDate: "",
+      paymentLink: "",
     line: "club",
   };
 }
@@ -80,6 +83,7 @@ function planToForm(plan: Plan): PlanFormState {
     customPrice: plan.customPrice,
     startDate: plan.startDate ?? "",
     endDate: plan.endDate ?? "",
+      paymentLink: plan.paymentLink || getMercadoPagoLink(plan) || "",
     line: resolvePlanLine(plan),
   };
 }
@@ -534,6 +538,11 @@ interface PlanFormModalProps {
   onClose: () => void;
 }
 
+const PLAN_MODAL_TABS: readonly SegmentedTabItem<"detalhes" | "checkout">[] = [
+  { id: "detalhes", label: "Detalhes do plano", icon: ClipboardList },
+  { id: "checkout", label: "Checkout / Links", icon: Check },
+] as const;
+
 function PlanFormModal({ plan, line, onClose }: PlanFormModalProps): ReactNode {
   const createPlan = useBarberStore((s) => s.createPlan);
   const updatePlan = useBarberStore((s) => s.updatePlan);
@@ -546,6 +555,7 @@ function PlanFormModal({ plan, line, onClose }: PlanFormModalProps): ReactNode {
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<"detalhes" | "checkout">("detalhes");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -567,7 +577,10 @@ function PlanFormModal({ plan, line, onClose }: PlanFormModalProps): ReactNode {
 
   return (
     <Modal open title={plan === null ? "Novo plano" : "Editar plano"} onClose={onClose}>
-      <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4 sm:grid-cols-2" noValidate>
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4" noValidate>
+          <SegmentedTabs items={PLAN_MODAL_TABS} activeId={activeTab} onChange={setActiveTab} layoutId="plan-modal-tabs" size="sm" />
+          
+          <div className={cn("grid gap-4 sm:grid-cols-2", activeTab === "detalhes" ? "block" : "hidden")}>
         <SelectField
           label="Profissional Responsável"
           value={form.barberId}
@@ -659,8 +672,23 @@ function PlanFormModal({ plan, line, onClose }: PlanFormModalProps): ReactNode {
           value={form.benefits}
           onChange={(e) => setForm((current) => ({ ...current, benefits: e.target.value }))}
           wrapperClassName="sm:col-span-2"
-        />
-        {error ? (
+          />
+          </div>
+
+          <div className={cn("flex flex-col gap-4", activeTab === "checkout" ? "flex" : "hidden")}>
+            <div className="rounded-lg border border-army-900/40 bg-army-950/20 p-4">
+              <h4 className="text-sm font-medium text-army-300 mb-1">Link de Pagamento (Mercado Pago, Stripe, etc)</h4>
+              <p className="text-xs text-zinc-400 mb-4">Cole o link gerado pelo seu gateway de pagamento. Ele será exibido para o cliente ao assinar este plano.</p>
+              <TextField
+                label="URL do link de pagamento"
+                placeholder="https://mpago.la/..."
+                value={form.paymentLink}
+                onChange={(e) => setForm((current) => ({ ...current, paymentLink: e.target.value }))}
+              />
+            </div>
+          </div>
+          
+          {error ? (
           <p role="alert" className="sm:col-span-2 rounded-lg border border-red-900/60 bg-red-950/40 px-3 py-2 text-xs text-red-300">
             {error}
           </p>
@@ -695,6 +723,7 @@ function ServiceFormModal({ service, onClose }: ServiceFormModalProps): ReactNod
   );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<"detalhes" | "checkout">("detalhes");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
