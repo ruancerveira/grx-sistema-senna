@@ -151,6 +151,7 @@ export function mapAppointment(row: unknown): Appointment | null {
   if (!isAppointmentStatus(status) || !isPriceKind(kind)) return null;
   return {
     id: asString(row.id),
+    barberId: asString(row.barber_id),
     clientId: asString(row.client_id),
     serviceId: asString(row.service_id),
     date: isoDateOf(row.date),
@@ -186,6 +187,7 @@ export function mapSale(row: unknown): Sale | null {
   if (!isRecord(row)) return null;
   return {
     id: asString(row.id),
+    barberId: asString(row.barber_id, "senna"),
     productId: asString(row.product_id),
     quantity: asNumber(row.quantity),
     unitCost: asNumber(row.unit_cost),
@@ -203,6 +205,7 @@ export function mapExpense(row: unknown): Expense | null {
   if (kind !== "fixa" && kind !== "variavel") return null;
   return {
     id: asString(row.id),
+    barberId: asString(row.barber_id, "senna"),
     description: asString(row.description),
     amount: asNumber(row.amount),
     kind,
