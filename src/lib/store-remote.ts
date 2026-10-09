@@ -94,7 +94,8 @@ export const staffSnapshotSchema = z.object({
       paymentMethod: z.string().optional(),
       feeAmount: money.optional(),
       netPrice: money.optional(),
-      createdAt: z.string(),
+        barberId: z.string().optional(),
+        createdAt: z.string(),
     }),
   ),
   products: z.array(
@@ -133,7 +134,8 @@ export const staffSnapshotSchema = z.object({
       category: z.string(),
       date: z.string(),
       recurring: z.boolean().default(false),
-      createdAt: z.string(),
+        barberId: z.string().optional(),
+        createdAt: z.string(),
     }),
   ),
   audit: z.array(
