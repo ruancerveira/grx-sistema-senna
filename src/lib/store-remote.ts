@@ -38,7 +38,7 @@ const barberRowSchema = z.object({
 
 const serviceRowSchema = z.object({
   id: z.string(),
-  barberId: z.string().optional(),
+  barberId: z.string().nullable().optional(),
   name: z.string(),
   price: money,
   durationMin: z.number(),
@@ -47,7 +47,7 @@ const serviceRowSchema = z.object({
 
 const occupancyRowSchema = z.object({
   id: z.string(),
-  barberId: z.string().optional(),
+  barberId: z.string().nullable().optional(),
   date: z.string(),
   time: z.string(),
   serviceId: z.string(),
@@ -94,7 +94,7 @@ export const staffSnapshotSchema = z.object({
       paymentMethod: z.string().optional(),
       feeAmount: money.optional(),
       netPrice: money.optional(),
-        barberId: z.string().optional(),
+        barberId: z.string().nullable().optional(),
         createdAt: z.string(),
     }),
   ),
@@ -122,7 +122,7 @@ export const staffSnapshotSchema = z.object({
       feeAmount: money.optional(),
       netPrice: money.optional(),
       soldAt: z.string(),
-      barberId: z.string().optional(),
+      barberId: z.string().nullable().optional(),
     }),
   ),
   expenses: z.array(
@@ -134,7 +134,7 @@ export const staffSnapshotSchema = z.object({
       category: z.string(),
       date: z.string(),
       recurring: z.boolean().default(false),
-        barberId: z.string().optional(),
+        barberId: z.string().nullable().optional(),
         createdAt: z.string(),
     }),
   ),

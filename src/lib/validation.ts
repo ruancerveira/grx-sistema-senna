@@ -86,7 +86,7 @@ export type AgendaClosureInput = z.infer<typeof agendaClosureSchema>;
 
 export const planRowSchema = z.object({
   id: z.string().min(1),
-  barberId: z.string().optional(),
+  barberId: z.string().nullable().optional(),
   name: z.string(),
   description: z.string(),
   price: money,
@@ -101,7 +101,7 @@ export const planRowSchema = z.object({
 
 export const planSchema = z
   .object({
-    barberId: z.string().optional(),
+    barberId: z.string().nullable().optional(),
     name: z.string().trim().min(2, "Nome do plano é obrigatório").max(80).transform(sanitizeHtml),
     description: z.string().trim().min(3, "Descrição muito curta").max(300).transform(sanitizeHtml),
     price: z.preprocess(
@@ -141,7 +141,7 @@ export const planSchema = z
   );
 
 export const serviceSchema = z.object({
-  barberId: z.string().optional(),
+  barberId: z.string().nullable().optional(),
   name: z.string().trim().min(2, "Nome do serviço é obrigatório").max(80),
   price: money.refine((v) => v > 0, "Preço deve ser maior que zero"),
   durationMin: z
@@ -172,7 +172,7 @@ export const publicBookingSchema = z.object({
 });
 
 export const appointmentSchema = z.object({
-  barberId: z.string().optional(),
+  barberId: z.string().nullable().optional(),
   clientId: z.string().min(1, "Selecione um cliente"),
   serviceId: z.string().min(1, "Selecione um serviço"),
   date: isoDate,
@@ -206,7 +206,7 @@ export const saleSchema = z.object({
     .number()
     .min(0.01, "Quantidade mínima é 0,01")
     .max(999999, "Quantidade acima do limite permitido"),
-  barberId: z.string().trim().min(1).optional(),
+  barberId: z.string().trim().min(1).nullable().optional(),
   paymentMethod: z.string().trim().optional(),
 });
 
