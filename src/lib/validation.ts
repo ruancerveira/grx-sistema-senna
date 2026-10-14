@@ -94,7 +94,7 @@ export const planRowSchema = z.object({
   benefits: z.array(z.string()),
   active: z.boolean(),
   customPrice: z.boolean().default(false),
-  paymentLink: z.string().trim().url("Link inválido").nullable().optional().or(z.literal('')),
+  paymentLink: z.string().nullable().optional(),
   startDate: z.string().nullable().optional(),
   endDate: z.string().nullable().optional(),
   createdAt: z.string(),
@@ -118,7 +118,20 @@ export const planSchema = z
     benefits: z.array(z.string().trim().min(1)).max(12),
     active: z.boolean(),
     customPrice: z.boolean().default(false),
-  paymentLink: z.string().trim().url("Link inválido").nullable().optional().or(z.literal('')),
+    paymentLink: z
+      .preprocess((v) => {
+        if (v === null || v === undefined || v === "") return null;
+        if (typeof v === "string") {
+          const trimmed = v.trim();
+          if (!trimmed) return null;
+          if (!/^https?:\/\//i.test(trimmed)) {
+            return `https://${trimmed}`;
+          }
+          return trimmed;
+        }
+        return v;
+      }, z.string().url("Link de pagamento inválido").nullable().optional())
+      .optional(),
     startDate: z.preprocess(
       (v) => (v === "" || v === undefined ? null : v),
       isoDate.nullable().optional()

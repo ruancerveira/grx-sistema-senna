@@ -473,13 +473,12 @@ export function CustomerPortal(): ReactNode {
     (a) => a.status === "agendado" || a.status === "confirmado",
   ).length;
 
+  const effectiveBarberId = preferredBarberId || (activeBarbers[0]?.id ?? "senna");
+
   const resolvedPlans = useMemo(() => {
-    if (!preferredBarberId) {
-      return [];
-    }
     const plans = portalPlans.length > 0 ? portalPlans : plansFromStore;
-    return plans.filter((p) => (p.barberId ?? "senna") === preferredBarberId);
-  }, [portalPlans, plansFromStore, preferredBarberId]);
+    return plans.filter((p) => (p.barberId ?? "senna") === effectiveBarberId);
+  }, [portalPlans, plansFromStore, effectiveBarberId]);
 
   const clientPlan = useMemo(() => {
     if (!clientPlanId && !clientSubscription) return null;
@@ -1130,6 +1129,9 @@ export function CustomerPortal(): ReactNode {
                   clientPlanId={clientPlanId}
                   clientName={identifiedName}
                   clientPhone={identifiedPhone || undefined}
+                  barbers={activeBarbers}
+                  selectedBarberId={effectiveBarberId}
+                  onSelectBarber={handleUpdatePreferredBarber}
                 />
               </motion.div>
             )}

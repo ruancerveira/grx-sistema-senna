@@ -9,7 +9,7 @@ import {
 import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 
 export async function startMercadoPagoCheckout(input: {
-  plan: { id: string; name?: string; customPrice?: boolean };
+  plan: { id: string; name?: string; customPrice?: boolean; paymentLink?: string | null };
   customerEmail: string;
   customerName?: string;
   customerCpf?: string;

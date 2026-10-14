@@ -10,15 +10,18 @@ import { PixPaymentModal } from "@/components/billing/pix-payment-modal";
 import { PlanConfirmModal } from "@/components/billing/plan-confirm-modal";
 import { startPixPayment, startMercadoPagoCheckout } from "@/lib/mercadopago/client";
 import { resolvePlanLine, sortPlansStable } from "@/lib/plans";
-import type { Plan } from "@/lib/types";
+import type { Barber, Plan } from "@/lib/types";
 import type { PixPaymentResponse } from "@/lib/validation";
-import { formatBRL } from "@/lib/utils";
+import { formatBRL, cn } from "@/lib/utils";
 
 interface CustomerPlansTabProps {
   plans: Plan[];
   clientPlanId: string | null;
   clientName: string;
   clientPhone?: string;
+  barbers?: Barber[];
+  selectedBarberId?: string | null;
+  onSelectBarber?: (barberId: string) => void;
 }
 
 type PlanCategoryFilter = "all" | "club" | "premium" | "deluxe" | "custom";
@@ -28,6 +31,9 @@ export function CustomerPlansTab({
   clientPlanId,
   clientName,
   clientPhone,
+  barbers,
+  selectedBarberId,
+  onSelectBarber,
 }: CustomerPlansTabProps): ReactNode {
   const activePlans = useMemo(
     () => sortPlansStable(plans.filter((plan) => plan.active)),
@@ -108,7 +114,12 @@ export function CustomerPlansTab({
     setErrorMessage(null);
 
     const result = await startMercadoPagoCheckout({
-      plan: { id: selectedPlan.id, name: selectedPlan.name, customPrice: selectedPlan.customPrice },
+      plan: {
+        id: selectedPlan.id,
+        name: selectedPlan.name,
+        customPrice: selectedPlan.customPrice,
+        paymentLink: selectedPlan.paymentLink,
+      },
       customerName: formData.name,
       customerCpf: formData.cpf,
       customerEmail: formData.email,
@@ -129,14 +140,6 @@ export function CustomerPlansTab({
     window.open(result.url, "_blank", "noopener"); // abre no navegador seguro do sistema
   }
 
-  if (activePlans.length === 0) {
-    return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-sm text-zinc-400">
-        Nenhum plano disponível no momento.
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -144,7 +147,44 @@ export function CustomerPlansTab({
         description="Cortes recorrentes com valor fixo, agendamento a R$ 0,00 e vantagens exclusivas no Studio Senna."
       />
 
-      {/* Categorias no Estilo Militar do Studio Senna */}
+      {/* Seletor de Barbeiro dos Planos */}
+      {barbers && barbers.length > 1 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-ink-900/80 p-3.5 backdrop-blur-md">
+          <div className="space-y-0.5">
+            <span className="text-xs font-semibold text-zinc-200">Escolha o Profissional:</span>
+            <p className="text-[11px] text-zinc-400">Cada barbeiro possui sua própria tabela de planos e benefícios.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {barbers.map((b) => {
+              const isSelected = (selectedBarberId || "senna") === b.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => onSelectBarber?.(b.id)}
+                  className={cn(
+                    "rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5",
+                    isSelected
+                      ? "bg-army-600 text-white shadow-md shadow-army-950/40 border border-army-500/50"
+                      : "bg-ink-800/80 text-zinc-400 hover:bg-ink-700 hover:text-white border border-white/5"
+                  )}
+                >
+                  <span className={cn("h-1.5 w-1.5 rounded-full", isSelected ? "bg-white" : "bg-zinc-500")} />
+                  {b.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activePlans.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-sm text-zinc-400">
+          Nenhum plano disponível para o profissional selecionado no momento.
+        </div>
+      ) : (
+        <>
+          {/* Categorias no Estilo Militar do Studio Senna */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-black/40 p-1.5 backdrop-blur-md">
         <button
           type="button"
@@ -305,6 +345,8 @@ export function CustomerPlansTab({
           );
         })}
       </div>
+      </>
+      )}
 
       {/* Modal de Confirmação Oficial */}
       <PlanConfirmModal

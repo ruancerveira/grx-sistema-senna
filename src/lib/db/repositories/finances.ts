@@ -13,6 +13,7 @@ export interface RawPlan {
   benefits: string[] | null;
   active: boolean;
   custom_price: boolean | null;
+  payment_link?: string | null;
   start_date: string | null;
   end_date: string | null;
   created_at: string;
@@ -63,6 +64,7 @@ export function mapPlan(p: RawPlan): Plan {
     benefits: Array.isArray(p.benefits) ? p.benefits : [],
     active: Boolean(p.active),
     customPrice: Boolean(p.custom_price),
+    paymentLink: p.payment_link ?? null,
     startDate: p.start_date ?? null,
     endDate: p.end_date ?? null,
     createdAt: p.created_at,
@@ -115,7 +117,7 @@ export async function insertPlan(actor: string, input: PlanInput, id?: string): 
     benefits: input.benefits,
     active: input.active,
     custom_price: input.customPrice,
-      payment_link: (input as any).paymentLink,
+    payment_link: input.paymentLink ?? null,
     start_date: input.startDate,
     end_date: input.endDate,
   });
@@ -132,7 +134,7 @@ export async function patchPlan(actor: string, id: string, input: PlanInput): Pr
     benefits: input.benefits,
     active: input.active,
     custom_price: input.customPrice,
-      payment_link: (input as any).paymentLink,
+    payment_link: input.paymentLink ?? null,
     start_date: input.startDate,
     end_date: input.endDate,
   };

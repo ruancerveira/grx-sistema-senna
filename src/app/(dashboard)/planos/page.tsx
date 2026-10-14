@@ -106,6 +106,7 @@ function parsePlanForm(form: PlanFormState): PlanInput | string {
     customPrice: form.customPrice,
     startDate: form.startDate.trim() === "" ? null : form.startDate.trim(),
     endDate: form.endDate.trim() === "" ? null : form.endDate.trim(),
+    paymentLink: form.paymentLink.trim() || null,
     line: form.line,
   });
   if (!parsed.success) return firstZodError(parsed.error);
