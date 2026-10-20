@@ -18,6 +18,15 @@ export async function GET(
     return jsonFail("ID de pagamento inválido.", 400);
   }
 
+  if (id.startsWith("direct_pix_")) {
+    return jsonOk({
+      paymentId: id,
+      status: "approved",
+      statusDetail: "pix_direto",
+      approved: true,
+    });
+  }
+
   try {
     const result = await syncPaymentById(id);
     return jsonOk({

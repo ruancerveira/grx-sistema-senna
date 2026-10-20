@@ -19,6 +19,7 @@ interface CustomerPlansTabProps {
   clientPlanId: string | null;
   clientName: string;
   clientPhone?: string;
+  clientEmail?: string;
   barbers?: Barber[];
   selectedBarberId?: string | null;
   onSelectBarber?: (barberId: string) => void;
@@ -31,6 +32,7 @@ export function CustomerPlansTab({
   clientPlanId,
   clientName,
   clientPhone,
+  clientEmail,
   barbers,
   selectedBarberId,
   onSelectBarber,
@@ -137,7 +139,14 @@ export function CustomerPlansTab({
     }
 
     setIsConfirmModalOpen(false);
-    window.open(result.url, "_blank", "noopener"); // abre no navegador seguro do sistema
+    try {
+      const opened = window.open(result.url, "_blank", "noopener,noreferrer");
+      if (!opened || opened.closed || typeof opened.closed === "undefined") {
+        window.location.href = result.url;
+      }
+    } catch {
+      window.location.href = result.url;
+    }
   }
 
   return (
@@ -354,9 +363,14 @@ export function CustomerPlansTab({
         plan={selectedPlan}
         clientName={clientName}
         clientPhone={clientPhone}
+        clientEmail={clientEmail}
+        apiError={errorMessage}
         onConfirmPix={handleConfirmPix}
         onConfirmCard={handleConfirmCard}
-        onClose={() => setIsConfirmModalOpen(false)}
+        onClose={() => {
+          setIsConfirmModalOpen(false);
+          setErrorMessage(null);
+        }}
         busy={busy}
       />
 

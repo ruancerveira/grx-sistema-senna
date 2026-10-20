@@ -67,7 +67,9 @@ describe("Domain: Subscriptions & MP", () => {
         payment_method: "credit",
         fee_amount: 10, // 10% de 100 = 10
         net_price: 90,  // 100 - 10 = 90
-        
+        plan_canceled_at: null,
+        plan_start_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        plan_end_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       }));
       expect(clientChain.eq).toHaveBeenCalledWith("id", "cli-123");
     });
@@ -192,7 +194,7 @@ describe("Domain: Subscriptions & MP", () => {
   describe("listSubscriptions com Alias", () => {
     it("deve buscar assinaturas com alias in('senna', 'barbearia-caio') quando barberId for 'senna' e normalizar barberId para 'senna'", async () => {
       const mockRows = [
-        { id: "sub-1", barber_id: "barbearia-caio", plan_id: "p-1", amount: 100, status: "active", created_at: "2026-01-01" },
+        { id: "sub-1", barber_id: "barbearia-caio", plan_id: "p-1", amount: 100, status: "active", created_at: "2026-01-01", customer_phone: "11999999999" },
         { id: "sub-2", barber_id: "senna", plan_id: "p-2", amount: 150, status: "active", created_at: "2026-02-01" },
       ];
       const chain = makeChain(mockRows);
@@ -203,6 +205,7 @@ describe("Domain: Subscriptions & MP", () => {
       expect(chain.in).toHaveBeenCalledWith("barber_id", ["senna", "barbearia-caio"]);
       expect(result).toHaveLength(2);
       expect(result[0].barberId).toBe("senna"); // Normalizado de 'barbearia-caio' para 'senna'
+      expect(result[0].customerPhone).toBe("11999999999");
       expect(result[1].barberId).toBe("senna");
     });
   });

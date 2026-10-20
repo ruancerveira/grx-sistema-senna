@@ -1,6 +1,15 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { motion } from "framer-motion";
 import {
   CalendarPlus,
@@ -85,6 +94,7 @@ export default function ClientsPage(): ReactNode {
   const archiveClient = useBarberStore((s) => s.archiveClient);
 
   const [search, setSearch] = useState<string>("");
+  const deferredSearch = useDeferredValue(search);
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -94,6 +104,23 @@ export default function ClientsPage(): ReactNode {
     null,
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const showToast = useCallback((msg: string, duration = 3500) => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    setToastMessage(msg);
+    toastTimeoutRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimeoutRef.current = null;
+    }, duration);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    };
+  }, []);
+
   const [cancelingClient, setCancelingClient] = useState<Client | null>(null);
   const [cancelBusy, setCancelBusy] = useState<boolean>(false);
   const [form, setForm] = useState<ClientFormState>(emptyClientForm());
@@ -102,8 +129,20 @@ export default function ClientsPage(): ReactNode {
   const [chargeError, setChargeError] = useState<string | null>(null);
   const [chargingId, setChargingId] = useState<string | null>(null);
 
+  const planMap = useMemo(() => new Map<string, string>(plans.map((p) => [p.id, p.name])), [plans]);
+
+  const visitCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of appointments) {
+      if (a.status === "concluido") {
+        map.set(a.clientId, (map.get(a.clientId) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [appointments]);
+
   const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = deferredSearch.trim().toLowerCase();
     const base = [...clients].filter((c) => c.active !== false).sort((a, b) =>
       a.name.localeCompare(b.name, "pt-BR"),
     );
@@ -115,17 +154,16 @@ export default function ClientsPage(): ReactNode {
         (c.email && c.email.toLowerCase().includes(term)) ||
         (c.address && c.address.toLowerCase().includes(term)),
     );
-  }, [clients, search]);
+  }, [clients, deferredSearch]);
 
-  const planName = (planId: string | null): string | null => {
+  const planName = useCallback((planId: string | null): string | null => {
     if (planId === null) return null;
-    return plans.find((p) => p.id === planId)?.name ?? null;
-  };
+    return planMap.get(planId) ?? null;
+  }, [planMap]);
 
-  const visitCount = (clientId: string): number =>
-    appointments.filter(
-      (a) => a.clientId === clientId && a.status === "concluido",
-    ).length;
+  const visitCount = useCallback((clientId: string): number => {
+    return visitCountMap.get(clientId) ?? 0;
+  }, [visitCountMap]);
 
   function openCreate(): void {
     setEditingId(null);
@@ -208,10 +246,9 @@ export default function ClientsPage(): ReactNode {
       }
       await useBarberStore.getState().pullStaffState();
       setCancelingClient(null);
-      setToastMessage(
+      showToast(
         "Plano cancelado com sucesso. Serviços restantes mantidos gratuitamente até o fim da vigência.",
       );
-      setTimeout(() => setToastMessage(null), 3500);
     } catch {
       setChargeError("Falha de comunicação ao cancelar plano.");
     } finally {
@@ -268,12 +305,11 @@ export default function ClientsPage(): ReactNode {
       return;
     }
     setModalOpen(false);
-    setToastMessage(
+    showToast(
       editingId === null
         ? "Cliente cadastrado com sucesso!"
         : "Dados do cliente atualizados.",
     );
-    setTimeout(() => setToastMessage(null), 3500);
   }
 
   async function chargePlan(client: Client): Promise<void> {
@@ -317,8 +353,7 @@ export default function ClientsPage(): ReactNode {
       return;
     }
     setDeletingId(null);
-    setToastMessage(isArchiving ? `Cliente "${clientName}" arquivado com sucesso.` : `Cliente "${clientName}" removido com sucesso.`);
-    setTimeout(() => setToastMessage(null), 4000);
+    showToast(isArchiving ? `Cliente "${clientName}" arquivado com sucesso.` : `Cliente "${clientName}" removido com sucesso.`, 4000);
   }
 
   const deletingClient =

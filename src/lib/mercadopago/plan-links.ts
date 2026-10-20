@@ -18,6 +18,18 @@ export const MERCADOPAGO_PLAN_LINKS: Record<string, string> = {
   "plan-full-2x": "https://mpago.la/1ibXjqt", // Deluxe 2x R$ 180,00
   "plan-full-3x": "https://mpago.la/2EK6dS2", // Deluxe 3x R$ 250,00
   "plan-full-4x": "https://mpago.la/2iNXC51", // Deluxe 4x R$ 380,00
+
+  // -- Will Senna (barber-2) -------------------------------------------
+  "plan-86170a08-a685-4fba-a89b-63e78566759a": "https://mpago.la/1vf3NZM", // Club 2x
+  "plan-5de96e3d-b3b7-4c3d-adae-2f0db87cd1b2": "https://mpago.la/2Lmrmar", // Club 3x
+  "plan-af6c861b-4719-4057-8ed7-31d2f1e5634c": "https://mpago.la/2HGf96k", // Club 4x
+  "plan-28b7227b-cc4f-4b23-9e77-ba8cefd7484e": "https://mpago.la/2xP2RJC", // Premium 2x
+  "plan-bc171425-bf2b-4aee-a63d-b718a831fac6": "https://mpago.la/2tx6z6i", // Premium 3x
+  "plan-aef53323-f1ed-48bd-8ea3-5ce5ac9fc9cb": "https://mpago.la/2C2d8qD", // Premium 4x
+  "plan-feac9b2d-2d49-4543-8219-bb47df869845": "https://mpago.la/2Tj5vTG", // Deluxe 2x
+  "plan-b051facf-3c7a-4132-928b-4eab122eb3d9": "https://mpago.la/1ohgagQ", // Deluxe 3x
+  "plan-03d34d57-2593-4a5f-a087-a94b37be8e0e": "https://mpago.la/1jUZvuj", // Deluxe 4x
+  "plan-44137bc2-771e-4b99-a636-f9fea0376153": "https://mpago.la/2vxFTS1", // Personalizado Will
 } as const;
 
 /**

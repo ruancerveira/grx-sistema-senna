@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Pencil, Trash2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -37,15 +37,7 @@ interface TimeSlotBoardProps {
   completingId?: string | null;
 }
 
-function clientNameOf(clients: readonly Client[], id: string): string {
-  return clients.find((client) => client.id === id)?.name ?? "Cliente removido";
-}
-
-function serviceOf(services: readonly Service[], id: string): Service | undefined {
-  return services.find((service) => service.id === id);
-}
-
-export function TimeSlotBoard({
+export const TimeSlotBoard = memo(function TimeSlotBoard({
   items,
   variant,
   selectedTime = null,
@@ -60,7 +52,9 @@ export function TimeSlotBoard({
   onRemoveClosure,
   completingId,
 }: TimeSlotBoardProps): ReactNode {
-  const selectable = new Set(selectableStarts ?? []);
+  const selectable = useMemo(() => new Set(selectableStarts ?? []), [selectableStarts]);
+  const clientsMap = useMemo(() => new Map<string, Client>(clients.map((c) => [c.id, c])), [clients]);
+  const servicesMap = useMemo(() => new Map<string, Service>(services.map((s) => [s.id, s])), [services]);
 
   return (
     <div className="space-y-2">
@@ -86,7 +80,7 @@ export function TimeSlotBoard({
                 selected={selectedTime === item.start}
                 variant={variant}
                 pickable={variant === "manage" || selectable.has(item.start)}
-                onSelect={() => onSelectFree(item.start)}
+                onSelect={onSelectFree}
               />
             ) : item.kind === "closure" ? (
               <ClosureSlot item={item} onRemove={onRemoveClosure} />
@@ -94,8 +88,8 @@ export function TimeSlotBoard({
               <BusySlot
                 item={item}
                 variant={variant}
-                clients={clients}
-                services={services}
+                clientsMap={clientsMap}
+                servicesMap={servicesMap}
                 onSelectBusy={onSelectBusy}
                 onComplete={onComplete}
                 onCancel={onCancel}
@@ -108,9 +102,15 @@ export function TimeSlotBoard({
       </motion.ol>
     </div>
   );
-}
+});
 
-function ClosureSlot({ item, onRemove }: { item: any, onRemove?: (id: string) => void }) {
+const ClosureSlot = memo(function ClosureSlot({
+  item,
+  onRemove,
+}: {
+  item: any;
+  onRemove?: (id: string) => void;
+}) {
   return (
     <div
       className="relative ml-16 flex rounded-xl overflow-hidden border border-amber-500/20 bg-amber-500/5 shadow-inner group transition-colors hover:bg-amber-500/10"
@@ -140,9 +140,9 @@ function ClosureSlot({ item, onRemove }: { item: any, onRemove?: (id: string) =>
       </div>
     </div>
   );
-}
+});
 
-function FreeSlot({
+const FreeSlot = memo(function FreeSlot({
   start,
   selected,
   variant,
@@ -153,7 +153,7 @@ function FreeSlot({
   selected: boolean;
   variant: "manage" | "pick";
   pickable: boolean;
-  onSelect: () => void;
+  onSelect: (time: string) => void;
 }): ReactNode {
   const label =
     variant === "pick"
@@ -167,7 +167,7 @@ function FreeSlot({
   return (
     <button
       type="button"
-      onClick={onSelect}
+      onClick={() => onSelect(start)}
       disabled={!pickable}
       aria-pressed={selected}
       className={cn(
@@ -207,13 +207,13 @@ function FreeSlot({
       </span>
     </button>
   );
-}
+});
 
-function BusySlot({
+const BusySlot = memo(function BusySlot({
   item,
   variant,
-  clients,
-  services,
+  clientsMap,
+  servicesMap,
   onSelectBusy,
   onComplete,
   onCancel,
@@ -222,8 +222,8 @@ function BusySlot({
 }: {
   item: Extract<TimelineItem | PublicTimelineItem, { kind: "busy" }>;
   variant: "manage" | "pick";
-  clients: readonly Client[];
-  services: readonly Service[];
+  clientsMap: Map<string, Client>;
+  servicesMap: Map<string, Service>;
   onSelectBusy?: (appointment: Appointment) => void;
   onComplete?: (id: string) => void;
   onCancel?: (id: string) => void;
@@ -254,8 +254,9 @@ function BusySlot({
   }
 
   const appointment = item.appointment;
-  const service = serviceOf(services, appointment.serviceId);
-  const client = clients.find((c) => c.id === appointment.clientId);
+  const service = servicesMap.get(appointment.serviceId);
+  const client = clientsMap.get(appointment.clientId);
+  const clientName = client?.name ?? "Cliente removido";
   const today = todayISO();
   const hasPlan = Boolean(client?.planId);
   const isExpiredPlan = hasPlan && Boolean(client?.planEndDate) && client!.planEndDate!.slice(0, 10) < today;
@@ -278,7 +279,7 @@ function BusySlot({
             <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
               <span className="h-1.5 w-1.5 rounded-full bg-zinc-500 shrink-0" />
               <p className="truncate text-sm font-semibold text-white tracking-tight">
-                {clientNameOf(clients, appointment.clientId)}
+                {clientName}
               </p>
               {isBirthday && (
                 <span className="inline-flex items-center rounded-md border border-fuchsia-500/40 bg-fuchsia-500/15 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-300 shrink-0 shadow-[0_0_8px_rgba(217,70,239,0.2)]">
@@ -366,9 +367,9 @@ function BusySlot({
       </div>
     </article>
   );
-}
+});
 
-function TimeRail({
+const TimeRail = memo(function TimeRail({
   time,
   tone,
 }: {
@@ -390,4 +391,4 @@ function TimeRail({
       {time}
     </div>
   );
-}
+});

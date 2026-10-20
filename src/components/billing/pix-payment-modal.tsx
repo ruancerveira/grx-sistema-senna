@@ -28,9 +28,11 @@ export function PixPaymentModal({
   const [isApproved, setIsApproved] = useState<boolean>(false);
   const [pollingError, setPollingError] = useState<string | null>(null);
 
-  // Efeito de polling contínuo para verificar a compensação do Pix
+  const isDirectPix = pixData?.paymentId?.startsWith("direct_pix_") ?? false;
+
+  // Efeito de polling contínuo para verificar a compensação do Pix (Mercado Pago apenas)
   useEffect(() => {
-    if (!isOpen || !pixData?.paymentId || isApproved) return;
+    if (!isOpen || !pixData?.paymentId || isApproved || isDirectPix) return;
 
     let isMounted = true;
     const interval = setInterval(async () => {
@@ -54,7 +56,7 @@ export function PixPaymentModal({
       isMounted = false;
       clearInterval(interval);
     };
-  }, [isOpen, pixData?.paymentId, isApproved, onPaymentSuccess]);
+  }, [isOpen, pixData?.paymentId, isApproved, isDirectPix, onPaymentSuccess]);
 
   async function handleCopy(): Promise<void> {
     if (!pixData?.qrCode) return;
@@ -127,12 +129,28 @@ export function PixPaymentModal({
                 </p>
               </div>
 
+              {/* Box de Informações do Favorecido quando for Pix Direto */}
+              {pixData.receiverInfo && (
+                <div className="rounded-2xl border border-army-500/30 bg-army-950/50 p-3.5 text-xs text-left space-y-1.5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-army-300">Favorecido (Conta Will Senna):</span>
+                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-army-900/80 text-army-300 border border-army-600/40">
+                      {pixData.receiverInfo.bank ?? "Mercado Pago"}
+                    </span>
+                  </div>
+                  <p className="text-white font-medium text-sm">{pixData.receiverInfo.name}</p>
+                  <p className="text-zinc-400 text-xs">
+                    Chave Pix: <strong className="text-zinc-200 select-all font-mono">{pixData.receiverInfo.key}</strong>
+                  </p>
+                </div>
+              )}
+
               {/* QR Code Container */}
               <div className="relative mx-auto flex w-fit flex-col items-center justify-center rounded-2xl border border-army-500/20 bg-white p-4 shadow-inner">
                 {pixData.qrCodeBase64 ? (
                   <img
                     src={`data:image/png;base64,${pixData.qrCodeBase64}`}
-                    alt="QR Code Pix do Mercado Pago"
+                    alt="QR Code Pix"
                     className="h-48 w-48 object-contain"
                   />
                 ) : (
@@ -142,14 +160,31 @@ export function PixPaymentModal({
                 )}
               </div>
 
-              {/* Status de Polling em Tempo Real */}
-              <div className="flex items-center justify-center gap-2 rounded-xl border border-army-500/20 bg-army-950/40 py-2.5 px-3 text-xs text-zinc-300">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-army-400 opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-army-500" />
-                </span>
-                <span>Aguardando confirmação bancária em tempo real...</span>
-              </div>
+              {/* Status de Polling ou Botão de Conclusão Direta */}
+              {isDirectPix ? (
+                <div className="pt-2">
+                  <Button
+                    type="button"
+                    size="lg"
+                    onClick={() => {
+                      setIsApproved(true);
+                      onPaymentSuccess?.();
+                    }}
+                    className="w-full bg-army-600 hover:bg-army-500 text-white font-semibold py-3 rounded-xl shadow-lg shadow-army-950/60 active:scale-[0.98] transition-all cursor-pointer"
+                  >
+                    <Check className="mr-2 h-4 w-4" />
+                    Concluir · Já Realizei o Pix
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-army-500/20 bg-army-950/40 py-2.5 px-3 text-xs text-zinc-300">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-army-400 opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-army-500" />
+                  </span>
+                  <span>Aguardando confirmação bancária em tempo real...</span>
+                </div>
+              )}
 
               {/* Botão Pix Copia e Cola */}
               <div className="space-y-2 text-left">

@@ -217,8 +217,8 @@ export async function checkAndDispatchDuePlanPayments(): Promise<number> {
         const dueDate = sub.next_payment_date || (sub.end_date ? String(sub.end_date).slice(0, 10) : null);
         if (dueDate !== today) continue;
 
-        // Verifica se está com status pendente de confirmação de renovação
-        const isPending = sub.status === "pending";
+        // Verifica se está com status pendente de confirmação de renovação (past_due ou pending)
+        const isPending = sub.status === "past_due" || sub.status === "pending";
 
         if (!isPending) continue;
 

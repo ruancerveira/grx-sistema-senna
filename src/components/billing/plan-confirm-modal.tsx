@@ -15,6 +15,8 @@ interface PlanConfirmModalProps {
   readonly defaultMethod?: "card" | "pix";
   readonly clientName?: string;
   readonly clientPhone?: string;
+  readonly clientEmail?: string;
+  readonly apiError?: string | null;
   readonly onConfirmPix: (formData: { name: string; cpf: string; email: string; customAmount?: number; customCuts?: number; customBeards?: number; customEyebrows?: number; }) => Promise<void> | void;
   readonly onConfirmCard?: (formData: { name: string; cpf: string; email: string; customAmount?: number; customCuts?: number; customBeards?: number; customEyebrows?: number; }) => Promise<void> | void;
   readonly onClose: () => void;
@@ -27,6 +29,8 @@ export function PlanConfirmModal({
   defaultMethod = "card",
   clientName = "",
   clientPhone = "",
+  clientEmail = "",
+  apiError = null,
   onConfirmPix,
   onConfirmCard,
   onClose,
@@ -35,7 +39,7 @@ export function PlanConfirmModal({
   const [method, setMethod] = useState<"card" | "pix">(defaultMethod);
   const [pixName, setPixName] = useState<string>(clientName);
   const [pixCpf, setPixCpf] = useState<string>("");
-  const [pixEmail, setPixEmail] = useState<string>("");
+  const [pixEmail, setPixEmail] = useState<string>(clientEmail);
   const [customAmount, setCustomAmount] = useState<string>("");
   const [customCuts, setCustomCuts] = useState<string>("");
   const [customBeards, setCustomBeards] = useState<string>("");
@@ -49,8 +53,9 @@ export function PlanConfirmModal({
       setPixError(null);
       setCopiedLink(false);
       if (clientName) setPixName(clientName);
+      if (clientEmail) setPixEmail(clientEmail);
     }
-  }, [isOpen, defaultMethod, clientName]);
+  }, [isOpen, defaultMethod, clientName, clientEmail]);
 
   // Fechar com Escape
   useEffect(() => {
@@ -80,10 +85,21 @@ export function PlanConfirmModal({
     }
   }
 
+  function handleOpenCardLink(): void {
+    if (!mpLink) return;
+    try {
+      const opened = window.open(mpLink, "_blank", "noopener,noreferrer");
+      if (!opened || opened.closed || typeof opened.closed === "undefined") {
+        window.location.href = mpLink;
+      }
+    } catch {
+      window.location.href = mpLink;
+    }
+  }
+
   function handleCardConfirm(): void {
     if (hasCardLink) {
-      window.open(mpLink, "_blank", "noopener");
-      onClose();
+      handleOpenCardLink();
       return;
     }
 
@@ -98,7 +114,7 @@ export function PlanConfirmModal({
         setPixError("Informe um CPF válido com 11 dígitos.");
         return;
       }
-      if (!pixEmail.trim() || !pixEmail.includes("@")) {
+      if (!pixEmail.trim() || !pixEmail.includes("@") || !pixEmail.includes(".")) {
         setPixError("Informe um e-mail válido.");
         return;
       }
@@ -113,7 +129,7 @@ export function PlanConfirmModal({
 
       onConfirmCard({
         name: pixName.trim(),
-        cpf: pixCpf.trim(),
+        cpf: cleanDigits,
         email: pixEmail.trim(),
         customAmount: amountParsed,
         customCuts: customCuts ? parseInt(customCuts) : undefined,
@@ -136,7 +152,7 @@ export function PlanConfirmModal({
       setPixError("Informe um CPF válido com 11 dígitos.");
       return;
     }
-    if (!pixEmail.trim() || !pixEmail.includes("@")) {
+    if (!pixEmail.trim() || !pixEmail.includes("@") || !pixEmail.includes(".")) {
       setPixError("Informe um e-mail válido para envio do comprovante.");
       return;
     }
@@ -153,7 +169,7 @@ export function PlanConfirmModal({
 
     onConfirmPix({
       name: pixName.trim(),
-      cpf: pixCpf.trim(),
+      cpf: cleanDigits,
       email: pixEmail.trim(),
       customAmount: amountParsed,
       customCuts: isCustom && customCuts ? parseInt(customCuts) : undefined,
@@ -399,8 +415,11 @@ export function PlanConfirmModal({
                             />
                           </div>
                         </div>
-                        {pixError && (
-                          <p className="text-[11px] text-red-400 pt-0.5">{pixError}</p>
+                        {(pixError || apiError) && (
+                          <div className="rounded-xl border border-red-500/40 bg-red-950/60 p-2 text-xs text-red-200 flex items-start gap-1.5 animate-in fade-in">
+                            <span className="text-red-400 font-bold shrink-0">⚠️</span>
+                            <span>{pixError || apiError}</span>
+                          </div>
                         )}
                       </div>
                     )}
@@ -475,8 +494,15 @@ export function PlanConfirmModal({
                         </div>
                       )}
                     </div>
-                    {pixError && (
-                      <p className="text-[11px] text-red-400 pt-0.5">{pixError}</p>
+                    {/* Alerta de Erro Visual Unificado */}
+                    {(pixError || apiError) && (
+                      <div className="rounded-xl border border-red-500/40 bg-red-950/60 p-2.5 text-xs text-red-200 flex items-start gap-2 animate-in fade-in">
+                        <span className="text-red-400 font-bold shrink-0 mt-0.5">⚠️</span>
+                        <div className="flex-1">
+                          <p className="font-semibold text-red-300">Atenção</p>
+                          <p className="mt-0.5">{pixError || apiError}</p>
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
@@ -485,26 +511,50 @@ export function PlanConfirmModal({
                 <div className="space-y-2 pt-2">
                   {isCard ? (
                     hasCardLink ? (
-                      <a
-                        href={mpLink}
-                        target="_blank"
-                        rel="noopener"
-                        onClick={() => onClose()}
-                        className="flex items-center justify-center gap-2 w-full h-11 px-4 rounded-xl bg-army-600 hover:bg-army-500 text-white font-medium text-sm transition-colors shadow-md shadow-army-950/40 cursor-pointer text-center"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                        Pagar no Mercado Pago (Navegador Seguro)
-                      </a>
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={handleOpenCardLink}
+                          className="flex items-center justify-center gap-2 w-full h-11 px-4 rounded-xl bg-army-600 hover:bg-army-500 text-white font-medium text-sm transition-colors shadow-md shadow-army-950/40 cursor-pointer text-center active:scale-[0.98]"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          Pagar no Mercado Pago (Navegador Seguro)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyCardLink()}
+                          className="flex items-center justify-center gap-2 w-full h-9 px-3 rounded-lg border border-white/10 bg-white/[0.04] text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+                        >
+                          {copiedLink ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              <span className="text-emerald-400 font-medium">Link do cartão copiado com sucesso!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5 text-zinc-400" />
+                              <span>Copiar link se preferir abrir no navegador</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     ) : (
-                      <Button
-                        variant="primary"
-                        size="lg"
-                        className="w-full"
-                        disabled={!isCustom}
-                        onClick={handleCardConfirm}
-                      >
-                        Confirmar e ir para o Pagamento
-                      </Button>
+                      <div className="space-y-2">
+                        <Button
+                          variant="primary"
+                          size="lg"
+                          className="w-full"
+                          disabled={!isCustom}
+                          onClick={handleCardConfirm}
+                        >
+                          Confirmar e ir para o Pagamento
+                        </Button>
+                        {!isCustom && (
+                          <p className="text-[11px] text-amber-300/90 text-center px-1">
+                            Link do cartão em sincronização. Escolha a aba <strong>Pix</strong> acima para ativação instantânea ou contate a barbearia.
+                          </p>
+                        )}
+                      </div>
                     )
                   ) : (
                     <Button

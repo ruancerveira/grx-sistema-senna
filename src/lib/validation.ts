@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isValidBrWhatsApp } from "@/lib/phone";
-import { isValidCpf } from "@/lib/cpf";
+import { cleanCpf, isValidCpf } from "@/lib/cpf";
 import { PLAN_LINE_IDS } from "@/lib/plans";
 import { APPOINTMENT_STATUSES } from "@/lib/types";
 
@@ -251,9 +251,10 @@ export const checkoutSchema = z.object({
     .transform((value) => value.toLowerCase()),
   customerName: z.string().trim().min(2, "Informe seu nome completo").max(120).optional(),
   customerCpf: z
-    .string()
-    .trim()
-    .refine(isValidCpf, "Informe um CPF válido")
+    .preprocess(
+      (v) => (typeof v === "string" ? cleanCpf(v) : v),
+      z.string().trim().refine(isValidCpf, "Informe um CPF válido"),
+    )
     .optional(),
   customerPhone: z.string().trim().max(25).optional(),
   amount: z.number().positive().max(1_000_000).optional(),
@@ -276,7 +277,10 @@ export const createPixPaymentSchema = z.object({
     .email("Informe um e-mail válido")
     .max(160)
     .transform((value) => value.toLowerCase()),
-  customerCpf: z.string().trim().refine(isValidCpf, "Informe um CPF válido"),
+  customerCpf: z.preprocess(
+    (v) => (typeof v === "string" ? cleanCpf(v) : v),
+    z.string().trim().refine(isValidCpf, "Informe um CPF válido"),
+  ),
   customerPhone: z.string().trim().max(20).optional(),
   amount: z.number().positive().max(1_000_000).optional(),
   customCuts: z.number().int().min(0).optional(),
@@ -292,6 +296,13 @@ export const pixPaymentResponseSchema = z.object({
   ticketUrl: z.string().nullable().optional(),
   expirationDate: z.string().nullable().optional(),
   amount: z.number(),
+  receiverInfo: z
+    .object({
+      name: z.string(),
+      key: z.string(),
+      bank: z.string().optional(),
+    })
+    .optional(),
 });
 
 export const paymentStatusResponseSchema = z.object({

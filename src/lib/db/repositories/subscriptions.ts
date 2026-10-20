@@ -82,11 +82,17 @@ export async function sellPlan(
     }
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+  const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
   const { error } = await db.from("clients").update({
     plan_id: planId,
     payment_method: paymentMethod,
     fee_amount: feeAmount,
     net_price: netPrice,
+    plan_start_date: today,
+    plan_end_date: nextMonth,
+    plan_canceled_at: null,
   }).eq("id", clientId);
 
   if (error) return { ok: false, error: "Falha ao vincular plano." };
@@ -300,6 +306,7 @@ export async function listSubscriptions(barberId?: string): Promise<Subscription
     planId: r.plan_id,
 
     customerEmail: r.customer_email,
+    customerPhone: r.customer_phone ?? undefined,
     mpPayerId: r.mp_payer_id,
     mpPreapprovalId: r.mp_preapproval_id,
     status: r.status as Subscription["status"],

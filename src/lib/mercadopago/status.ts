@@ -5,7 +5,7 @@ export function mapMercadoPagoStatus(status: string | undefined): SubscriptionSt
     case "authorized":
       return "active";
     case "pending":
-      return "incomplete";
+      return "past_due";
     case "paused":
       return "past_due";
     case "cancelled":

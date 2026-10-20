@@ -116,6 +116,7 @@ export interface Subscription {
   /** ID interno do plano. */
   planId: string;
   customerEmail: string | null;
+  customerPhone?: string | null;
   mpPayerId: string | null;
   mpPreapprovalId: string;
   status: SubscriptionStatus;

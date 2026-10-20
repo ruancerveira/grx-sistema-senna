@@ -1129,6 +1129,7 @@ export function CustomerPortal(): ReactNode {
                   clientPlanId={clientPlanId}
                   clientName={identifiedName}
                   clientPhone={identifiedPhone || undefined}
+                  clientEmail={identifiedEmail || undefined}
                   barbers={activeBarbers}
                   selectedBarberId={effectiveBarberId}
                   onSelectBarber={handleUpdatePreferredBarber}

@@ -15,7 +15,11 @@ export function AxonFab({ onOpen, isOpen, pendingCount = 0 }: AxonFabProps) {
 
   useEffect(() => {
     let mounted = true;
+
     async function fetchPending() {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
       try {
         const res = await fetch("/api/copilot/insights/pending");
         if (res.ok) {
@@ -31,9 +35,18 @@ export function AxonFab({ onOpen, isOpen, pendingCount = 0 }: AxonFabProps) {
 
     void fetchPending();
     const interval = setInterval(fetchPending, 30000);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void fetchPending();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     return () => {
       mounted = false;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
 
