@@ -10,6 +10,7 @@ import {
   Calendar,
   CalendarPlus,
   CheckCircle2,
+  ClipboardList,
   Clock3,
   CreditCard,
   MessageCircle,
@@ -17,6 +18,7 @@ import {
   QrCode,
   RefreshCw,
   Repeat2,
+  Scissors,
   Search,
   Sparkles,
   UserCheck,
@@ -31,13 +33,15 @@ import { Modal } from "@/components/ui/modal";
 import { StatCard } from "@/components/ui/stat-card";
 import { SUBSCRIPTIONS_ENDPOINT, useSubscriptions } from "@/components/billing/use-subscriptions";
 import { useBarberStore } from "@/lib/store";
-import type { Plan } from "@/lib/types";
+import type { Appointment, Plan } from "@/lib/types";
+import { calculatePlanQuotaUsage, getSubscriptionCycle, getServiceConsumption, type PlanQuotaUsage } from "@/lib/plans";
 import { formatBRL, formatISODate, todayISO } from "@/lib/utils";
 import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 
 export interface UnifiedSubscriber {
   id: string;
   rawId: string;
+  clientId: string | null;
   name: string;
   phone: string;
   email: string | null;
@@ -56,17 +60,26 @@ export interface UnifiedSubscriber {
   cancelRequestedAt?: string | null;
   planCanceledAt?: string | null;
   isGracePeriod?: boolean;
+  quotaUsage: PlanQuotaUsage | null;
+  cycle: { startDate: string; endDate: string };
+  cycleAppointments: Appointment[];
 }
 
 export function Recorrentistas(): ReactNode {
   const plans = useBarberStore((state) => state.plans);
   const clients = useBarberStore((state) => state.clients);
+  const appointments = useBarberStore((state) => state.appointments);
+  const services = useBarberStore((state) => state.services);
+  const barbers = useBarberStore((state) => state.barbers);
   const pullStaffState = useBarberStore((state) => state.pullStaffState);
   const { subscriptions, isLoading } = useSubscriptions();
 
   const [statusTab, setStatusTab] = useState<"active" | "pending" | "cancellations">("active");
   const [methodFilter, setMethodFilter] = useState<"todos" | "pix" | "mp">("todos");
   const [search, setSearch] = useState<string>("");
+
+  // Estado do modal de extrato de serviços do ciclo
+  const [selectedCycleSubscriber, setSelectedCycleSubscriber] = useState<UnifiedSubscriber | null>(null);
 
   // Estados do modal de cancelamento
   const [cancelTarget, setCancelTarget] = useState<UnifiedSubscriber | null>(null);
@@ -85,6 +98,8 @@ export function Recorrentistas(): ReactNode {
   const [renewingId, setRenewingId] = useState<string | null>(null);
 
   const plansMap = useMemo(() => new Map<string, Plan>(plans.map((p) => [p.id, p])), [plans]);
+  const servicesMap = useMemo(() => new Map<string, { id: string; name: string }>(services.map((s) => [s.id, s])), [services]);
+  const barbersMap = useMemo(() => new Map<string, { id: string; name: string }>(barbers.map((b) => [b.id, b])), [barbers]);
   const today = todayISO();
 
   // Unificação defensiva dos recorrentistas (Mercado Pago + PIX / Manual)
@@ -104,9 +119,9 @@ export function Recorrentistas(): ReactNode {
 
       const plan = plansMap.get(sub.planId);
       if (!plan) continue;
-      const linkedClient = email
-        ? clients.find((c) => c.email?.toLowerCase().trim() === email)
-        : null;
+      const linkedClient =
+        (email ? clients.find((c) => c.email?.toLowerCase().trim() === email) : null) ||
+        (sub.customerPhone ? clients.find((c) => c.phone.replace(/\D/g, "").endsWith(sub.customerPhone!.replace(/\D/g, "").slice(-8))) : null);
 
       let normalizedStatus: "active" | "pending" | "canceled" = "pending";
       let pendingReason: string | undefined;
@@ -130,9 +145,42 @@ export function Recorrentistas(): ReactNode {
         pendingReason = "Aguardando confirmação";
       }
 
+      const startDate = sub.startDate || sub.createdAt;
+      const cycle = getSubscriptionCycle(
+        {
+          startDate,
+          endDate: effectiveEndDate,
+          nextPaymentDate: sub.nextPaymentDate,
+          lastChargedDate: sub.lastChargedDate,
+          createdAt: sub.createdAt,
+        },
+        sub.createdAt,
+      );
+
+      const clientId = linkedClient?.id ?? null;
+      const clientAppts = clientId ? appointments.filter((a) => a.clientId === clientId) : [];
+      const cycleAppts = clientAppts
+        .filter((a) => {
+          if (cycle.startDate && a.date < cycle.startDate) return false;
+          if (cycle.endDate && a.date > cycle.endDate) return false;
+          return a.status === "concluido" || a.status === "agendado" || a.status === "confirmado";
+        })
+        .sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`));
+
+      const customDetails = {
+        cuts: sub.customCuts ?? linkedClient?.customCuts,
+        beards: sub.customBeards ?? linkedClient?.customBeards,
+        eyebrows: sub.customEyebrows ?? linkedClient?.customEyebrows,
+      };
+
+      const quotaUsage = plan
+        ? calculatePlanQuotaUsage(plan, clientAppts, customDetails, cycle.endDate, cycle.startDate)
+        : null;
+
       list.push({
         id: `mp-${sub.id}`,
         rawId: sub.id,
+        clientId,
         name: linkedClient?.name || (email ? email.split("@")[0] : "Assinante MP"),
         phone: linkedClient?.phone || "—",
         email: sub.customerEmail,
@@ -143,13 +191,16 @@ export function Recorrentistas(): ReactNode {
         status: normalizedStatus,
         pendingReason,
         nextPaymentDate: sub.nextPaymentDate,
-        startDate: sub.startDate || sub.createdAt,
+        startDate,
         endDate: effectiveEndDate,
         createdAt: sub.createdAt,
         mpPreapprovalId: sub.mpPreapprovalId,
         cancelRequestedAt: sub.cancelRequestedAt || linkedClient?.cancelRequestedAt || null,
         planCanceledAt: sub.canceledAt || linkedClient?.planCanceledAt || null,
         isGracePeriod,
+        quotaUsage,
+        cycle,
+        cycleAppointments: cycleAppts,
       });
     }
 
@@ -197,9 +248,39 @@ export function Recorrentistas(): ReactNode {
         }
       }
 
+      const startDate = client.planStartDate || client.createdAt;
+      const cycle = getSubscriptionCycle(
+        {
+          startDate,
+          endDate: client.planEndDate || null,
+          createdAt: client.createdAt,
+        },
+        client.createdAt,
+      );
+
+      const clientAppts = appointments.filter((a) => a.clientId === client.id);
+      const cycleAppts = clientAppts
+        .filter((a) => {
+          if (cycle.startDate && a.date < cycle.startDate) return false;
+          if (cycle.endDate && a.date > cycle.endDate) return false;
+          return a.status === "concluido" || a.status === "agendado" || a.status === "confirmado";
+        })
+        .sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`));
+
+      const customDetails = {
+        cuts: client.customCuts,
+        beards: client.customBeards,
+        eyebrows: client.customEyebrows,
+      };
+
+      const quotaUsage = plan
+        ? calculatePlanQuotaUsage(plan, clientAppts, customDetails, cycle.endDate, cycle.startDate)
+        : null;
+
       list.push({
         id: `manual-${client.id}`,
         rawId: client.id,
+        clientId: client.id,
         name: client.name,
         phone: client.phone,
         email: client.email,
@@ -211,17 +292,20 @@ export function Recorrentistas(): ReactNode {
         pendingReason,
         daysRemaining,
         nextPaymentDate: null,
-        startDate: client.planStartDate || client.createdAt,
+        startDate,
         endDate: client.planEndDate || null,
         cancelRequestedAt: client.cancelRequestedAt || null,
         planCanceledAt: client.planCanceledAt || null,
         isGracePeriod,
         createdAt: client.createdAt,
+        quotaUsage,
+        cycle,
+        cycleAppointments: cycleAppts,
       });
     }
 
     return list.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  }, [subscriptions, clients, plansMap, today]);
+  }, [subscriptions, clients, plansMap, appointments, today]);
 
   // Listas segmentadas por status
   const activeList = useMemo(() => unifiedList.filter((s) => s.status === "active"), [unifiedList]);
@@ -252,6 +336,13 @@ export function Recorrentistas(): ReactNode {
     () => activeList.filter((s) => s.paymentMethod === "mercadopago").length,
     [activeList],
   );
+
+  const totalCutsRemaining = useMemo(() => {
+    return activeList.reduce((sum, s) => {
+      if (!s.quotaUsage || s.quotaUsage.cutsLimit === null) return sum;
+      return sum + (s.quotaUsage.cutsRemaining ?? 0);
+    }, 0);
+  }, [activeList]);
 
   // Filtros aplicados à aba selecionada
   const displayedList = useMemo(() => {
@@ -467,10 +558,11 @@ export function Recorrentistas(): ReactNode {
           }
         />
         <StatCard
-          label="Formas de Pagamento"
-          value={`${activeList.length} ativos`}
-          icon={Banknote}
-          hint={`PIX: ${pixActiveCount} | Cartão: ${mpActiveCount}`}
+          label="Saldo de Cortes a Realizar"
+          value={`${totalCutsRemaining} cortes`}
+          icon={Scissors}
+          tone="positive"
+          hint={`Total de cortes restantes nos planos ativos`}
         />
       </motion.div>
 
@@ -651,6 +743,7 @@ export function Recorrentistas(): ReactNode {
                 <tr>
                   <th className="px-4 py-3 font-medium">Cliente / Contato</th>
                   <th className="px-4 py-3 font-medium">Plano</th>
+                  <th className="px-4 py-3 font-medium">Serviços Restantes</th>
                   <th className="px-4 py-3 font-medium">Mensalidade</th>
                   <th className="px-4 py-3 font-medium">Situação</th>
                   <th className="px-4 py-3 font-medium text-right">Ações Rápidas</th>
@@ -688,6 +781,110 @@ export function Recorrentistas(): ReactNode {
 
                       <td className="px-4 py-3">
                         <span className="font-medium text-white">{item.planName}</span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        {(() => {
+                          const quota = item.quotaUsage;
+                          if (!quota) {
+                            return <span className="text-xs text-zinc-500 font-mono">—</span>;
+                          }
+
+                          const isUnlimited = quota.cutsLimit === null;
+                          const hasBeards = Boolean(quota.beardsLimit && quota.beardsLimit > 0);
+                          const hasEyebrows = Boolean(quota.eyebrowsLimit && quota.eyebrowsLimit > 0);
+                          const isMultiService = hasBeards || hasEyebrows;
+
+                          return (
+                            <div className="space-y-1">
+                              {isUnlimited ? (
+                                <div className="flex items-center gap-1.5">
+                                  <Badge tone="army" className="text-[11px] font-semibold px-2 py-0.5">
+                                    Cortes Ilimitados
+                                  </Badge>
+                                </div>
+                              ) : isMultiService ? (
+                                <div className="flex flex-col gap-1">
+                                  {/* Cortes */}
+                                  <div className="flex items-center gap-1.5 text-xs">
+                                    <span className="text-[11px] text-zinc-400">Corte:</span>
+                                    <span
+                                      className={`font-semibold font-mono ${
+                                        (quota.cutsRemaining ?? 0) > 0 ? "text-emerald-400" : "text-amber-400"
+                                      }`}
+                                    >
+                                      {quota.cutsRemaining ?? 0} restam
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 font-mono">
+                                      ({quota.cutsUsed}/{quota.cutsLimit})
+                                    </span>
+                                  </div>
+
+                                  {/* Barbas */}
+                                  {hasBeards && (
+                                    <div className="flex items-center gap-1.5 text-xs">
+                                      <span className="text-[11px] text-zinc-400">Barba:</span>
+                                      <span
+                                        className={`font-semibold font-mono ${
+                                          (quota.beardsRemaining ?? 0) > 0 ? "text-emerald-400" : "text-amber-400"
+                                        }`}
+                                      >
+                                        {quota.beardsRemaining ?? 0} restam
+                                      </span>
+                                      <span className="text-[10px] text-zinc-500 font-mono">
+                                        ({quota.beardsUsed}/{quota.beardsLimit})
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {/* Sobrancelhas */}
+                                  {hasEyebrows && (
+                                    <div className="flex items-center gap-1.5 text-xs">
+                                      <span className="text-[11px] text-zinc-400">Sobr.:</span>
+                                      <span
+                                        className={`font-semibold font-mono ${
+                                          (quota.eyebrowsRemaining ?? 0) > 0 ? "text-emerald-400" : "text-amber-400"
+                                        }`}
+                                      >
+                                        {quota.eyebrowsRemaining ?? 0} restam
+                                      </span>
+                                      <span className="text-[10px] text-zinc-500 font-mono">
+                                        ({quota.eyebrowsUsed}/{quota.eyebrowsLimit})
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                /* Single service (Cortes) */
+                                <div>
+                                  <div className="flex items-baseline gap-1.5">
+                                    <span
+                                      className={`text-xs font-bold font-mono ${
+                                        (quota.cutsRemaining ?? 0) > 0 ? "text-emerald-400" : "text-amber-400"
+                                      }`}
+                                    >
+                                      {quota.cutsRemaining ?? 0}{" "}
+                                      {(quota.cutsRemaining ?? 0) === 1 ? "corte restante" : "cortes restantes"}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10px] text-zinc-500 font-mono">
+                                    {quota.cutsUsed} de {quota.cutsLimit} realizados no ciclo
+                                  </p>
+                                </div>
+                              )}
+
+                              {/* Botão para ver extrato do ciclo */}
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCycleSubscriber(item)}
+                                className="inline-flex items-center gap-1 text-[10px] text-army-400 hover:text-army-300 transition-colors pt-0.5 underline-offset-2 hover:underline"
+                              >
+                                <ClipboardList className="h-3 w-3" />
+                                <span>Extrato ({item.cycleAppointments.length})</span>
+                              </button>
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       <td className="px-4 py-3">
@@ -1006,6 +1203,178 @@ export function Recorrentistas(): ReactNode {
                 onClick={() => void handleSaveDates()}
               >
                 {datesSaving ? "Salvando..." : "Salvar Vigência"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Modal de Extrato de Serviços do Ciclo */}
+      <Modal
+        open={selectedCycleSubscriber !== null}
+        title="Extrato de Serviços do Ciclo"
+        onClose={() => setSelectedCycleSubscriber(null)}
+        maxWidth="max-w-lg"
+      >
+        {selectedCycleSubscriber && (
+          <div className="space-y-4">
+            {/* Informações do Assinante e Vigência */}
+            <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-500">Cliente:</span>
+                <span className="font-semibold text-white">{selectedCycleSubscriber.name}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-500">Plano:</span>
+                <span className="font-medium text-army-300">{selectedCycleSubscriber.planName}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-500">Vigência do Ciclo:</span>
+                <span className="font-mono text-zinc-300">
+                  {formatISODate(selectedCycleSubscriber.cycle.startDate)} até{" "}
+                  {formatISODate(selectedCycleSubscriber.cycle.endDate)}
+                </span>
+              </div>
+            </div>
+
+            {/* Saldo Consolidado por Cota */}
+            {selectedCycleSubscriber.quotaUsage && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {/* Cortes */}
+                <div className="rounded-xl border border-white/10 bg-zinc-950/80 p-3 text-center space-y-1">
+                  <p className="text-[10px] uppercase font-semibold text-zinc-400">Cortes</p>
+                  <p
+                    className={`text-base font-bold font-mono ${
+                      selectedCycleSubscriber.quotaUsage.cutsLimit === null ||
+                      (selectedCycleSubscriber.quotaUsage.cutsRemaining ?? 0) > 0
+                        ? "text-emerald-400"
+                        : "text-amber-400"
+                    }`}
+                  >
+                    {selectedCycleSubscriber.quotaUsage.cutsLimit === null
+                      ? "Ilimitado"
+                      : `${selectedCycleSubscriber.quotaUsage.cutsRemaining ?? 0} restante(s)`}
+                  </p>
+                  <p className="text-[10px] text-zinc-500 font-mono">
+                    {selectedCycleSubscriber.quotaUsage.cutsLimit === null
+                      ? `${selectedCycleSubscriber.quotaUsage.cutsUsed} realizados`
+                      : `${selectedCycleSubscriber.quotaUsage.cutsUsed} de ${selectedCycleSubscriber.quotaUsage.cutsLimit} usados`}
+                  </p>
+                </div>
+
+                {/* Barbas (se houver no plano) */}
+                {Boolean(
+                  selectedCycleSubscriber.quotaUsage.beardsLimit &&
+                    selectedCycleSubscriber.quotaUsage.beardsLimit > 0,
+                ) && (
+                  <div className="rounded-xl border border-white/10 bg-zinc-950/80 p-3 text-center space-y-1">
+                    <p className="text-[10px] uppercase font-semibold text-zinc-400">Barbas</p>
+                    <p
+                      className={`text-base font-bold font-mono ${
+                        (selectedCycleSubscriber.quotaUsage.beardsRemaining ?? 0) > 0
+                          ? "text-emerald-400"
+                          : "text-amber-400"
+                      }`}
+                    >
+                      {selectedCycleSubscriber.quotaUsage.beardsRemaining ?? 0} restante(s)
+                    </p>
+                    <p className="text-[10px] text-zinc-500 font-mono">
+                      {selectedCycleSubscriber.quotaUsage.beardsUsed} de{" "}
+                      {selectedCycleSubscriber.quotaUsage.beardsLimit} usados
+                    </p>
+                  </div>
+                )}
+
+                {/* Sobrancelhas (se houver no plano) */}
+                {Boolean(
+                  selectedCycleSubscriber.quotaUsage.eyebrowsLimit &&
+                    selectedCycleSubscriber.quotaUsage.eyebrowsLimit > 0,
+                ) && (
+                  <div className="rounded-xl border border-white/10 bg-zinc-950/80 p-3 text-center space-y-1">
+                    <p className="text-[10px] uppercase font-semibold text-zinc-400">Sobrancelhas</p>
+                    <p
+                      className={`text-base font-bold font-mono ${
+                        (selectedCycleSubscriber.quotaUsage.eyebrowsRemaining ?? 0) > 0
+                          ? "text-emerald-400"
+                          : "text-amber-400"
+                      }`}
+                    >
+                      {selectedCycleSubscriber.quotaUsage.eyebrowsRemaining ?? 0} restante(s)
+                    </p>
+                    <p className="text-[10px] text-zinc-500 font-mono">
+                      {selectedCycleSubscriber.quotaUsage.eyebrowsUsed} de{" "}
+                      {selectedCycleSubscriber.quotaUsage.eyebrowsLimit} usados
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Lista dos Agendamentos no Ciclo */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  Agendamentos no Ciclo Atual ({selectedCycleSubscriber.cycleAppointments.length})
+                </span>
+              </div>
+
+              {selectedCycleSubscriber.cycleAppointments.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-zinc-500">
+                  Nenhum serviço agendado ou realizado neste ciclo até o momento.
+                </div>
+              ) : (
+                <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+                  {selectedCycleSubscriber.cycleAppointments.map((appt) => {
+                    const sName = servicesMap.get(appt.serviceId)?.name || "Serviço";
+                    const bName = barbersMap.get(appt.barberId ?? "")?.name || "Profissional";
+                    const consumption = getServiceConsumption(appt.serviceId);
+                    const parts: string[] = [];
+                    if (consumption.cuts > 0) parts.push(`${consumption.cuts} corte`);
+                    if (consumption.beards > 0) parts.push(`${consumption.beards} barba`);
+                    if (consumption.eyebrows > 0) parts.push(`${consumption.eyebrows} sobrancelha`);
+
+                    return (
+                      <div
+                        key={appt.id}
+                        className="flex items-center justify-between rounded-lg border border-white/5 bg-white/[0.02] p-2.5 text-xs"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="font-semibold text-white truncate">{sName}</p>
+                          <p className="text-[11px] text-zinc-400">
+                            {formatISODate(appt.date)} às {appt.time} · {bName}
+                          </p>
+                          {parts.length > 0 && (
+                            <p className="text-[10px] text-army-300 font-mono">
+                              Consumiu: {parts.join(" + ")}
+                            </p>
+                          )}
+                        </div>
+                        <Badge
+                          tone={
+                            appt.status === "concluido"
+                              ? "success"
+                              : appt.status === "confirmado"
+                              ? "army"
+                              : "neutral"
+                          }
+                          className="shrink-0 text-[10px]"
+                        >
+                          {appt.status === "concluido"
+                            ? "Concluído"
+                            : appt.status === "confirmado"
+                            ? "Confirmado"
+                            : "Agendado"}
+                        </Badge>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Button variant="ghost" onClick={() => setSelectedCycleSubscriber(null)}>
+                Fechar
               </Button>
             </div>
           </div>

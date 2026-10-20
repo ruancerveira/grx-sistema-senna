@@ -165,6 +165,8 @@ export interface SubscriptionCycle {
  */
 export function getSubscriptionCycle(
   subscription?: {
+    startDate?: string | null;
+    endDate?: string | null;
     nextPaymentDate?: string | null;
     lastChargedDate?: string | null;
     createdAt?: string;
@@ -173,7 +175,24 @@ export function getSubscriptionCycle(
 ): SubscriptionCycle {
   const now = new Date();
 
-  // 1. Se tiver data de próxima cobrança
+  // 1. Se tiver datas explícitas de vigência (ex: plano manual ou vigência editada pelo gestor)
+  if (subscription?.endDate) {
+    const endStr = subscription.endDate.slice(0, 10);
+    if (subscription.startDate) {
+      return {
+        startDate: subscription.startDate.slice(0, 10),
+        endDate: endStr,
+      };
+    }
+    const endD = new Date(endStr + "T12:00:00Z");
+    const prevD = new Date(endD.getTime() - 30 * 24 * 60 * 60 * 1000);
+    return {
+      startDate: prevD.toISOString().slice(0, 10),
+      endDate: endStr,
+    };
+  }
+
+  // 2. Se tiver data de próxima cobrança
   if (subscription?.nextPaymentDate) {
     const nextDateStr = subscription.nextPaymentDate.slice(0, 10);
     if (subscription.lastChargedDate) {
@@ -191,7 +210,7 @@ export function getSubscriptionCycle(
     };
   }
 
-  // 2. Se tiver data base (última cobrança, criação da subscription ou cadastro)
+  // 3. Se tiver data base (última cobrança, criação da subscription ou cadastro)
   const baseDateStr =
     subscription?.lastChargedDate || subscription?.createdAt || fallbackCreatedAt;
   if (baseDateStr) {
@@ -209,7 +228,7 @@ export function getSubscriptionCycle(
     };
   }
 
-  // 3. Fallback defensivo
+  // 4. Fallback defensivo
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   return {
@@ -263,6 +282,20 @@ export function getServiceConsumption(serviceId: string): {
   if (sId === "srv-corte") return { cuts: 1, beards: 0, eyebrows: 0 };
   if (sId === "srv-barba") return { cuts: 0, beards: 1, eyebrows: 0 };
   if (sId === "srv-sobrancelha") return { cuts: 0, beards: 0, eyebrows: 1 };
+
+  // Fallback defensivo para serviços customizados que contenham as palavras-chave
+  const hasCorte = sId.includes("corte") || sId.includes("cabelo");
+  const hasBarba = sId.includes("barb");
+  const hasSobrancelha = sId.includes("sobrancelh");
+
+  if (hasCorte || hasBarba || hasSobrancelha) {
+    return {
+      cuts: hasCorte ? 1 : 0,
+      beards: hasBarba ? 1 : 0,
+      eyebrows: hasSobrancelha ? 1 : 0,
+    };
+  }
+
   return { cuts: 0, beards: 0, eyebrows: 0 };
 }
 
