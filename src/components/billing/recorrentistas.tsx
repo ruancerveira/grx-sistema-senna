@@ -34,7 +34,13 @@ import { StatCard } from "@/components/ui/stat-card";
 import { SUBSCRIPTIONS_ENDPOINT, useSubscriptions } from "@/components/billing/use-subscriptions";
 import { useBarberStore } from "@/lib/store";
 import type { Appointment, Plan } from "@/lib/types";
-import { calculatePlanQuotaUsage, getSubscriptionCycle, getServiceConsumption, type PlanQuotaUsage } from "@/lib/plans";
+import {
+  calculatePlanQuotaUsage,
+  getSubscriptionCycle,
+  getServiceConsumption,
+  resolveSubscriberStatus,
+  type PlanQuotaUsage,
+} from "@/lib/plans";
 import { formatBRL, formatISODate, todayISO } from "@/lib/utils";
 import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 
@@ -123,27 +129,8 @@ export function Recorrentistas(): ReactNode {
         (email ? clients.find((c) => c.email?.toLowerCase().trim() === email) : null) ||
         (sub.customerPhone ? clients.find((c) => c.phone.replace(/\D/g, "").endsWith(sub.customerPhone!.replace(/\D/g, "").slice(-8))) : null);
 
-      let normalizedStatus: "active" | "pending" | "canceled" = "pending";
-      let pendingReason: string | undefined;
-
       const isMpCanceled = sub.status === "canceled" || Boolean(linkedClient?.planCanceledAt);
       const effectiveEndDate = sub.endDate || sub.nextPaymentDate || linkedClient?.planEndDate || null;
-      const endDay = effectiveEndDate ? effectiveEndDate.slice(0, 10) : null;
-      const isGracePeriod = Boolean(isMpCanceled && endDay && endDay >= today);
-
-      if (isMpCanceled) {
-        normalizedStatus = "canceled";
-        if (isGracePeriod) {
-          pendingReason = `Cancelado · Serviços liberados até ${formatISODate(endDay!)}`;
-        } else {
-          pendingReason = "Cancelado · Período expirado";
-        }
-      } else if (sub.status === "active" || sub.status === "trialing") {
-        normalizedStatus = "active";
-      } else {
-        normalizedStatus = "pending";
-        pendingReason = "Aguardando confirmação";
-      }
 
       const startDate = sub.startDate || sub.createdAt;
       const cycle = getSubscriptionCycle(
@@ -177,6 +164,16 @@ export function Recorrentistas(): ReactNode {
         ? calculatePlanQuotaUsage(plan, clientAppts, customDetails, cycle.endDate, cycle.startDate)
         : null;
 
+      const resolution = resolveSubscriberStatus({
+        paymentMethod: "mercadopago",
+        mpStatus: sub.status,
+        isCanceled: isMpCanceled,
+        endDate: effectiveEndDate,
+        cycleEndDate: cycle.endDate,
+        quotaUsage,
+        today,
+      });
+
       list.push({
         id: `mp-${sub.id}`,
         rawId: sub.id,
@@ -188,8 +185,9 @@ export function Recorrentistas(): ReactNode {
         planName: plan?.name || "Plano de Assinatura",
         amount: sub.amount,
         paymentMethod: "mercadopago",
-        status: normalizedStatus,
-        pendingReason,
+        status: resolution.status,
+        pendingReason: resolution.pendingReason,
+        daysRemaining: resolution.daysRemaining,
         nextPaymentDate: sub.nextPaymentDate,
         startDate,
         endDate: effectiveEndDate,
@@ -197,7 +195,7 @@ export function Recorrentistas(): ReactNode {
         mpPreapprovalId: sub.mpPreapprovalId,
         cancelRequestedAt: sub.cancelRequestedAt || linkedClient?.cancelRequestedAt || null,
         planCanceledAt: sub.canceledAt || linkedClient?.planCanceledAt || null,
-        isGracePeriod,
+        isGracePeriod: resolution.isGracePeriod,
         quotaUsage,
         cycle,
         cycleAppointments: cycleAppts,
@@ -218,36 +216,7 @@ export function Recorrentistas(): ReactNode {
       if (!plan) continue;
       const amount = client.defaultPrice > 0 ? client.defaultPrice : (plan?.price ?? 0);
 
-      let normalizedStatus: "active" | "pending" | "canceled" = "active";
-      let pendingReason: string | undefined;
-      let daysRemaining: number | null = null;
-      const endDay = client.planEndDate?.slice(0, 10) || null;
       const isClientCanceled = Boolean(client.planCanceledAt);
-      const isGracePeriod = Boolean(isClientCanceled && endDay && endDay >= today);
-
-      if (isClientCanceled) {
-        normalizedStatus = "canceled";
-        if (isGracePeriod) {
-          pendingReason = `Cancelado · Serviços liberados até ${formatISODate(endDay!)}`;
-        } else {
-          pendingReason = "Cancelado · Período expirado";
-        }
-      } else if (endDay) {
-        if (endDay < today) {
-          normalizedStatus = "pending";
-          const diffMs = new Date(today).getTime() - new Date(endDay).getTime();
-          const diffDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
-          pendingReason = `PIX vencido há ${diffDays} dia${diffDays > 1 ? "s" : ""}`;
-        } else if (endDay === today) {
-          normalizedStatus = "pending";
-          pendingReason = "Vence hoje · Cobrar renovação";
-        } else {
-          normalizedStatus = "active";
-          const diffMs = new Date(endDay).getTime() - new Date(today).getTime();
-          daysRemaining = Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
-        }
-      }
-
       const startDate = client.planStartDate || client.createdAt;
       const cycle = getSubscriptionCycle(
         {
@@ -277,6 +246,15 @@ export function Recorrentistas(): ReactNode {
         ? calculatePlanQuotaUsage(plan, clientAppts, customDetails, cycle.endDate, cycle.startDate)
         : null;
 
+      const resolution = resolveSubscriberStatus({
+        paymentMethod: "pix_manual",
+        isCanceled: isClientCanceled,
+        endDate: client.planEndDate || null,
+        cycleEndDate: cycle.endDate,
+        quotaUsage,
+        today,
+      });
+
       list.push({
         id: `manual-${client.id}`,
         rawId: client.id,
@@ -288,15 +266,15 @@ export function Recorrentistas(): ReactNode {
         planName: plan?.name || "Plano Vinculado",
         amount,
         paymentMethod: "pix_manual",
-        status: normalizedStatus,
-        pendingReason,
-        daysRemaining,
+        status: resolution.status,
+        pendingReason: resolution.pendingReason,
+        daysRemaining: resolution.daysRemaining,
         nextPaymentDate: null,
         startDate,
         endDate: client.planEndDate || null,
         cancelRequestedAt: client.cancelRequestedAt || null,
         planCanceledAt: client.planCanceledAt || null,
-        isGracePeriod,
+        isGracePeriod: resolution.isGracePeriod,
         createdAt: client.createdAt,
         quotaUsage,
         cycle,
@@ -309,7 +287,40 @@ export function Recorrentistas(): ReactNode {
 
   // Listas segmentadas por status
   const activeList = useMemo(() => unifiedList.filter((s) => s.status === "active"), [unifiedList]);
-  const pendingList = useMemo(() => unifiedList.filter((s) => s.status === "pending"), [unifiedList]);
+
+  // Clientes com pagamento vencido ou pendente exibidos com prioridade máxima na aba 'Pendentes'
+  const pendingList = useMemo(() => {
+    return unifiedList
+      .filter((s) => s.status === "pending")
+      .sort((a, b) => {
+        const endA = a.endDate?.slice(0, 10) || a.cycle?.endDate?.slice(0, 10) || "";
+        const endB = b.endDate?.slice(0, 10) || b.cycle?.endDate?.slice(0, 10) || "";
+
+        const isExpiredA = Boolean(endA && endA < today);
+        const isExpiredB = Boolean(endB && endB < today);
+        const isDueTodayA = Boolean(endA && endA === today);
+        const isDueTodayB = Boolean(endB && endB === today);
+
+        // Nível 1: Expirados há mais tempo primeiro
+        if (isExpiredA && !isExpiredB) return -1;
+        if (!isExpiredA && isExpiredB) return 1;
+        if (isExpiredA && isExpiredB) {
+          return endA.localeCompare(endB); // Menor data = vencido há mais dias
+        }
+
+        // Nível 2: Vencem hoje
+        if (isDueTodayA && !isDueTodayB) return -1;
+        if (!isDueTodayA && isDueTodayB) return 1;
+
+        // Nível 3: Cotas de serviços esgotadas
+        const isCutsA = Boolean(a.quotaUsage?.isCutsExhausted);
+        const isCutsB = Boolean(b.quotaUsage?.isCutsExhausted);
+        if (isCutsA && !isCutsB) return -1;
+        if (!isCutsA && isCutsB) return 1;
+
+        return a.name.localeCompare(b.name, "pt-BR");
+      });
+  }, [unifiedList, today]);
   const canceledList = useMemo(() => unifiedList.filter((s) => s.status === "canceled"), [unifiedList]);
   const cancelRequestedList = useMemo(
     () => unifiedList.filter((s) => Boolean(s.cancelRequestedAt) && s.status !== "canceled"),
@@ -383,7 +394,25 @@ export function Recorrentistas(): ReactNode {
     const valorText = subscriber.amount > 0 ? formatBRL(subscriber.amount) : "valor do plano";
     const dataFimText = subscriber.endDate ? formatISODate(subscriber.endDate) : "recentemente";
 
-    const msg = `Olá ${firstName}, tudo bem? Aqui é do Studio Senna!\n\nPassando para avisar que a vigência do seu plano *${subscriber.planName}* encerrou em ${dataFimText}.\n\nPara continuar aproveitando seus cortes com comodidade e desconto, o valor da renovação é de *${valorText}*.\n\nDeseja que eu envie a chave PIX para renovação?`;
+    let contextMsg: string;
+    const isExhausted = Boolean(
+      subscriber.quotaUsage?.isFullyExhausted || subscriber.quotaUsage?.isCutsExhausted
+    );
+    const endDay = subscriber.endDate?.slice(0, 10);
+    const isExpiredDate = endDay ? endDay <= today : false;
+
+    if (isExhausted && isExpiredDate) {
+      contextMsg = `Passando para avisar que a vigência do seu plano *${subscriber.planName}* encerrou em ${dataFimText} e você já utilizou todos os seus cortes deste ciclo.`;
+    } else if (isExhausted) {
+      const cutsCount = subscriber.quotaUsage?.cutsLimit
+        ? `${subscriber.quotaUsage.cutsUsed}/${subscriber.quotaUsage.cutsLimit}`
+        : "todos os";
+      contextMsg = `Passando para avisar que você já utilizou ${cutsCount === "todos os" ? "todos os cortes" : `seus ${cutsCount} cortes`} inclusos no seu plano *${subscriber.planName}* deste ciclo.`;
+    } else {
+      contextMsg = `Passando para avisar que a vigência do seu plano *${subscriber.planName}* encerrou em ${dataFimText}.`;
+    }
+
+    const msg = `Olá ${firstName}, tudo bem? Aqui é do Studio Senna!\n\n${contextMsg}\n\nPara renovar seu ciclo e continuar aproveitando seus cortes com comodidade e desconto, o valor da renovação é de *${valorText}*.\n\nDeseja que eu envie a chave PIX para renovação?`;
 
     const url = `https://api.whatsapp.com/send?phone=55${cleanPhone}&text=${encodeURIComponent(msg)}`;
     window.open(url, "_blank", "noopener,noreferrer");
@@ -539,24 +568,46 @@ export function Recorrentistas(): ReactNode {
           icon={CreditCard}
           hint="Soma mensal das assinaturas ativas em dia"
         />
-        <StatCard
-          label="Recorrentistas Ativos"
-          value={String(activeList.length)}
-          icon={Users}
-          tone="positive"
-          hint={`${mpActiveCount} Mercado Pago · ${pixActiveCount} PIX`}
-        />
-        <StatCard
-          label="Pagamentos Pendentes"
-          value={String(pendingList.length)}
-          icon={Clock3}
-          tone={pendingList.length > 0 ? "negative" : "default"}
-          hint={
-            pendingList.length > 0
-              ? `${formatBRL(pendingAmountTotal)} a receber de renovações`
-              : "Nenhum cliente em atraso"
-          }
-        />
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setStatusTab("active")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") setStatusTab("active");
+          }}
+          className="cursor-pointer transition-transform active:scale-[0.99] text-left focus:outline-none focus:ring-1 focus:ring-army-500 rounded-2xl"
+          title="Ver clientes ativos em dia"
+        >
+          <StatCard
+            label="Recorrentistas Ativos"
+            value={String(activeList.length)}
+            icon={Users}
+            tone="positive"
+            hint={`${mpActiveCount} Mercado Pago · ${pixActiveCount} PIX · Clique para filtrar`}
+          />
+        </div>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setStatusTab("pending")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") setStatusTab("pending");
+          }}
+          className="cursor-pointer transition-transform active:scale-[0.99] text-left focus:outline-none focus:ring-1 focus:ring-amber-500 rounded-2xl"
+          title="Ver clientes com pagamentos pendentes"
+        >
+          <StatCard
+            label="Pagamentos Pendentes"
+            value={String(pendingList.length)}
+            icon={Clock3}
+            tone={pendingList.length > 0 ? "negative" : "default"}
+            hint={
+              pendingList.length > 0
+                ? `${formatBRL(pendingAmountTotal)} a receber · Clique para ver aba`
+                : "Nenhum cliente em atraso"
+            }
+          />
+        </div>
         <StatCard
           label="Saldo de Cortes a Realizar"
           value={`${totalCutsRemaining} cortes`}
@@ -888,9 +939,20 @@ export function Recorrentistas(): ReactNode {
                       </td>
 
                       <td className="px-4 py-3">
-                        <span className="font-semibold text-army-300 font-mono">
-                          {item.amount === 0 ? "Gratuito" : `${formatBRL(item.amount)}/mês`}
-                        </span>
+                        <div>
+                          <span className="font-semibold text-army-300 font-mono">
+                            {item.amount === 0 ? "Gratuito" : `${formatBRL(item.amount)}/mês`}
+                          </span>
+                          {/* Data exata de vencimento/pagamento visível diretamente no card */}
+                          {item.endDate || item.nextPaymentDate || item.cycle?.endDate ? (
+                            <p className="text-[11px] text-zinc-400 font-mono mt-0.5 flex items-center gap-1">
+                              <span className="text-zinc-500">Vencimento:</span>
+                              <strong className={item.status === "pending" ? "text-amber-300" : "text-zinc-200"}>
+                                {formatISODate(item.endDate || item.nextPaymentDate || item.cycle.endDate)}
+                              </strong>
+                            </p>
+                          ) : null}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3">

@@ -189,7 +189,7 @@ export default function InventoryPage(): ReactNode {
     }
     const totalReposto = qty * customCost;
     setRestockingId(null);
-    setToastMessage(`Estoque reposto (+${qty} un) e despesa de $<CurrencyDisplay value={formatBRL(totalReposto)} /> somada ao ciclo do Senna Shop!`);
+    setToastMessage(`Estoque reposto (+${qty} un) e despesa de $<CurrencyDisplay value={formatBRL(totalReposto)} /> somada ao ciclo da Loja!`);
     setTimeout(() => setToastMessage(null), 4000);
   }
 
@@ -278,7 +278,7 @@ export default function InventoryPage(): ReactNode {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Senna Shop: Estoque"
+        title="Loja: Estoque"
         description="Preço de custo × preço de venda. Cada venda registrada alimenta o lucro do Financeiro."
         actions={
           <div className="flex items-center gap-2">
@@ -389,7 +389,7 @@ export default function InventoryPage(): ReactNode {
                         <span className="font-semibold text-sm text-white truncate">{product.name}</span>
                         {!product.active ? <Badge tone="danger">Inativo</Badge> : null}
                       </div>
-                      <p className="mt-0.5 text-xs text-zinc-400">Senna Shop · {product.category === "produto" ? "Produto (Cosmético)" : "Bebida (Bar)"}</p>
+                      <p className="mt-0.5 text-xs text-zinc-400">Loja · {product.category === "produto" ? "Produto (Cosmético)" : "Bebida (Bar)"}</p>
                     </div>
 
                     <Badge tone={low ? "warning" : "success"}>
@@ -509,7 +509,7 @@ export default function InventoryPage(): ReactNode {
                           <Button
                             variant="outline"
                             size="sm"
-                            title="Repor estoque e lançar despesa no Senna Shop"
+                            title="Repor estoque e lançar despesa na Loja"
                             className="border-emerald-700/50 text-emerald-300 hover:bg-emerald-950/50 text-xs"
                             onClick={() => openRestock(product)}
                           >
@@ -548,14 +548,14 @@ export default function InventoryPage(): ReactNode {
         </>
       )}
 
-      {/* Histórico Recente de Vendas do Senna Shop com Identificação de Vendedor */}
+      {/* Histórico Recente de Vendas da Loja com Identificação de Vendedor */}
       {sales.length > 0 && (
         <Card className="p-4 sm:p-5 mt-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
               <div className="flex items-center gap-2">
                 <ShoppingCart className="h-4 w-4 text-army-400" />
-                <h2 className="text-sm font-semibold text-white">Vendas Recentes do Senna Shop</h2>
+                <h2 className="text-sm font-semibold text-white">Vendas Recentes da Loja</h2>
               </div>
               <p className="text-xs text-zinc-500 mt-0.5">
                 Identificação do vendedor e itens faturados no balcão
@@ -765,7 +765,7 @@ export default function InventoryPage(): ReactNode {
         </form>
       </Modal>
 
-      {/* Modal de Reposição com Lançamento Automático no Senna Shop */}
+      {/* Modal de Reposição com Lançamento Automático na Loja */}
       <Modal
         open={restockingId !== null}
         title={`Repor Estoque: ${restockingProduct?.name ?? ""}`}

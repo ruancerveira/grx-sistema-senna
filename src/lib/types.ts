@@ -223,6 +223,11 @@ export interface Appointment {
   readonly createdAt: string;
 }
 
+export interface CheckoutProductItem {
+  readonly productId: ID;
+  readonly quantity: number;
+}
+
 export interface Product {
   readonly id: ID;
   name: string;

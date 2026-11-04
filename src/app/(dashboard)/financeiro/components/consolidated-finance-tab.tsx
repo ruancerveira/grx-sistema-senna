@@ -143,7 +143,7 @@ export function ConsolidatedFinanceTab({
             <EmptyState
               icon={Wallet}
               title="Sem receita no mês"
-              description="Conclua agendamentos ou registre vendas no Senna Shop para ver a composição."
+              description="Conclua agendamentos ou registre vendas na Loja para ver a composição."
             />
           ) : (
             <>
@@ -229,7 +229,7 @@ export function ConsolidatedFinanceTab({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] sm:text-xs font-medium uppercase tracking-wider text-zinc-500">
-                    Lucro Senna Shop
+                    Lucro Loja
                   </p>
                   <p className="mt-1 sm:mt-2 text-lg sm:text-xl font-semibold text-white truncate font-mono">
                     <CurrencyDisplay value={formatBRL(finance.drinkProfit)} />
@@ -294,7 +294,7 @@ export function ConsolidatedFinanceTab({
                     : "text-zinc-400 hover:text-white"
                 }`}
               >
-                Senna Shop
+                Loja
               </button>
             </div>
 
@@ -333,7 +333,7 @@ export function ConsolidatedFinanceTab({
                     <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 border-t sm:border-t-0 border-white/5 pt-2 sm:pt-0">
                       <Badge tone={isShopExpense(expense) ? "info" : expense.kind === "fixa" ? "army" : "warning"}>
                         {isShopExpense(expense)
-                          ? "Senna Shop"
+                          ? "Loja"
                           : expense.recurring
                             ? "Recorrente"
                             : EXPENSE_KIND_LABEL[expense.kind]}

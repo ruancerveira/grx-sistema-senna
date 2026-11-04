@@ -34,7 +34,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/financeiro", label: "Financeiro", icon: Wallet },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/planos", label: "Planos", icon: ClipboardList },
-  { href: "/estoque", label: "Senna Shop", icon: Package },
+  { href: "/estoque", label: "Loja", icon: Package },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 

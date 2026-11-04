@@ -1,5 +1,6 @@
 import type { Appointment, Client, Expense, Plan, Product, Sale, Subscription } from "@/lib/types";
 import { formatISODate, formatMonthKey, monthKeyOf, shiftMonthKey } from "@/lib/utils";
+import { getStrictWeekRange } from "@/lib/date-utils";
 
 /**
  * Camada de cálculo financeiro: funções puras, sem efeitos colaterais.
@@ -147,12 +148,9 @@ export interface RevenueSummary {
 
 export function computeRevenueSummary(sources: FinanceSources, todayIso: string): RevenueSummary {
   const monthKey = monthKeyOf(todayIso);
-  const todayDateObj = new Date(todayIso + "T00:00:00");
   
-  // Últimos 7 dias incluindo hoje
-  const sevenDaysAgoObj = new Date(todayDateObj);
-  sevenDaysAgoObj.setDate(sevenDaysAgoObj.getDate() - 6);
-  const sevenDaysAgoIso = sevenDaysAgoObj.toISOString().slice(0, 10);
+  // Semana fiscal estrita: Segunda-feira (00:00:00) a Domingo (23:59:59) no fuso America/Sao_Paulo
+  const { startIso: weekStartIso, endIso: weekEndIso } = getStrictWeekRange(todayIso);
 
   const completedCuts = sources.appointments.filter((a) => a.status === "concluido");
   const monthSales = sources.sales;
@@ -162,11 +160,11 @@ export function computeRevenueSummary(sources: FinanceSources, todayIso: string)
   const salesDay = monthSales.filter((s) => s.soldAt.slice(0, 10) === todayIso);
   const daily = cutsDay.reduce((sum, a) => sum + (a.netPrice ?? a.price), 0) + salesDay.reduce((sum, s) => sum + (s.netPrice ?? (s.unitPrice * s.quantity)), 0);
 
-  // Semanal (últimos 7 dias)
-  const cutsWeek = completedCuts.filter((a) => a.date >= sevenDaysAgoIso && a.date <= todayIso);
+  // Semanal (Segunda a Domingo)
+  const cutsWeek = completedCuts.filter((a) => a.date >= weekStartIso && a.date <= weekEndIso);
   const salesWeek = monthSales.filter((s) => {
     const d = s.soldAt.slice(0, 10);
-    return d >= sevenDaysAgoIso && d <= todayIso;
+    return d >= weekStartIso && d <= weekEndIso;
   });
   const weekly = cutsWeek.reduce((sum, a) => sum + (a.netPrice ?? a.price), 0) + salesWeek.reduce((sum, s) => sum + (s.netPrice ?? (s.unitPrice * s.quantity)), 0);
 

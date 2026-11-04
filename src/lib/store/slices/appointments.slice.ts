@@ -23,7 +23,7 @@ export interface AppointmentsSlice {
   cancelCustomerPlan: (phone: string) => Promise<StoreResult>;
   fetchCustomerPortalData: (phone: string, name?: string, email?: string, preferredBarberId?: string | null) => Promise<CustomerPortalResponse | null>;
   updateAppointment: (id: ID, input: AppointmentInput) => Promise<StoreResult>;
-  setAppointmentStatus: (id: ID, status: Appointment["status"], paymentMethod?: string) => Promise<StoreResult>;
+  setAppointmentStatus: (id: ID, status: Appointment["status"], paymentMethod?: string, products?: Array<{ productId: string; quantity: number }>) => Promise<StoreResult>;
   deleteAppointment: (id: ID) => Promise<StoreResult>;
 }
 
@@ -250,19 +250,56 @@ export const createAppointmentsSlice: StateCreator<
       );
     },
 
-    setAppointmentStatus: async (id, status, paymentMethod) => {
+    setAppointmentStatus: async (id, status, paymentMethod, products) => {
       if (denyAnonymous(get().session)) return STAFF_DENIED;
       const current = get();
       const prevAppointments = current.appointments;
       const prevOccupancy = current.occupancy;
       const prevAudit = current.audit;
+      const prevProducts = current.products;
+      const prevSales = current.sales;
+
       set((state) => {
         const nextAppointments = state.appointments.map((a) =>
-          a.id === id ? { ...a, status } : a,
+          a.id === id ? { ...a, status, paymentMethod } : a,
         );
+
+        let nextProducts = state.products;
+        let nextSales = state.sales;
+
+        if (status === "concluido" && products && products.length > 0) {
+          const appt = state.appointments.find((a) => a.id === id);
+          const barberId = appt?.barberId || "senna";
+
+          nextProducts = state.products.map((p) => {
+            const matched = products.find((sp) => sp.productId === p.id);
+            if (!matched) return p;
+            return { ...p, stock: Math.max(0, p.stock - matched.quantity) };
+          });
+
+          const newSales = products.map((item) => {
+            const p = state.products.find((prod) => prod.id === item.productId);
+            return {
+              id: `sale-${crypto.randomUUID()}`,
+              productId: item.productId,
+              barberId,
+              quantity: item.quantity,
+              unitCost: p?.costPrice ?? 0,
+              unitPrice: p?.salePrice ?? 0,
+              paymentMethod: paymentMethod || "balcao",
+              soldAt: new Date().toISOString(),
+              netPrice: (p?.salePrice ?? 0) * item.quantity,
+            };
+          });
+
+          nextSales = [...newSales, ...state.sales];
+        }
+
         return {
           appointments: nextAppointments,
           occupancy: nextAppointments.map(toSlotOccupancy),
+          products: nextProducts,
+          sales: nextSales,
           audit: pushAudit(
             state.audit,
             auditEntry(
@@ -270,15 +307,15 @@ export const createAppointmentsSlice: StateCreator<
               "editar",
               "agendamento",
               id,
-              `Status do agendamento alterado para ${status}.`,
+              `Status do agendamento alterado para ${status}${products && products.length > 0 ? ` (+${products.length} produtos)` : ""}.`,
             ),
           ),
         };
       });
       notifyAgendaUpdated();
       return get().runRemote(
-        () => remoteMutate.setAppointmentStatus(id, status, paymentMethod),
-        () => set({ appointments: prevAppointments, occupancy: prevOccupancy, audit: prevAudit }),
+        () => remoteMutate.setAppointmentStatus(id, status, paymentMethod, products),
+        () => set({ appointments: prevAppointments, occupancy: prevOccupancy, audit: prevAudit, products: prevProducts, sales: prevSales }),
       );
     },
 

@@ -29,6 +29,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { SegmentedTabs, type SegmentedTabItem } from "@/components/ui/segmented-tabs";
+import { AppointmentWhatsAppButton } from "@/components/appointments/whatsapp-button";
 import { useSubscriptions } from "@/components/billing/use-subscriptions";
 import { computeFinanceTrend, computeMonthlyFinance, computeRevenueSummary } from "@/lib/finance";
 import { useBarberStore } from "@/lib/store";
@@ -48,7 +49,7 @@ type OverviewTab = "cortes-planos" | "senna-shop";
 
 const OVERVIEW_TABS: readonly SegmentedTabItem<OverviewTab>[] = [
   { id: "cortes-planos", label: "Cortes e Planos", icon: Scissors },
-  { id: "senna-shop", label: "Senna Shop", icon: Store },
+  { id: "senna-shop", label: "Loja", icon: Store },
 ] as const;
 
 export default function OverviewPage(): ReactNode {
@@ -268,13 +269,13 @@ export default function OverviewPage(): ReactNode {
             label="Hoje"
             value={formatBRL(revenueSummary.daily)}
             icon={TrendingUp}
-            hint={isBarber ? "Ganhos com cortes realizados hoje" : "Cortes e Senna Shop do dia"}
+            hint={isBarber ? "Ganhos com cortes realizados hoje" : "Cortes e Loja do dia"}
           />
           <StatCard
-            label="Esta Semana (Últimos 7 dias)"
+            label="Esta Semana"
             value={formatBRL(revenueSummary.weekly)}
             icon={TrendingUp}
-            hint={isBarber ? "Ganhos com cortes dos últimos 7 dias" : "Cortes e Senna Shop da semana"}
+            hint={isBarber ? "Ganhos da semana fiscal (segunda a domingo)" : "Cortes e Loja da semana (seg a dom)"}
           />
           <StatCard
             label="Este Mês"
@@ -422,30 +423,43 @@ export default function OverviewPage(): ReactNode {
                 />
               ) : (
                 <ul className="space-y-2">
-                  {upcoming.map((apt) => (
-                    <li
-                      key={apt.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5 transition-colors hover:border-army-800/60 hover:bg-army-950/30"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">{clientName(apt.clientId)}</p>
-                        <p className="truncate text-xs text-zinc-500">
-                          {serviceName(apt.serviceId)} · {formatISODate(apt.date)} às {apt.time}
-                        </p>
-                      </div>
-                      <Badge tone={STATUS_TONE[apt.status]}>{APPOINTMENT_STATUS_LABEL[apt.status]}</Badge>
-                    </li>
-                  ))}
+                  {upcoming.map((apt) => {
+                    const client = clients.find((c) => c.id === apt.clientId);
+                    return (
+                      <li
+                        key={apt.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5 transition-colors hover:border-army-800/60 hover:bg-army-950/30"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-white">{clientName(apt.clientId)}</p>
+                          <p className="truncate text-xs text-zinc-500">
+                            {serviceName(apt.serviceId)} · {formatISODate(apt.date)} às {apt.time}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <AppointmentWhatsAppButton
+                            phone={client?.phone}
+                            clientName={clientName(apt.clientId)}
+                            date={apt.date}
+                            time={apt.time}
+                            serviceName={serviceName(apt.serviceId)}
+                            size="sm"
+                          />
+                          <Badge tone={STATUS_TONE[apt.status]}>{APPOINTMENT_STATUS_LABEL[apt.status]}</Badge>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </Card>
           </div>
         </section>
       ) : (
-        <section aria-label="Senna Shop" className="space-y-6">
+        <section aria-label="Loja de Produtos" className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 id="senna-shop-title" className="text-sm font-semibold text-white">
-              Senna Shop · Painel Exclusivo de Produtos
+              Loja · Painel Exclusivo de Produtos
             </h2>
             <Link
               href="/estoque"
@@ -477,7 +491,7 @@ export default function OverviewPage(): ReactNode {
               label="Faturamento do mês"
               value={formatBRL(monthRevenue)}
               icon={Store}
-              hint="Vendas registradas no Senna Shop"
+              hint="Vendas registradas na Loja"
             />
             <StatCard
               label="Lucro líquido do mês"
@@ -491,7 +505,7 @@ export default function OverviewPage(): ReactNode {
           <Card className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-white">Vendas × Custos (Senna Shop)</h2>
+                <h2 className="text-sm font-semibold text-white">Vendas × Custos (Loja)</h2>
                 <p className="text-xs text-zinc-500">Histórico de 6 meses exclusivo de produtos e bebidas</p>
               </div>
               <Link

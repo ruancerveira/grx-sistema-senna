@@ -20,6 +20,7 @@ import { BookingLinkCard } from "@/components/agenda/booking-link-card";
 import { TimeSlotBoard } from "@/components/agenda/time-slot-board";
 import { WeekDayFilter } from "@/components/agenda/week-day-filter";
 import { PaymentMethodModal } from "@/components/agenda/payment-method-modal";
+import type { CheckoutProductItem } from "@/lib/types";
 import { AgendaClosureModal } from "@/components/agenda/agenda-closure-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,8 @@ export default function AppointmentsPage(): ReactNode {
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [paymentModalApptId, setPaymentModalApptId] = useState<string | null>(null);
   const [showCanceledSection, setShowCanceledSection] = useState<boolean>(false);
   const [isClosureModalOpen, setIsClosureModalOpen] = useState<boolean>(false);
   const [reopeningClosureId, setReopeningClosureId] = useState<string | null>(null);
@@ -140,6 +143,19 @@ export default function AppointmentsPage(): ReactNode {
     if (!deletingAppointment) return "Cliente";
     return clients.find((c) => c.id === deletingAppointment.clientId)?.name ?? "Cliente";
   }, [clients, deletingAppointment]);
+
+  const completingAppointment = useMemo(
+    () => (paymentModalApptId ? appointments.find((a) => a.id === paymentModalApptId) : null),
+    [appointments, paymentModalApptId],
+  );
+  const completingClientName = useMemo(() => {
+    if (!completingAppointment) return undefined;
+    return clients.find((c) => c.id === completingAppointment.clientId)?.name;
+  }, [clients, completingAppointment]);
+  const completingServiceName = useMemo(() => {
+    if (!completingAppointment) return undefined;
+    return services.find((s) => s.id === completingAppointment.serviceId)?.name;
+  }, [services, completingAppointment]);
 
   const closeModal = useCallback((): void => {
     setFormSeed(null);
@@ -321,20 +337,17 @@ export default function AppointmentsPage(): ReactNode {
     setTimeout(() => setToastMessage(null), 4000);
   }
 
-  const [completingId, setCompletingId] = useState<string | null>(null);
-  const [paymentModalApptId, setPaymentModalApptId] = useState<string | null>(null);
-
-    function initiateComplete(id: string) {
+  function initiateComplete(id: string) {
     setPaymentModalApptId(id);
   }
 
-  async function handleConfirmComplete(method: string): Promise<void> {
+  async function handleConfirmComplete(method: string, products?: CheckoutProductItem[]): Promise<void> {
     if (!paymentModalApptId) return;
     const id = paymentModalApptId;
     setPaymentModalApptId(null);
     setCompletingId(id);
     setActionError(null);
-    const result = await setAppointmentStatus(id, "concluido", method);
+    const result = await setAppointmentStatus(id, "concluido", method, products);
     setCompletingId(null);
     if (result.ok) {
       setToastMessage("Agendamento marcado como conclu�do.");
@@ -592,10 +605,13 @@ export default function AppointmentsPage(): ReactNode {
         </div>
       </Modal>
 
-            <PaymentMethodModal
+      <PaymentMethodModal
         isOpen={paymentModalApptId !== null}
         onClose={() => setPaymentModalApptId(null)}
         onConfirm={handleConfirmComplete}
+        appointmentPrice={completingAppointment?.price}
+        clientName={completingClientName}
+        serviceName={completingServiceName}
       />
       <AgendaClosureModal
         isOpen={isClosureModalOpen}

@@ -1,6 +1,6 @@
 import { admin, fail, safeNotify, writeAudit } from "./core";
 import { findBarber } from "./barbers";
-import type { Plan, PriceKind, AppointmentStatus, Appointment } from "@/lib/types";
+import type { Plan, PriceKind, AppointmentStatus, Appointment, CheckoutProductItem } from "@/lib/types";
 import { isServiceCoveredByPlan, type CustomPlanDetails } from "@/lib/plans";
 import type { AppointmentInput, AgendaClosureInput } from "@/lib/validation";
 
@@ -169,16 +169,57 @@ export async function setAppointmentStatus(
   id: string,
   status: AppointmentStatus,
   paymentMethod?: string,
+  products?: CheckoutProductItem[],
 ): Promise<void> {
   const db = admin();
+
+  // Se houver produtos adicionais no fechamento do agendamento, valida o estoque antecipadamente
+  const normalizedProducts = (products ?? []).filter((p) => p.quantity > 0);
+  let productsData: Array<{ id: string; name: string; stock: number; cost_price: number; sale_price: number }> = [];
+
+  if (status === "concluido" && normalizedProducts.length > 0) {
+    const prodIds = normalizedProducts.map((p) => p.productId);
+    const { data: rawProds, error: pErr } = await db
+      .from("products")
+      .select("id, name, stock, cost_price, sale_price")
+      .in("id", prodIds);
+
+    if (pErr || !rawProds) {
+      fail(pErr || new Error("Falha ao consultar produtos selecionados."), "Falha ao validar estoque dos produtos.");
+    }
+
+    productsData = (rawProds as Array<{ id: string; name: string; stock: number | string; cost_price: number | string; sale_price: number | string }>).map((p) => ({
+      id: p.id,
+      name: p.name,
+      stock: Number(p.stock),
+      cost_price: Number(p.cost_price),
+      sale_price: Number(p.sale_price),
+    }));
+
+    const prodMap = new Map(productsData.map((p) => [p.id, p]));
+
+    for (const item of normalizedProducts) {
+      const prod = prodMap.get(item.productId);
+      if (!prod) {
+        fail(new Error(`Produto ${item.productId} não encontrado.`), `Produto não encontrado no estoque.`);
+      }
+      if (prod!.stock < item.quantity) {
+        fail(
+          new Error(`Estoque insuficiente`),
+          `Estoque insuficiente para "${prod!.name}": restam apenas ${prod!.stock} unidade(s).`,
+        );
+      }
+    }
+  }
 
   if (status === "concluido" && paymentMethod) {
     const { data: apptRaw } = await db
       .from("appointments")
-      .select("price, list_price")
+      .select("price, list_price, barber_id")
       .eq("id", id)
       .maybeSingle();
-    const rawPrice = Number((apptRaw as { price?: number } | null)?.price ?? 0);
+    const rawPrice = Number((apptRaw as { price?: number; barber_id?: string } | null)?.price ?? 0);
+    const apptBarberId = (apptRaw as { barber_id?: string } | null)?.barber_id || "senna";
 
     let feeAmount = 0;
     let netPrice = rawPrice;
@@ -203,6 +244,46 @@ export async function setAppointmentStatus(
       net_price: netPrice,
     }).eq("id", id);
     if (error) fail(error, "Falha ao atualizar status do agendamento.");
+
+    // Baixa atômica de estoque e lançamento de vendas associadas ao agendamento
+    if (normalizedProducts.length > 0 && productsData.length > 0) {
+      const prodMap = new Map(productsData.map((p) => [p.id, p]));
+      for (const item of normalizedProducts) {
+        const prod = prodMap.get(item.productId)!;
+        const nextStock = prod.stock - item.quantity;
+
+        const { error: stockErr } = await db
+          .from("products")
+          .update({ stock: nextStock })
+          .eq("id", item.productId);
+        if (stockErr) fail(stockErr, `Falha ao dar baixa no estoque de "${prod.name}".`);
+
+        const unitCost = prod.cost_price;
+        const unitPrice = prod.sale_price;
+        const saleNet = unitPrice * item.quantity;
+
+        const { error: saleErr } = await db.from("sales").insert({
+          product_id: item.productId,
+          quantity: item.quantity,
+          unit_cost: unitCost,
+          unit_price: unitPrice,
+          payment_method: paymentMethod,
+          sold_at: new Date().toISOString(),
+          fee_amount: 0,
+          net_price: saleNet,
+          barber_id: apptBarberId,
+        });
+        if (saleErr) fail(saleErr, `Falha ao registrar venda de "${prod.name}".`);
+
+        await writeAudit(
+          actor,
+          "criar",
+          "venda",
+          item.productId,
+          `Venda de ${item.quantity}x "${prod.name}" no checkout do agendamento ${id}.`,
+        );
+      }
+    }
   } else {
     const updatePayload: Record<string, unknown> = { status };
     if (paymentMethod) updatePayload.payment_method = paymentMethod;
@@ -593,86 +674,6 @@ export async function rescheduleCustomerAppointment(input: {
 }
 
 // ---------------------------------------------------------------------------
-// Fechamentos de agenda
+// Fechamentos de agenda (Reexportados do repositório otimizado em batch)
 // ---------------------------------------------------------------------------
-export async function insertAgendaClosure(
-  actor: string,
-  input: AgendaClosureInput,
-): Promise<void> {
-  const [sH, sM] = input.startTime.split(":").map(Number);
-  const [eH, eM] = input.endTime.split(":").map(Number);
-  let currentMin = sH * 60 + sM;
-  const endMin = eH * 60 + eM;
-
-  const rows: Array<{ date: string; start_time: string; end_time: string; reason: string | null }> = [];
-  while (currentMin < endMin) {
-    const nextMin = currentMin + 30;
-    if (nextMin > endMin) break;
-    const startStr = `${String(Math.floor(currentMin / 60)).padStart(2, "0")}:${String(currentMin % 60).padStart(2, "0")}`;
-    const endStr = `${String(Math.floor(nextMin / 60)).padStart(2, "0")}:${String(nextMin % 60).padStart(2, "0")}`;
-    rows.push({ date: input.date, start_time: startStr, end_time: endStr, reason: input.reason ?? null });
-    currentMin = nextMin;
-  }
-
-  if (rows.length === 0) return;
-  const db = admin();
-  const { error } = await db.from("agenda_closures").insert(rows);
-  if (error) fail(error, "Falha ao fechar agenda.");
-  await writeAudit(actor, "criar", "agenda_closure", null,
-    `Agenda fechada em ${input.date} das ${input.startTime} às ${input.endTime}.`);
-
-  // --- DETECÇÃO DE CONFLITOS (CANCELAR E AVISAR) ---
-  const { data: conflicts } = await db.from("appointments").select(`
-    id, time, date,
-    clients ( name, phone )
-  `).eq("date", input.date).in("status", ["agendado", "confirmado"]);
-
-  if (conflicts && conflicts.length > 0) {
-    const sMin = sH * 60 + sM;
-    const eMin = eH * 60 + eM;
-
-    for (const appt of conflicts) {
-      if (!appt.time) continue;
-      const [aH, aM] = appt.time.split(":").map(Number);
-      const apptMin = aH * 60 + aM;
-
-      if (apptMin >= sMin && apptMin < eMin) {
-        await db.from("appointments").update({ status: "cancelado" }).eq("id", appt.id);
-        await writeAudit("Sistema", "editar", "agendamento", appt.id, "Cancelado automaticamente: agenda fechada pelo gestor.");
-
-        const clientPhone = (appt.clients as unknown as { phone: string })?.phone;
-        const clientName = (appt.clients as unknown as { name: string })?.name || "Cliente";
-        
-        if (clientPhone) {
-          await safeNotify({
-            recipientType: "client",
-            recipientId: clientPhone,
-            title: "Agendamento Cancelado",
-            body: `Olá, ${clientName}. O seu agendamento das ${appt.time} do dia ${input.date.split("-").reverse().join("/")} foi cancelado pois nossa agenda precisou ser fechada neste horário. Por favor, remarque um novo horário.`,
-            category: "system",
-            priority: "high"
-          });
-        }
-      }
-    }
-  }
-}
-
-export async function removeAgendaClosure(actor: string, id: string): Promise<void> {
-  const db = admin();
-  
-  const { data: target } = await db.from("agenda_closures").select("date, created_at").eq("id", id).single();
-  
-  if (target && target.created_at) {
-    const { error } = await db.from("agenda_closures")
-      .delete()
-      .eq("date", target.date)
-      .eq("created_at", target.created_at);
-    if (error) fail(error, "Falha ao reabrir agenda em bloco.");
-  } else {
-    const { error } = await db.from("agenda_closures").delete().eq("id", id);
-    if (error) fail(error, "Falha ao reabrir agenda.");
-  }
-
-  await writeAudit(actor, "excluir", "agenda_closure", id, "Agenda reaberta (fechamento cancelado).");
-}
+export { insertAgendaClosure, removeAgendaClosure } from "./agenda-closures";

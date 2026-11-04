@@ -155,7 +155,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
             return jsonFail("Você não tem permissão para alterar agendamentos de outro profissional.", 403);
           }
         }
-        await repo.setAppointmentStatus(actor, action.id, action.status, action.paymentMethod);
+        await repo.setAppointmentStatus(actor, action.id, action.status, action.paymentMethod, action.products);
         break;
       }
       case "deleteAppointment": {

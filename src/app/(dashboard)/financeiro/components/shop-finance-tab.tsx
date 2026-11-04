@@ -291,7 +291,7 @@ export function ShopFinanceTab({
         </div>
       </div>
 
-      {/* 4 StatCards Principais do Senna Shop por Ciclo */}
+      {/* 4 StatCards Principais da Loja por Ciclo */}
       <motion.div
         initial="hidden"
         animate="visible"
@@ -346,7 +346,7 @@ export function ShopFinanceTab({
               <div className="py-8">
                 <EmptyState
                   icon={Store}
-                  title="Nenhuma venda no Senna Shop"
+                  title="Nenhuma venda na Loja"
                   description="Registre vendas de bebidas ou produtos na aba Estoque para visualizar a composição."
                 />
               </div>

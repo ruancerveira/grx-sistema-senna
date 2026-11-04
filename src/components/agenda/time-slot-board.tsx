@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { CheckCircle2, Pencil, Trash2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AppointmentWhatsAppButton } from "@/components/appointments/whatsapp-button";
 import type { PublicTimelineItem, TimelineItem } from "@/lib/agenda";
 import { AGENDA_CONFIG } from "@/lib/agenda";
 import type { Appointment, Client, Service } from "@/lib/types";
@@ -320,6 +321,14 @@ const BusySlot = memo(function BusySlot({
           </div>
           {variant === "manage" ? (
             <div className="flex items-center gap-1">
+              <AppointmentWhatsAppButton
+                phone={client?.phone}
+                clientName={clientName}
+                date={appointment.date}
+                time={appointment.time}
+                serviceName={service?.name}
+                size="sm"
+              />
               {canAct ? (
                 <>
                   <Button

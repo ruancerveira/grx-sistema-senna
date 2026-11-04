@@ -510,7 +510,7 @@ export const remoteMutate: {
   deleteService: (id: string) => Promise<StoreResult>;
   createAppointment: (input: AppointmentInput) => Promise<StoreResult>;
   updateAppointment: (id: string, input: AppointmentInput) => Promise<StoreResult>;
-  setAppointmentStatus: (id: string, status: Appointment["status"], paymentMethod?: string) => Promise<StoreResult>;
+  setAppointmentStatus: (id: string, status: Appointment["status"], paymentMethod?: string, products?: Array<{ productId: string; quantity: number }>) => Promise<StoreResult>;
   deleteAppointment: (id: string) => Promise<StoreResult>;
   createProduct: (input: ProductInput) => Promise<StoreResult>;
   updateProduct: (id: string, input: ProductInput) => Promise<StoreResult>;
@@ -540,7 +540,7 @@ export const remoteMutate: {
   deleteService: (id) => mutate({ op: "deleteService", id }),
   createAppointment: (input) => mutate({ op: "createAppointment", input }),
   updateAppointment: (id, input) => mutate({ op: "updateAppointment", id, input }),
-  setAppointmentStatus: (id, status, paymentMethod) => mutate({ op: "setAppointmentStatus", id, status, paymentMethod }),
+  setAppointmentStatus: (id, status, paymentMethod, products) => mutate({ op: "setAppointmentStatus", id, status, paymentMethod, products }),
   deleteAppointment: (id) => mutate({ op: "deleteAppointment", id }),
   createProduct: (input) => mutate({ op: "createProduct", input }),
   updateProduct: (id, input) => mutate({ op: "updateProduct", id, input }),

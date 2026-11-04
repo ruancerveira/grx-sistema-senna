@@ -41,7 +41,7 @@ type FinanceTab = "barbearia" | "senna-shop" | "consolidado";
 
 const FINANCE_TABS: readonly SegmentedTabItem<FinanceTab>[] = [
   { id: "barbearia", label: "Cortes & Planos", icon: Scissors },
-  { id: "senna-shop", label: "Senna Shop", icon: Store },
+  { id: "senna-shop", label: "Loja", icon: Store },
   { id: "consolidado", label: "Consolidado Geral", icon: Layers },
 ] as const;
 
@@ -83,6 +83,16 @@ export default function FinancePage(): ReactNode {
   const [selectedBarberId, setSelectedBarberId] = useState<string>("all");
 
   const [activeTab, setActiveTab] = useState<FinanceTab>("barbearia");
+
+  // Ocultar "Consolidado Geral" para role 'barbeiro'
+  const financeTabs = useMemo(() => {
+    if (isBarber) {
+      return FINANCE_TABS.filter((t) => t.id !== "consolidado");
+    }
+    return FINANCE_TABS;
+  }, [isBarber]);
+
+  const currentTab = isBarber && activeTab === "consolidado" ? "barbearia" : activeTab;
   const [monthKey, setMonthKey] = useState<string>(currentMonthKey());
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
@@ -228,11 +238,11 @@ export default function FinancePage(): ReactNode {
   }
 
   const headerDescription =
-    activeTab === "barbearia"
+    currentTab === "barbearia"
       ? "Gestão exclusiva de receitas de cortes, planos e despesas operacionais da barbearia."
-      : activeTab === "senna-shop"
-        ? "Apuração contínua por ciclo de estoque. Despesa em Estoque inicia novo ciclo; reposições de bebidas somam ao custo ativo."
-        : "Visão executiva unificada das finanças do Studio Senna e Senna Shop.";
+      : currentTab === "senna-shop"
+        ? "Apuração contínua por ciclo de estoque da Loja. Despesa em Estoque inicia novo ciclo; reposições somam ao custo ativo."
+        : "Visão executiva unificada das finanças da Barbearia e Loja de Produtos.";
 
   return (
     <div className="space-y-6">
@@ -240,7 +250,7 @@ export default function FinancePage(): ReactNode {
         title="Financeiro"
         description={headerDescription}
         actions={
-          activeTab === "senna-shop" ? (
+          currentTab === "senna-shop" ? (
             <div className="flex items-center gap-2 rounded-xl border border-emerald-800/40 bg-emerald-950/20 px-3 py-1.5 text-xs text-emerald-300">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               <span className="font-medium">Apuração por Ciclo Contínuo</span>
@@ -277,8 +287,8 @@ export default function FinancePage(): ReactNode {
       />
 
       <SegmentedTabs
-        items={FINANCE_TABS}
-        activeId={activeTab}
+        items={financeTabs}
+        activeId={currentTab}
         onChange={setActiveTab}
         layoutId="finance-tab-pill"
       />
@@ -316,7 +326,7 @@ export default function FinancePage(): ReactNode {
       )}
 
       {/* Renderização Condicional da Aba Ativa */}
-      {activeTab === "barbearia" && (
+      {currentTab === "barbearia" && (
         <BarberFinanceTab
           monthKey={monthKey}
           appointments={scopedAppointments}
@@ -333,7 +343,7 @@ export default function FinancePage(): ReactNode {
         />
       )}
 
-      {activeTab === "senna-shop" && (
+      {currentTab === "senna-shop" && (
         <ShopFinanceTab
           monthKey={monthKey}
           sales={sales}
@@ -348,7 +358,7 @@ export default function FinancePage(): ReactNode {
         />
       )}
 
-      {activeTab === "consolidado" && (
+      {currentTab === "consolidado" && !isBarber && (
         <ConsolidatedFinanceTab
           monthKey={monthKey}
           appointments={appointments}

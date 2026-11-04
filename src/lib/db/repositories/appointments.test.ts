@@ -245,6 +245,82 @@ describe("Domain: Appointments", () => {
       
       expect(core.safeNotify).toHaveBeenCalledWith(expect.objectContaining({ title: "💈 Atendimento Concluído!", recipientId: "11999999999" }));
     });
+
+    it("liquida agendamento e baixa estoque dos produtos selecionados em transação composta", async () => {
+      const apptUpdateChain = makeChain(null, null);
+      const productUpdateChain = makeChain(null, null);
+      const salesInsertChain = makeChain(null, null);
+
+      const mockProducts = [
+        { id: "prod-pomada", name: "Pomada Modeladora", stock: 10, cost_price: 15, sale_price: 35 },
+      ];
+
+      vi.mocked(core.admin).mockReturnValue({
+        from: (table: string) => {
+          if (table === "payment_fees_config") return makeChain({ fee_percentage: 0 });
+          if (table === "products") {
+            return {
+              select: vi.fn().mockReturnValue({
+                in: vi.fn().mockResolvedValue({ data: mockProducts, error: null }),
+              }),
+              update: vi.fn().mockReturnValue(productUpdateChain),
+            };
+          }
+          if (table === "sales") {
+            return salesInsertChain;
+          }
+          if (table === "appointments") {
+            return {
+              select: vi.fn().mockReturnValue(makeChain({ price: 50, list_price: 50, barber_id: "barber-2", clients: { name: "Pedro", phone: "11999999999" } })),
+              update: vi.fn().mockReturnValue(apptUpdateChain),
+            };
+          }
+          return makeChain(null, null);
+        },
+      } as any);
+
+      await setAppointmentStatus("admin", "app-1", "concluido", "pix", [
+        { productId: "prod-pomada", quantity: 2 },
+      ]);
+
+      // Verifica baixa no estoque (10 - 2 = 8)
+      expect(productUpdateChain.eq).toHaveBeenCalledWith("id", "prod-pomada");
+      // Verifica inserção da venda atribuída ao barbeiro do agendamento
+      expect(salesInsertChain.insert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          product_id: "prod-pomada",
+          quantity: 2,
+          barber_id: "barber-2",
+          payment_method: "pix",
+          net_price: 70, // 35 * 2
+        }),
+      );
+    });
+
+    it("bloqueia fechamento com produto se estoque for insuficiente", async () => {
+      const mockProducts = [
+        { id: "prod-cerveja", name: "Cerveja Heineken", stock: 1, cost_price: 5, sale_price: 12 },
+      ];
+
+      vi.mocked(core.admin).mockReturnValue({
+        from: (table: string) => {
+          if (table === "products") {
+            return {
+              select: vi.fn().mockReturnValue({
+                in: vi.fn().mockResolvedValue({ data: mockProducts, error: null }),
+              }),
+            };
+          }
+          return makeChain(null, null);
+        },
+      } as any);
+
+      await expect(
+        setAppointmentStatus("admin", "app-1", "concluido", "pix", [
+          { productId: "prod-cerveja", quantity: 3 },
+        ]),
+      ).rejects.toThrow(/Estoque insuficiente/);
+    });
   });
 
   describe("insertAppointment", () => {

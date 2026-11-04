@@ -3,6 +3,7 @@ import {
   calculatePlanQuotaUsage,
   getSubscriptionCycle,
   getServiceConsumption,
+  resolveSubscriberStatus,
 } from "./plans";
 import type { Appointment, Plan } from "./types";
 
@@ -118,5 +119,137 @@ describe("plans.ts - Ciclos, Consumo e Saldo de Serviços", () => {
     expect(quota.beardsRemaining).toBe(0);
     expect(quota.isCutsExhausted).toBe(true);
     expect(quota.isFullyExhausted).toBe(true);
+  });
+
+  describe("resolveSubscriberStatus - Classificação estrita para aba de Pendentes de Pagamento", () => {
+    const mockActiveQuota = {
+      cutsUsed: 1,
+      cutsLimit: 3,
+      cutsRemaining: 2,
+      beardsUsed: 0,
+      beardsLimit: 0,
+      beardsRemaining: 0,
+      eyebrowsUsed: 0,
+      eyebrowsLimit: 0,
+      eyebrowsRemaining: 0,
+      isCutsExhausted: false,
+      isCycleExpired: false,
+      isFullyExhausted: false,
+    };
+
+    const mockExhaustedQuota = {
+      cutsUsed: 3,
+      cutsLimit: 3,
+      cutsRemaining: 0,
+      beardsUsed: 0,
+      beardsLimit: 0,
+      beardsRemaining: 0,
+      eyebrowsUsed: 0,
+      eyebrowsLimit: 0,
+      eyebrowsRemaining: 0,
+      isCutsExhausted: true,
+      isCycleExpired: false,
+      isFullyExhausted: true,
+    };
+
+    it("vai para 'pending' quando a data de vencimento expirou no passado", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "pix_manual",
+        isCanceled: false,
+        endDate: "2026-10-20",
+        quotaUsage: mockActiveQuota,
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("pending");
+      expect(res.pendingReason).toContain("PIX vencido há 5 dias");
+    });
+
+    it("vai para 'pending' quando a data vence hoje", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "pix_manual",
+        isCanceled: false,
+        endDate: "2026-10-25",
+        quotaUsage: mockActiveQuota,
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("pending");
+      expect(res.pendingReason).toBe("Vence hoje · Cobrar renovação");
+    });
+
+    it("vai para 'pending' quando os serviços foram utilizados (cota esgotada), mesmo com data futura", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "pix_manual",
+        isCanceled: false,
+        endDate: "2026-11-15", // data ainda válida no futuro!
+        quotaUsage: mockExhaustedQuota, // cota esgotada
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("pending");
+      expect(res.pendingReason).toContain("Cota de 3/3 cortes utilizada");
+    });
+
+    it("vai para 'pending' quando o ciclo expirou mesmo sem endDate explícito", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "pix_manual",
+        isCanceled: false,
+        endDate: null,
+        cycleEndDate: "2026-10-20",
+        quotaUsage: { ...mockActiveQuota, isCycleExpired: true },
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("pending");
+    });
+
+    it("vai para 'pending' quando assinatura do Mercado Pago está com status 'past_due'", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "mercadopago",
+        mpStatus: "past_due",
+        isCanceled: false,
+        endDate: "2026-11-10",
+        quotaUsage: mockActiveQuota,
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("pending");
+      expect(res.pendingReason).toBe("Pagamento pendente no Mercado Pago");
+    });
+
+    it("vai para 'pending' para assinatura do Mercado Pago quando utilizou todos os serviços do ciclo", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "mercadopago",
+        mpStatus: "active",
+        isCanceled: false,
+        endDate: "2026-11-10",
+        quotaUsage: mockExhaustedQuota,
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("pending");
+      expect(res.pendingReason).toContain("Cota de 3/3 cortes utilizada");
+    });
+
+    it("vai para 'active' apenas quando a vigência é futura E ainda há cotas de serviços restantes", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "pix_manual",
+        isCanceled: false,
+        endDate: "2026-11-04",
+        quotaUsage: mockActiveQuota,
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("active");
+      expect(res.pendingReason).toBeUndefined();
+      expect(res.daysRemaining).toBe(10);
+    });
+
+    it("vai para 'canceled' quando cancelado, sem período de fruição se as cotas já acabaram", () => {
+      const res = resolveSubscriberStatus({
+        paymentMethod: "pix_manual",
+        isCanceled: true,
+        endDate: "2026-11-10",
+        quotaUsage: mockExhaustedQuota,
+        today: "2026-10-25",
+      });
+      expect(res.status).toBe("canceled");
+      expect(res.isGracePeriod).toBe(false);
+      expect(res.pendingReason).toBe("Cancelado · Serviços esgotados");
+    });
   });
 });

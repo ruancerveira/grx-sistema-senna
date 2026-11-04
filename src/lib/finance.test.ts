@@ -261,4 +261,81 @@ describe("Finance Logic - Multi-Barber Scoping", () => {
 
     expect(managerSummary.daily).toBe(55 + 45 + 60); // 160
   });
+
+  it("calcula 'Esta Semana' estritamente de Segunda a Domingo no fuso America/Sao_Paulo", () => {
+    // 2026-11-04 é uma quarta-feira.
+    // A semana estrita vai de Segunda (2026-11-02) a Domingo (2026-11-08).
+    const wednesday = "2026-11-04";
+
+    const apptPrevSunday: Appointment = {
+      id: "a-prev-sun",
+      clientId: "cli-1",
+      serviceId: "srv-1",
+      date: "2026-11-01", // Domingo da semana anterior
+      time: "10:00",
+      price: 50,
+      listPrice: 50,
+      priceKind: "tabela",
+      status: "concluido",
+      notes: null,
+      createdAt: "2026-11-01T10:00:00Z",
+    };
+
+    const apptMonday: Appointment = {
+      id: "a-mon",
+      clientId: "cli-1",
+      serviceId: "srv-1",
+      date: "2026-11-02", // Segunda-feira desta semana
+      time: "10:00",
+      price: 60,
+      listPrice: 60,
+      priceKind: "tabela",
+      status: "concluido",
+      notes: null,
+      createdAt: "2026-11-02T10:00:00Z",
+    };
+
+    const apptSunday: Appointment = {
+      id: "a-sun",
+      clientId: "cli-1",
+      serviceId: "srv-1",
+      date: "2026-11-08", // Domingo desta semana
+      time: "14:00",
+      price: 70,
+      listPrice: 70,
+      priceKind: "tabela",
+      status: "concluido",
+      notes: null,
+      createdAt: "2026-11-08T14:00:00Z",
+    };
+
+    const apptNextMonday: Appointment = {
+      id: "a-next-mon",
+      clientId: "cli-1",
+      serviceId: "srv-1",
+      date: "2026-11-09", // Segunda da próxima semana
+      time: "11:00",
+      price: 80,
+      listPrice: 80,
+      priceKind: "tabela",
+      status: "concluido",
+      notes: null,
+      createdAt: "2026-11-09T11:00:00Z",
+    };
+
+    const summary = computeRevenueSummary(
+      {
+        appointments: [apptPrevSunday, apptMonday, apptSunday, apptNextMonday],
+        sales: [],
+        expenses: [],
+        clients: [],
+        plans: [],
+      },
+      wednesday,
+    );
+
+    // Semanal deve incluir apenas apptMonday (60) e apptSunday (70) = 130
+    // e ignorar domingo anterior (01/11) e próxima segunda (09/11)
+    expect(summary.weekly).toBe(130);
+  });
 });

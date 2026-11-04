@@ -80,13 +80,15 @@ export function SettingsHub({
   const hookRealtime = useRealtimeNotifications("manager", session?.email || "caiomiranda979@gmail.com");
   const realtime = propRealtime ?? hookRealtime;
 
+  const visibleTabs = SETTINGS_TABS;
+
   const activeTab = useMemo<SettingsTabId>(() => {
     const tabParam = searchParams.get("tab") as SettingsTabId | null;
-    if (tabParam && SETTINGS_TABS.some((t) => t.id === tabParam)) {
+    if (tabParam && visibleTabs.some((t) => t.id === tabParam)) {
       return tabParam;
     }
     return "perfil";
-  }, [searchParams]);
+  }, [searchParams, visibleTabs]);
 
   function handleTabChange(newTab: SettingsTabId) {
     const params = new URLSearchParams(searchParams.toString());
@@ -104,7 +106,7 @@ export function SettingsHub({
       {/* Barra Superior de Sub-Abas */}
       <div className="overflow-x-auto pb-1 scrollbar-none">
         <div className="flex items-center gap-2 border-b border-army-900/40 pb-3 min-w-max">
-          {SETTINGS_TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             const Icon = tab.icon;
 

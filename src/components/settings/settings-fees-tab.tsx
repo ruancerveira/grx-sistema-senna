@@ -97,7 +97,7 @@ export function SettingsFeesTab() {
   }
 
   const modules: { id: Module; label: string; desc: string }[] = [
-    { id: "shop", label: "Senna Shop", desc: "Taxas aplicadas na venda de produtos do estoque." },
+    { id: "shop", label: "Loja / Produtos", desc: "Taxas aplicadas na venda de produtos do estoque." },
     { id: "appointment", label: "Agendamentos (Avulsos)", desc: "Taxas aplicadas ao concluir cortes e serviços na agenda." },
     { id: "plan", label: "Planos", desc: "Taxas aplicadas ao registrar pagamentos de planos." },
   ];

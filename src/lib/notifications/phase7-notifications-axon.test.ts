@@ -4,6 +4,11 @@ import * as core from "@/lib/db/repositories/core";
 import * as barbersRepo from "@/lib/db/repositories/barbers";
 import { buildBarberFacts } from "@/lib/axon/factsAdapter";
 import * as repo from "@/lib/db/repo";
+import * as supabaseAdmin from "@/lib/supabase/admin";
+
+vi.mock("@/lib/supabase/admin", () => ({
+  getSupabaseAdmin: vi.fn(),
+}));
 
 vi.mock("@/lib/db/repositories/core", () => ({
   admin: vi.fn(),

@@ -1,4 +1,5 @@
 import type { Appointment, Plan } from "@/lib/types";
+import { formatISODate } from "@/lib/utils";
 
 export const PLAN_LINE_IDS = ["club", "premium", "deluxe", "custom", "other"] as const;
 export type PlanLineId = (typeof PLAN_LINE_IDS)[number];
@@ -323,6 +324,7 @@ export function calculatePlanQuotaUsage(
   customDetails?: CustomPlanDetails | null,
   cycleEndDate?: string | null,
   cycleStartDate?: string | null,
+  referenceDate?: string | null,
 ): PlanQuotaUsage {
   if (!plan) {
     return {
@@ -403,7 +405,7 @@ export function calculatePlanQuotaUsage(
   const isBeardsExhausted = beardsLimit !== null && beardsLimit > 0 && beardsUsed >= beardsLimit;
   const isEyebrowsExhausted = eyebrowsLimit !== null && eyebrowsLimit > 0 && eyebrowsUsed >= eyebrowsLimit;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = referenceDate || new Date().toISOString().slice(0, 10);
   const isCycleExpired = cycleEndDate ? today > cycleEndDate : false;
 
   const isFullyExhausted =
@@ -564,5 +566,130 @@ export function isServiceCoveredByPlan(
   }
 
   return false;
+}
+
+export interface SubscriberStatusResolution {
+  status: "active" | "pending" | "canceled";
+  pendingReason?: string;
+  daysRemaining?: number | null;
+  isGracePeriod: boolean;
+}
+
+/**
+ * Resolve e normaliza o status de assinante para exibição nas abas operacionais:
+ * - Se cancelado: vai para 'canceled' (com flag isGracePeriod se ainda houver vigência e cotas)
+ * - Se pendente por:
+ *    a) Vencimento da data (vence hoje ou expirado)
+ *    b) Utilização dos serviços contratados (cota de cortes ou serviços esgotados no ciclo)
+ *    c) Pendência financeira/falha no Mercado Pago
+ *    -> Vai categoricamente para 'pending' (Aba: Pendentes de Pagamento)
+ * - Se em dia (vigência futura e cotas restantes): vai para 'active' (Aba: Clientes Ativos)
+ */
+export function resolveSubscriberStatus(params: {
+  paymentMethod: "mercadopago" | "pix_manual";
+  mpStatus?: string | null;
+  isCanceled: boolean;
+  endDate?: string | null;
+  cycleEndDate?: string | null;
+  quotaUsage?: PlanQuotaUsage | null;
+  today?: string;
+}): SubscriberStatusResolution {
+  const today = params.today || new Date().toISOString().slice(0, 10);
+  const endDay = params.endDate?.slice(0, 10) || params.cycleEndDate?.slice(0, 10) || null;
+
+  // 1. Tratamento para assinaturas canceladas
+  if (params.isCanceled) {
+    const isExhausted = Boolean(
+      params.quotaUsage?.isFullyExhausted || params.quotaUsage?.isCutsExhausted
+    );
+    const hasRemainingTime = Boolean(endDay && endDay >= today);
+    const isGracePeriod = hasRemainingTime && !isExhausted;
+
+    return {
+      status: "canceled",
+      isGracePeriod,
+      pendingReason: isGracePeriod
+        ? `Cancelado · Serviços liberados até ${formatISODate(endDay!)}`
+        : isExhausted
+        ? "Cancelado · Serviços esgotados"
+        : "Cancelado · Período expirado",
+      daysRemaining: null,
+    };
+  }
+
+  // 2. Determinação de Pendência para Assinaturas NÃO Canceladas
+  // Critério A: Utilização dos serviços contratados (cota esgotada no ciclo)
+  const isServicesExhausted = Boolean(
+    params.quotaUsage &&
+      (params.quotaUsage.isCutsExhausted ||
+        (params.quotaUsage.isFullyExhausted && !params.quotaUsage.isCycleExpired))
+  );
+
+  // Critério B: Vencimento da data (vigência expirada ou vence hoje)
+  const isDateExpired = Boolean(endDay && endDay < today);
+  const isDueToday = Boolean(endDay && endDay === today);
+  const isCycleExpired = Boolean(params.quotaUsage?.isCycleExpired);
+  const isExpired = isDateExpired || isDueToday || isCycleExpired;
+
+  // Critério C: Status pendente/falha no Mercado Pago
+  const isMpPaymentPending =
+    params.paymentMethod === "mercadopago" &&
+    (params.mpStatus === "past_due" ||
+      params.mpStatus === "pending" ||
+      params.mpStatus === "paused");
+
+  // SE cair em qualquer um dos critérios (vencimento da data OU utilização dos serviços OU MP pendente)
+  if (isServicesExhausted || isExpired || isMpPaymentPending) {
+    let pendingReason: string;
+
+    if (isServicesExhausted && isDateExpired) {
+      pendingReason = "Serviços utilizados e vigência vencida";
+    } else if (isServicesExhausted) {
+      if (
+        params.quotaUsage?.cutsLimit !== null &&
+        params.quotaUsage?.cutsLimit !== undefined &&
+        params.quotaUsage.cutsLimit > 0
+      ) {
+        pendingReason = `Cota de ${params.quotaUsage.cutsUsed}/${params.quotaUsage.cutsLimit} cortes utilizada · Renovar plano`;
+      } else {
+        pendingReason = "Serviços do plano 100% utilizados · Renovar plano";
+      }
+    } else if (isDueToday) {
+      pendingReason = "Vence hoje · Cobrar renovação";
+    } else if (isDateExpired && endDay) {
+      const diffMs = new Date(today).getTime() - new Date(endDay).getTime();
+      const diffDays = Math.max(1, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+      pendingReason = `${
+        params.paymentMethod === "mercadopago" ? "Mensalidade vencida" : "PIX vencido"
+      } há ${diffDays} dia${diffDays > 1 ? "s" : ""}`;
+    } else if (isCycleExpired) {
+      pendingReason = "Ciclo do plano encerrado · Cobrar renovação";
+    } else if (params.mpStatus === "past_due") {
+      pendingReason = "Pagamento pendente no Mercado Pago";
+    } else {
+      pendingReason = "Aguardando confirmação de pagamento";
+    }
+
+    return {
+      status: "pending",
+      pendingReason,
+      daysRemaining: null,
+      isGracePeriod: false,
+    };
+  }
+
+  // 3. Plano Ativo e em dia (data futura e cotas disponíveis)
+  let daysRemaining: number | null = null;
+  if (endDay && endDay > today) {
+    const diffMs = new Date(endDay).getTime() - new Date(today).getTime();
+    daysRemaining = Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+  }
+
+  return {
+    status: "active",
+    pendingReason: undefined,
+    daysRemaining,
+    isGracePeriod: false,
+  };
 }
 

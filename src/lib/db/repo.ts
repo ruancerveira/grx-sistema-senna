@@ -68,6 +68,7 @@ export * from "./repositories/services";
 export * from "./repositories/products";
 export * from "./repositories/finances";
 export * from "./repositories/subscriptions";
+export * from "./repositories/agenda-closures";
 
 export async function loadSnapshot(
   _forceFresh = false,
