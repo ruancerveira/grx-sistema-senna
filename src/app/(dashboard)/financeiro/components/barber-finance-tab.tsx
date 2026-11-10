@@ -282,7 +282,7 @@ export function BarberFinanceTab({
                 </div>
               </div>
               <p className="mt-2 sm:mt-3 text-[10px] sm:text-xs text-zinc-500 line-clamp-2">
-                Mensalidades ativas (Mercado Pago + PIX manual).
+                Mensalidades ativas (Assinaturas online + PIX).
               </p>
             </Card>
           </div>

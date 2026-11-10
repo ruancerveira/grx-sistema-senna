@@ -53,7 +53,7 @@ export function SubscriptionLinkCard(): ReactNode {
             Link público de assinatura
           </p>
           <p className="text-sm text-zinc-300">
-            O cliente escolhe o plano e paga no Mercado Pago. Pix, cartão ou saldo da conta.
+            O cliente escolhe o plano e realiza o pagamento online de forma rápida e segura.
           </p>
         </div>
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:max-w-xl lg:justify-end">

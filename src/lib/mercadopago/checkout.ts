@@ -1,6 +1,6 @@
 import "server-only";
 import { Payment, PreApproval } from "mercadopago";
-import { upsertSubscription, findBarber } from "@/lib/db/repo";
+import { upsertSubscription, findBarber, findClientByPhone, insertClient, patchClient } from "@/lib/db/repo";
 import { cleanCpf } from "@/lib/cpf";
 import { encodePixRef, encodeSubscriptionRef } from "@/lib/mercadopago/reference";
 import { getMercadoPagoConfig } from "@/lib/mercadopago/server";
@@ -8,7 +8,6 @@ import { mapMercadoPagoStatus } from "@/lib/mercadopago/status";
 import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 import { createAndDispatchNotification } from "@/lib/push/server";
 import type { Plan } from "@/lib/types";
-
 
 export interface CreatedCheckout {
   readonly url: string;
@@ -27,7 +26,7 @@ export interface CreatedPixPayment {
 
 /**
  * Cria checkout de assinatura recorrente com blindagem antifraude.
- * Injeta Nome, Sobrenome e CPF do comprador no nó `payer`.
+ * Prioriza o link direto homologado (InfinitePay / Checkout Online) quando configurado no plano.
  */
 export async function createPlanCheckout(input: {
   plan: Plan;
@@ -41,25 +40,105 @@ export async function createPlanCheckout(input: {
   barberId: string;
   appUrl: string;
 }): Promise<CreatedCheckout> {
-  // Se houver link direto pré-configurado e homologado no Mercado Pago, utiliza diretamente
+  const effectiveBarberId = input.plan.barberId ?? input.barberId;
+  const amount = Math.round(input.plan.price * 100) / 100;
+
+  // Assegura pré-cadastro do cliente sem sobrescrever plano ativo ou dados de clientes já existentes
+  if (input.customerPhone) {
+    try {
+      const existing = await findClientByPhone(input.customerPhone);
+      if (!existing) {
+        await insertClient("checkout", {
+          name: input.customerName || "Cliente",
+          phone: input.customerPhone,
+          email: input.customerEmail || null,
+          address: "",
+          defaultPrice: 0,
+          planId: null,
+          preferredBarberId: effectiveBarberId,
+          notes: "Pré-cadastro de fluxo de pagamento",
+        });
+      } else if (!existing.email && input.customerEmail) {
+        await patchClient("checkout", existing.id, {
+          email: input.customerEmail,
+        });
+      }
+    } catch (e) {
+      console.warn("[createPlanCheckout] Falha ao pré-cadastrar cliente:", e);
+    }
+  }
+
+  // Se houver link direto pré-configurado (InfinitePay / Link de Pagamento do Plano), utiliza diretamente
   const directLink = getMercadoPagoLink(input.plan);
   if (directLink) {
+    const today = new Date().toISOString().slice(0, 10);
+    const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const preapprovalKey = `direct_${input.plan.id}_${(input.customerPhone || input.customerEmail).replace(/\D/g, "") || input.customerEmail.trim().toLowerCase()}`;
+
+    if (input.customerEmail || input.customerPhone) {
+      try {
+        await upsertSubscription({
+          barberId: effectiveBarberId,
+          planId: input.plan.id,
+          customerEmail: input.customerEmail,
+          customerPhone: input.customerPhone,
+          mpPayerId: null,
+          mpPreapprovalId: preapprovalKey,
+          status: "pending",
+          amount,
+          customCuts: input.customCuts ?? 0,
+          customBeards: input.customBeards ?? 0,
+          customEyebrows: input.customEyebrows ?? 0,
+          startDate: today,
+          endDate: nextMonth,
+        });
+      } catch (e) {
+        console.warn("[createPlanCheckout] Falha ao salvar intenção preliminar:", e);
+      }
+    }
+
+    void (async () => {
+      try {
+        const barber = await findBarber(effectiveBarberId);
+        const barberEmail = barber?.email || "all";
+        await createAndDispatchNotification({
+          recipientType: "manager",
+          recipientId: barberEmail,
+          title: "🎉 Novo Checkout de Plano Iniciado",
+          body: `${input.customerName || input.customerEmail} iniciou o pagamento do plano "${input.plan.name}" (R$ ${amount.toFixed(2).replace(".", ",")}) pelo link de pagamento.`,
+          category: "plan_created",
+          url: "/planos?tab=recorrentistas",
+          data: {
+            planId: input.plan.id,
+            planName: input.plan.name,
+            customerName: input.customerName,
+            customerEmail: input.customerEmail,
+            customerPhone: input.customerPhone,
+            amount,
+            paymentMethod: "mercadopago",
+          },
+          priority: "high",
+        });
+      } catch {
+        // safe fallback
+      }
+    })();
+
     return {
       url: directLink,
-      preapprovalId: "",
+      preapprovalId: preapprovalKey,
     };
   }
 
   const config = getMercadoPagoConfig();
   if (config === null) {
-    throw new Error("Mercado Pago não configurado.");
+    throw new Error("Gateway de pagamento não configurado.");
   }
-  const amount = Math.round(input.plan.price * 100) / 100;
 
   const preapprovalBody = {
     reason: input.plan.name,
     external_reference: encodeSubscriptionRef(
-      input.barberId,
+      effectiveBarberId,
       input.plan.id,
       input.customCuts ?? 0,
       input.customBeards ?? 0,
@@ -83,10 +162,10 @@ export async function createPlanCheckout(input: {
   const url = created.init_point;
   const preapprovalId = created.id;
   if (url === undefined || url.length === 0 || preapprovalId === undefined) {
-    throw new Error("Mercado Pago não devolveu o link de checkout.");
+    throw new Error("O gateway não devolveu o link de checkout.");
   }
   await upsertSubscription({
-    barberId: input.barberId,
+    barberId: effectiveBarberId,
     planId: input.plan.id,
     customerEmail: input.customerEmail,
     customerPhone: input.customerPhone,
@@ -101,13 +180,13 @@ export async function createPlanCheckout(input: {
 
   void (async () => {
     try {
-      const barber = await findBarber(input.plan.barberId ?? "senna");
+      const barber = await findBarber(effectiveBarberId);
       const barberEmail = barber?.email || "all";
       await createAndDispatchNotification({
         recipientType: "manager",
         recipientId: barberEmail,
-        title: "🎉 Novo Plano Feito (Cartão)",
-        body: `${input.customerName || input.customerEmail} iniciou adesão ao plano "${input.plan.name}" (R$ ${amount.toFixed(2).replace(".", ",")} via Cartão de Crédito).`,
+        title: "🎉 Novo Plano Feito",
+        body: `${input.customerName || input.customerEmail} iniciou adesão ao plano "${input.plan.name}" (R$ ${amount.toFixed(2).replace(".", ",")}).`,
         category: "plan_created",
         url: "/planos?tab=recorrentistas",
         data: {
@@ -127,7 +206,6 @@ export async function createPlanCheckout(input: {
   })();
 
   return { url, preapprovalId };
-
 }
 
 /**
@@ -226,7 +304,6 @@ export async function createPixPayment(input: {
   })();
 
   return {
-
     paymentId,
     qrCode,
     qrCodeBase64,

@@ -19,15 +19,21 @@ const mockDelete = vi.fn();
 const mockEq = vi.fn();
 const mockSelect = vi.fn();
 const mockSingle = vi.fn();
+const mockOrder = vi.fn();
 
 const mockFrom = vi.fn().mockReturnValue({
   insert: mockInsert,
   update: mockUpdate,
   delete: mockDelete,
+  select: mockSelect,
 });
 
+const mockLimit = vi.fn().mockResolvedValue({ data: [] });
+const mockSelectEq = vi.fn().mockReturnValue({ limit: mockLimit });
+
 mockInsert.mockReturnValue({ select: mockSelect });
-mockSelect.mockReturnValue({ single: mockSingle });
+mockSelect.mockReturnValue({ data: [], single: mockSingle, order: mockOrder, eq: mockSelectEq });
+mockOrder.mockReturnValue({ order: mockOrder, data: [] });
 mockSingle.mockReturnValue({ data: { id: 'generated-id' }, error: null });
 
 mockUpdate.mockReturnValue({ eq: mockEq });
@@ -68,6 +74,29 @@ describe('Clients Repository', () => {
     expect(insertPayload.birth_date).toBe('1995-12-01');
   });
 
+  it('insertClient reativa e atualiza cliente se o telefone já existir no banco em vez de criar duplicata', async () => {
+    mockSelect.mockReturnValueOnce({ data: [{ id: 'existing-client-id', phone: '11999999999', active: false }] });
+    const input = {
+      name: 'Cliente Reativado',
+      phone: '(11) 99999-9999',
+      address: 'Rua Reativada',
+      email: 'reativado@exemplo.com',
+      defaultPrice: 50,
+      planId: 'plan-1',
+      notes: 'Voltando',
+      birthDate: '1990-01-01',
+    };
+    await insertClient('Actor', input);
+
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Cliente Reativado',
+      phone: '(11) 99999-9999',
+      active: true,
+      plan_id: 'plan-1',
+    }));
+    expect(mockEq).toHaveBeenCalledWith('id', 'existing-client-id');
+  });
+
   it('patchClient updates correctly targeting id with birthDate', async () => {
     const input = {
       name: 'Editado', phone: '2', address: 'B',
@@ -100,7 +129,7 @@ describe('Clients Repository', () => {
     
     await archiveClient('Actor', 'client-id');
     
-    expect(chain.update).toHaveBeenCalledWith({ active: false });
+    expect(chain.update).toHaveBeenCalledWith(expect.objectContaining({ active: false, plan_id: null }));
     expect(chain.eq).toHaveBeenCalledWith('id', 'client-id');
   });
 

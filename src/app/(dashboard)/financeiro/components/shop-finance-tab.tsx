@@ -673,17 +673,19 @@ export function ShopFinanceTab({
               >
                 Caio Miranda ({cycleSales.filter((s) => (s.barberId || "senna") !== "barber-2").length})
               </button>
-              <button
-                type="button"
-                onClick={() => setSalesBarberFilter("barber-2")}
-                className={`flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-medium transition-colors text-center ${
-                  salesBarberFilter === "barber-2"
-                    ? "bg-army-600 text-white shadow"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                Will Senna ({cycleSales.filter((s) => s.barberId === "barber-2").length})
-              </button>
+              {cycleSales.some((s) => s.barberId === "barber-2") && (
+                <button
+                  type="button"
+                  onClick={() => setSalesBarberFilter("barber-2")}
+                  className={`flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-medium transition-colors text-center ${
+                    salesBarberFilter === "barber-2"
+                      ? "bg-army-600 text-white shadow"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  Will Senna ({cycleSales.filter((s) => s.barberId === "barber-2").length})
+                </button>
+              )}
             </div>
 
             {filteredCycleSales.length === 0 ? (

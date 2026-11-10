@@ -246,7 +246,7 @@ export const checkoutSchema = z.object({
   customerEmail: z
     .string()
     .trim()
-    .email("Informe um e-mail válido para o Mercado Pago")
+    .email("Informe um e-mail válido para o pagamento")
     .max(160)
     .transform((value) => value.toLowerCase()),
   customerName: z.string().trim().min(2, "Informe seu nome completo").max(120).optional(),

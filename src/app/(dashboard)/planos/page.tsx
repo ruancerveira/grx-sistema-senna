@@ -678,11 +678,11 @@ function PlanFormModal({ plan, line, onClose }: PlanFormModalProps): ReactNode {
 
           <div className={cn("flex flex-col gap-4", activeTab === "checkout" ? "flex" : "hidden")}>
             <div className="rounded-lg border border-army-900/40 bg-army-950/20 p-4">
-              <h4 className="text-sm font-medium text-army-300 mb-1">Link de Pagamento (Mercado Pago, Stripe, etc)</h4>
-              <p className="text-xs text-zinc-400 mb-4">Cole o link gerado pelo seu gateway de pagamento. Ele será exibido para o cliente ao assinar este plano.</p>
+              <h4 className="text-sm font-medium text-army-300 mb-1">Link de Pagamento da Assinatura</h4>
+              <p className="text-xs text-zinc-400 mb-4">Cole o link gerado para cobrança online. Ele será utilizado pelo cliente ao assinar este plano.</p>
               <TextField
                 label="URL do link de pagamento"
-                placeholder="https://mpago.la/..."
+                placeholder="https://..."
                 value={form.paymentLink}
                 onChange={(e) => setForm((current) => ({ ...current, paymentLink: e.target.value }))}
               />

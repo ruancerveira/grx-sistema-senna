@@ -6,12 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { PixPaymentModal } from "@/components/billing/pix-payment-modal";
 import { PlanConfirmModal } from "@/components/billing/plan-confirm-modal";
-import { startPixPayment, startMercadoPagoCheckout } from "@/lib/mercadopago/client";
+import { startMercadoPagoCheckout } from "@/lib/mercadopago/client";
 import { resolvePlanLine, sortPlansStable } from "@/lib/plans";
 import type { Barber, Plan } from "@/lib/types";
-import type { PixPaymentResponse } from "@/lib/validation";
 import { formatBRL, cn } from "@/lib/utils";
 
 interface CustomerPlansTabProps {
@@ -68,10 +66,8 @@ export function CustomerPlansTab({
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState<boolean>(false);
 
-  // Controle de emissão de PIX
+  // Controle de processamento de checkout
   const [busy, setBusy] = useState<boolean>(false);
-  const [pixModalData, setPixModalData] = useState<PixPaymentResponse | null>(null);
-  const [isPixModalOpen, setIsPixModalOpen] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   function handleOpenPlan(plan: Plan): void {
@@ -80,36 +76,7 @@ export function CustomerPlansTab({
     setIsConfirmModalOpen(true);
   }
 
-  async function handleConfirmPix(formData: { name: string; cpf: string; email: string; customAmount?: number; customCuts?: number; customBeards?: number; customEyebrows?: number; }): Promise<void> {
-    if (!selectedPlan) return;
-
-    setBusy(true);
-    setErrorMessage(null);
-
-    const result = await startPixPayment({
-      planId: selectedPlan.id,
-      customerName: formData.name,
-      customerCpf: formData.cpf,
-      customerEmail: formData.email,
-      customerPhone: clientPhone?.trim() || undefined,
-      amount: formData.customAmount,
-      customCuts: formData.customCuts,
-      customBeards: formData.customBeards,
-      customEyebrows: formData.customEyebrows,
-    });
-    setBusy(false);
-
-    if (!result.ok) {
-      setErrorMessage(result.error);
-      return;
-    }
-
-    setIsConfirmModalOpen(false);
-    setPixModalData(result.data);
-    setIsPixModalOpen(true);
-  }
-
-  async function handleConfirmCard(formData: { name: string; cpf: string; email: string; customAmount?: number; customCuts?: number; customBeards?: number; customEyebrows?: number; }): Promise<void> {
+  async function handleConfirmPayment(formData: { name: string; cpf: string; email: string; customAmount?: number; customCuts?: number; customBeards?: number; customEyebrows?: number; }): Promise<void> {
     if (!selectedPlan) return;
 
     setBusy(true);
@@ -365,26 +332,12 @@ export function CustomerPlansTab({
         clientPhone={clientPhone}
         clientEmail={clientEmail}
         apiError={errorMessage}
-        onConfirmPix={handleConfirmPix}
-        onConfirmCard={handleConfirmCard}
+        onConfirmPayment={handleConfirmPayment}
         onClose={() => {
           setIsConfirmModalOpen(false);
           setErrorMessage(null);
         }}
         busy={busy}
-      />
-
-      {/* Modal de Pagamento Pix Transparente */}
-      <PixPaymentModal
-        isOpen={isPixModalOpen}
-        onClose={() => setIsPixModalOpen(false)}
-        pixData={pixModalData}
-        planName={selectedPlan?.name ?? "Plano Studio Senna"}
-        onPaymentSuccess={() => {
-          setTimeout(() => {
-            window.location.reload();
-          }, 2000);
-        }}
       />
     </div>
   );

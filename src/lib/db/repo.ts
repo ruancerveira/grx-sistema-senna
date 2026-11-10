@@ -219,7 +219,25 @@ export async function loadCustomerPortalData(
     );
   });
 
-  if (!rawClient && name && name.trim().length >= 2) {
+  if (rawClient && rawClient.active === false) {
+    // Cliente previamente excluído/arquivado retornou: reativa e atualiza os dados
+    const updateObj: Record<string, unknown> = { active: true };
+    if (name && name.trim().length >= 2) updateObj.name = name.trim();
+    if (email && email.trim().length >= 3) updateObj.email = email.trim();
+    if (preferredBarberId) updateObj.preferred_barber_id = preferredBarberId;
+    await db.from("clients").update(updateObj).eq("id", rawClient.id);
+    rawClient.active = true;
+    if (updateObj.name) rawClient.name = String(updateObj.name);
+    if (updateObj.email) rawClient.email = String(updateObj.email);
+    if (updateObj.preferred_barber_id) rawClient.preferred_barber_id = String(updateObj.preferred_barber_id);
+    await writeAudit(
+      "Portal do Cliente",
+      "recadastrar",
+      "cliente",
+      rawClient.id,
+      `Cliente "${rawClient.name}" reativado via portal`,
+    );
+  } else if (!rawClient && name && name.trim().length >= 2) {
     const { data: newClient } = await db
       .from("clients")
       .insert({
@@ -228,6 +246,7 @@ export async function loadCustomerPortalData(
         email: email?.trim() || null,
         preferred_barber_id: preferredBarberId || null,
         notes: "Auto-cadastro via portal do cliente",
+        active: true,
       })
       .select("*")
       .single();

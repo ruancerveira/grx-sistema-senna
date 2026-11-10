@@ -6,6 +6,7 @@ import {
   findActivePlan,
   findBarber,
   findSubscriptionEmail,
+  findSubscriptionPhone,
   linkSubscriptionToClient,
   upsertSubscription,
 } from "@/lib/db/repo";
@@ -69,6 +70,7 @@ export async function syncPreapprovalById(
     preapproval.payer_email !== undefined && preapproval.payer_email.length > 0
       ? preapproval.payer_email
       : await findSubscriptionEmail(id);
+  const customerPhone = await findSubscriptionPhone(id);
 
   const normalizedStatus = mapMercadoPagoStatus(preapproval.status);
 
@@ -103,6 +105,7 @@ export async function syncPreapprovalById(
 
     await linkSubscriptionToClient({
       customerEmail: payerEmail,
+      customerPhone,
       planId,
       paymentMethod: "mercadopago",
       startDate: today,
@@ -221,6 +224,7 @@ export async function syncPaymentById(paymentId: string): Promise<{
         barberId,
         planId,
         customerEmail,
+        customerPhone: await findSubscriptionPhone(preapprovalId),
         mpPayerId: payment.payer?.id ? String(payment.payer.id) : null,
         mpPreapprovalId: preapprovalId,
         status: "active",
@@ -238,6 +242,7 @@ export async function syncPaymentById(paymentId: string): Promise<{
       // Vincula ao cliente na tabela clients
       await linkSubscriptionToClient({
         customerEmail,
+        customerPhone: await findSubscriptionPhone(preapprovalId),
         planId,
         paymentMethod: isCreditCard ? "mercadopago" : "pix_manual",
         startDate: today,

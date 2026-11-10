@@ -32,6 +32,22 @@ export async function insertClient(
   input: ClientInput,
   id?: string,
 ): Promise<void> {
+  const db = admin();
+  const phoneDigits = input.phone.replace(/\D/g, "");
+  const normSuffix = phoneDigits.slice(-8);
+
+  // Verifica se já existe um cliente com o mesmo telefone (mesmo inativo/arquivado)
+  const { data: allClients } = await db.from("clients").select("id, phone, active");
+  const existing = (allClients as { id: string; phone: string; active?: boolean }[] | null)?.find((c) => {
+    const cDigits = (c.phone || "").replace(/\D/g, "");
+    if (!cDigits || !phoneDigits) return false;
+    return (
+      cDigits === phoneDigits ||
+      (cDigits.length >= 8 && phoneDigits.length >= 8 &&
+        (cDigits.endsWith(normSuffix) || phoneDigits.endsWith(cDigits.slice(-8))))
+    );
+  });
+
   const payload: Record<string, unknown> = {
     name: input.name,
     phone: input.phone,
@@ -47,11 +63,20 @@ export async function insertClient(
     plan_end_date: input.planEndDate ?? null,
     preferred_barber_id: input.preferredBarberId ?? null,
     birth_date: input.birthDate ?? null,
-    // active assumes DB default (true)
+    active: true,
   };
+
+  if (existing) {
+    // Reativa o cliente existente e atualiza seus dados, evitando duplicatas e erros no banco
+    const { error } = await db.from("clients").update(payload).eq("id", existing.id);
+    if (error) fail(error, "Falha ao recadastrar cliente.");
+    await writeAudit(actor, "recadastrar", "cliente", existing.id, `Cliente "${input.name}" recadastrado e reativado.`);
+    return;
+  }
+
   if (id) payload.id = id;
 
-  const { data, error } = await admin().from("clients").insert(payload).select("id").single();
+  const { data, error } = await db.from("clients").insert(payload).select("id").single();
   if (error) fail(error, "Falha ao criar cliente.");
   await writeAudit(actor, "criar", "cliente", data?.id ?? null, `Cliente "${input.name}" cadastrado.`);
 }
@@ -86,13 +111,40 @@ export async function patchClient(
 }
 
 export async function removeClient(actor: string, id: string): Promise<void> {
-  const { error } = await admin().from("clients").delete().eq("id", id);
+  const db = admin();
+  // Se o cliente possuir agendamentos históricos, arquiva (active: false) limpando planos pendentes/antigos
+  // para preservar a integridade referencial contábil (RESTRICT)
+  const { data: appts } = await db.from("appointments").select("id").eq("client_id", id).limit(1);
+  if (appts && appts.length > 0) {
+    const { error } = await db
+      .from("clients")
+      .update({
+        active: false,
+        plan_id: null,
+        plan_start_date: null,
+        plan_end_date: null,
+        plan_canceled_at: null,
+        cancel_requested_at: null,
+      })
+      .eq("id", id);
+    if (error) fail(error, "Falha ao arquivar cliente.");
+    await writeAudit(actor, "arquivar", "cliente", id, "Cliente arquivado (histórico contábil preservado).");
+    return;
+  }
+  const { error } = await db.from("clients").delete().eq("id", id);
   if (error) fail(error, "Falha ao remover cliente.");
   await writeAudit(actor, "excluir", "cliente", id, "Cliente removido.");
 }
 
 export async function archiveClient(actor: string, id: string): Promise<void> {
-  const { error } = await admin().from("clients").update({ active: false }).eq("id", id);
+  const { error } = await admin().from("clients").update({
+    active: false,
+    plan_id: null,
+    plan_start_date: null,
+    plan_end_date: null,
+    plan_canceled_at: null,
+    cancel_requested_at: null,
+  }).eq("id", id);
   if (error) fail(error, "Falha ao arquivar cliente.");
   await writeAudit(actor, "arquivar", "cliente", id, "Cliente arquivado.");
 }
@@ -105,9 +157,20 @@ export async function getBirthdaysToday(month: number, day: number): Promise<Cli
 }
 
 export async function findClientByPhone(phone: string): Promise<Client | null> {
-  const { data, error } = await admin().from("clients").select("*").eq("phone", phone).maybeSingle();
+  const query = admin().from("clients").select("*").eq("phone", phone);
+  const res = await (typeof (query as any).maybeSingle === "function" ? (query as any).maybeSingle() : query);
+  const data = (res as any)?.data;
+  const error = (res as any)?.error;
   if (error) fail(error, "Erro ao buscar cliente por telefone");
   if (!data) return null;
+  if (Array.isArray(data)) {
+    if (data.length === 0) return null;
+    const sorted = [...(data as RawClient[])].sort((a, b) => {
+      if (Boolean(a.active) !== Boolean(b.active)) return a.active ? -1 : 1;
+      return (b.created_at || "").localeCompare(a.created_at || "");
+    });
+    return mapClient(sorted[0]);
+  }
   return mapClient(data as RawClient);
 }
 
@@ -137,4 +200,3 @@ export async function canBarberAccessClient(clientId: string, barberId: string):
 
   return barberId === DEFAULT_LEGACY_BARBER_ID;
 }
-

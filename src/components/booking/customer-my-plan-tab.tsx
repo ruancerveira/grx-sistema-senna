@@ -69,7 +69,7 @@ export function CustomerMyPlanTab({
   async function handleSyncEmail(e: React.FormEvent): Promise<void> {
     e.preventDefault();
     if (!syncEmail.trim() || !syncEmail.includes("@")) {
-      setSyncMessage({ type: "error", text: "Informe o e-mail cadastrado no Mercado Pago." });
+      setSyncMessage({ type: "error", text: "Informe o e-mail utilizado no pagamento." });
       return;
     }
     setSyncLoading(true);
@@ -303,7 +303,7 @@ export function CustomerMyPlanTab({
         <Card interactive className="p-5 sm:p-6 space-y-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
-            <h4 className="text-sm font-semibold text-white">Já assinou pelo Mercado Pago e seu plano não apareceu?</h4>
+            <h4 className="text-sm font-semibold text-white">Já contratou sua assinatura e seu plano não apareceu?</h4>
           </div>
           <p className="text-xs text-zinc-400 leading-relaxed">
             Se você concluiu sua assinatura com um e-mail diferente, informe-o abaixo para sincronizar instantaneamente o seu plano a este WhatsApp (<strong className="text-zinc-200">{clientPhone}</strong>).
@@ -312,7 +312,7 @@ export function CustomerMyPlanTab({
           <form onSubmit={(e) => void handleSyncEmail(e)} className="mt-3 flex flex-col sm:flex-row gap-2 max-w-xl">
             <div className="flex-1">
               <TextField
-                label="E-mail do Mercado Pago"
+                label="E-mail do Pagamento"
                 type="email"
                 placeholder="seuemail@exemplo.com"
                 value={syncEmail}
@@ -495,7 +495,7 @@ export function CustomerMyPlanTab({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                    Renovação Pendente (PIX / Balcão)
+                    Renovação Pendente
                   </span>
                   <Badge tone="warning" className="text-[10px]">
                     {quotaUsage?.isFullyExhausted ? "Limite de cotas atingido" : "Ciclo vencido"}
@@ -513,7 +513,7 @@ export function CustomerMyPlanTab({
               className="shrink-0 font-semibold text-xs"
             >
               <Sparkles className="h-4 w-4 mr-1.5 text-amber-300" />
-              Renovar Plano via PIX
+              Renovar Plano
               <ArrowRight className="h-4 w-4 ml-1.5" />
             </Button>
           </div>
@@ -774,7 +774,7 @@ export function CustomerMyPlanTab({
                 <span className="text-zinc-500">Forma de pagamento:</span>
                 <span className="font-medium text-white">
                   {subscription?.paymentMethod === "mercadopago"
-                    ? "Mercado Pago (Recorrente)"
+                    ? "Assinatura Online (Recorrente)"
                     : subscription?.paymentMethod === "pix_manual"
                     ? "PIX (Renovação Manual)"
                     : "Balcão / Manual"}

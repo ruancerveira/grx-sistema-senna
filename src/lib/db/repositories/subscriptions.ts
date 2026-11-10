@@ -163,46 +163,80 @@ export async function linkSubscriptionToClient(
   const db = admin();
   let client: { id: string; phone: string; email: string | null } | null = null;
 
-  // 1. Tenta encontrar por e-mail
+  // 1. Tenta encontrar por e-mail de forma resiliente (sem quebrar por duplicatas)
   if (params.customerEmail && params.customerEmail.includes("@")) {
     const { data } = await db
       .from("clients")
-      .select("id, phone, email")
+      .select("id, phone, email, active")
       .ilike("email", params.customerEmail.trim())
-      .maybeSingle();
-    if (data) {
-      client = data as { id: string; phone: string; email: string | null };
+      .order("active", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (data && data.length > 0) {
+      client = data[0] as { id: string; phone: string; email: string | null };
     }
   }
 
   // 2. Se não encontrou por e-mail, tenta por telefone
   if (!client && params.customerPhone) {
     const phoneDigits = params.customerPhone.replace(/\D/g, "");
-    const normSuffix = phoneDigits.slice(-8);
-    const { data: allClients } = await db.from("clients").select("id, phone, email");
-    if (allClients) {
-      const match = (allClients as { id: string; phone: string; email: string | null }[]).find((c) => {
-        const cDigits = (c.phone || "").replace(/\D/g, "");
-        return (
-          cDigits === phoneDigits ||
-          (cDigits.length >= 8 && phoneDigits.length >= 8 &&
-            (cDigits.endsWith(normSuffix) || phoneDigits.endsWith(cDigits.slice(-8))))
-        );
-      });
-      if (match) client = match;
+    if (phoneDigits) {
+      const normSuffix = phoneDigits.slice(-8);
+      const { data: allClients } = await db
+        .from("clients")
+        .select("id, phone, email, active")
+        .order("active", { ascending: false });
+      if (allClients) {
+        const match = (allClients as { id: string; phone: string; email: string | null }[]).find((c) => {
+          const cDigits = (c.phone || "").replace(/\D/g, "");
+          return (
+            cDigits === phoneDigits ||
+            (cDigits.length >= 8 && phoneDigits.length >= 8 &&
+              (cDigits.endsWith(normSuffix) || phoneDigits.endsWith(cDigits.slice(-8))))
+          );
+        });
+        if (match) client = match;
+      }
     }
   }
-
-  if (!client) return false;
 
   const today = new Date().toISOString().slice(0, 10);
   const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
+  // 3. Se não encontrou cliente, cadastra automaticamente como ativo para novas assinaturas
+  if (!client) {
+    const fallbackName = (params.customerEmail ? params.customerEmail.split("@")[0] : "Cliente").slice(0, 50);
+    const { data: created, error } = await db
+      .from("clients")
+      .insert({
+        name: fallbackName,
+        phone: params.customerPhone || "",
+        email: params.customerEmail || null,
+        plan_id: params.planId,
+        plan_start_date: params.startDate || today,
+        plan_end_date: params.endDate || nextMonth,
+        custom_cuts: params.customCuts ?? 0,
+        custom_beards: params.customBeards ?? 0,
+        custom_eyebrows: params.customEyebrows ?? 0,
+        active: true,
+      })
+      .select("id, phone, email")
+      .single();
+
+    if (!error && created) {
+      return true;
+    }
+    return false;
+  }
+
+  // 4. Se encontrou, atualiza dados, reativa caso estivesse arquivado e renova a vigência
   const updateData: Record<string, unknown> = {
     plan_id: params.planId,
     plan_start_date: params.startDate || today,
     plan_end_date: params.endDate || nextMonth,
     plan_canceled_at: null,
+    cancel_requested_at: null,
+    active: true, // Reativa o cliente excluído/arquivado
   };
 
   if (params.customCuts != null) updateData.custom_cuts = params.customCuts;
@@ -210,6 +244,9 @@ export async function linkSubscriptionToClient(
   if (params.customEyebrows != null) updateData.custom_eyebrows = params.customEyebrows;
   if (params.customerEmail && (!client.email || client.email.trim() === "")) {
     updateData.email = params.customerEmail.trim();
+  }
+  if (params.customerPhone && (!client.phone || client.phone.trim() === "")) {
+    updateData.phone = params.customerPhone.trim();
   }
 
   await db.from("clients").update(updateData).eq("id", client.id);
@@ -384,6 +421,16 @@ export async function findSubscriptionEmail(mpPreapprovalId: string): Promise<st
   return (data as { customer_email: string } | null)?.customer_email || null;
 }
 
+export async function findSubscriptionPhone(mpPreapprovalId: string): Promise<string | null> {
+  const { data } = await admin()
+    .from("subscriptions")
+    .select("customer_phone")
+    .eq("mp_preapproval_id", mpPreapprovalId)
+    .limit(1)
+    .maybeSingle();
+  return (data as { customer_phone?: string | null } | null)?.customer_phone || null;
+}
+
 export async function cancelSubscriptionStaff(
   actor: string,
   input: { type: "mercadopago" | "manual"; targetId: string },
@@ -474,28 +521,57 @@ export async function updateSubscriberDatesStaff(
     barberScope === "barbearia-caio" ? "senna" : barberScope;
 
   if (input.type === "mercadopago") {
-    if (normalizedScope) {
-      const { data: sub, error: findErr } = await db
-        .from("subscriptions")
-        .select("barber_id")
-        .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`)
-        .maybeSingle();
+    const { data: sub, error: findErr } = await db
+      .from("subscriptions")
+      .select("*")
+      .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`)
+      .maybeSingle();
 
-      if (findErr || !sub) return { ok: false, error: "Assinatura não encontrada." };
-      const subBarberId = (sub as { barber_id: string }).barber_id;
+    if (findErr || !sub) return { ok: false, error: "Assinatura não encontrada." };
+    const subData = sub as RawSubscription;
+
+    if (normalizedScope) {
       const allowedBarbers =
         normalizedScope === "senna" ? ["senna", "barbearia-caio"] : [normalizedScope];
-      if (!allowedBarbers.includes(subBarberId)) {
+      if (!allowedBarbers.includes(subData.barber_id)) {
         return { ok: false, error: "Você não tem permissão para alterar vigência de assinaturas de outro profissional." };
       }
     }
 
+    const today = new Date().toISOString().slice(0, 10);
+    const shouldActivate =
+      (subData.status === "pending" || subData.status === "past_due" || subData.status === "paused") &&
+      (!input.endDate || input.endDate >= today);
+
+    const updateFields: Record<string, unknown> = {
+      start_date: input.startDate,
+      end_date: input.endDate,
+      updated_at: new Date().toISOString(),
+    };
+    if (shouldActivate) {
+      updateFields.status = "active";
+    }
+
     const { error } = await db
       .from("subscriptions")
-      .update({ start_date: input.startDate, end_date: input.endDate, updated_at: new Date().toISOString() })
-      .or(`id.eq.${input.targetId},mp_preapproval_id.eq.${input.targetId}`);
+      .update(updateFields)
+      .eq("id", subData.id);
 
     if (error) return { ok: false, error: "Falha ao atualizar vigência da assinatura." };
+
+    await linkSubscriptionToClient({
+      customerEmail: subData.customer_email,
+      customerPhone: subData.customer_phone,
+      planId: subData.plan_id,
+      paymentMethod: "mercadopago",
+      startDate: input.startDate,
+      endDate: input.endDate,
+      customCuts: subData.custom_cuts,
+      customBeards: subData.custom_beards,
+      customEyebrows: subData.custom_eyebrows,
+      mpPreapprovalId: subData.mp_preapproval_id,
+    });
+
     await writeAudit(actor, "editar", "assinatura", input.targetId,
       `Datas de vigência atualizadas: ${input.startDate ?? "—"} até ${input.endDate ?? "—"}`);
     return { ok: true };

@@ -583,7 +583,7 @@ export function Recorrentistas(): ReactNode {
             value={String(activeList.length)}
             icon={Users}
             tone="positive"
-            hint={`${mpActiveCount} Mercado Pago · ${pixActiveCount} PIX · Clique para filtrar`}
+            hint={`${mpActiveCount} Assinatura Online · ${pixActiveCount} PIX · Clique para filtrar`}
           />
         </div>
         <div
@@ -761,7 +761,7 @@ export function Recorrentistas(): ReactNode {
               }`}
             >
               <CreditCard className="h-3.5 w-3.5 text-army-400" />
-              Mercado Pago
+              Assinatura Online
             </button>
           </div>
         </div>
@@ -783,7 +783,7 @@ export function Recorrentistas(): ReactNode {
                   ? "Excelente! Todas as assinaturas recorrentes estão em dia e com vigência regularizada."
                   : statusTab === "cancellations"
                   ? "Nenhum cliente solicitou cancelamento de plano no momento."
-                  : "Vincule planos aos clientes no cadastro ou receba novas assinaturas pelo Mercado Pago."
+                  : "Vincule planos aos clientes no cadastro ou receba novas assinaturas pelo portal online."
               }
             />
           </div>
@@ -1105,7 +1105,7 @@ export function Recorrentistas(): ReactNode {
                 <div>
                   <p className="font-bold text-rose-100">Solicitação de Cancelamento do Cliente</p>
                   <p className="mt-1 leading-relaxed text-rose-200/90">
-                    O cliente solicitou o encerramento do plano pelo portal. Ao confirmar abaixo, a assinatura será cancelada definitivamente no Mercado Pago (interrompendo cobranças futuras no cartão de crédito) e desvinculada do cadastro.
+                    O cliente solicitou o encerramento do plano pelo portal. Ao confirmar abaixo, a assinatura será cancelada definitivamente na operadora (interrompendo cobranças futuras no cartão de crédito) e desvinculada do cadastro.
                   </p>
                 </div>
               </div>
@@ -1116,7 +1116,7 @@ export function Recorrentistas(): ReactNode {
                   <p className="font-semibold text-amber-200">Garantia de Direitos no Cancelamento</p>
                   <p className="mt-1 leading-relaxed text-zinc-300">
                     {cancelTarget.paymentMethod === "mercadopago"
-                      ? "A assinatura será cancelada imediatamente no Mercado Pago e nenhuma nova cobrança recorrente será lançada no cartão do cliente. Os serviços restantes deste ciclo permanecerão gratuitos até a data de vigência final."
+                      ? "A assinatura será cancelada imediatamente na operadora e nenhuma nova cobrança recorrente será lançada no cartão do cliente. Os serviços restantes deste ciclo permanecerão gratuitos até a data de vigência final."
                       : "A recorrência será cancelada. O cliente continuará com direito aos serviços restantes gratuitos a R$ 0,00 até o final do ciclo contratado."}
                   </p>
                 </div>
@@ -1143,7 +1143,7 @@ export function Recorrentistas(): ReactNode {
               <div className="flex justify-between">
                 <span className="text-zinc-500">Forma de pagamento:</span>
                 <span className="text-zinc-300">
-                  {cancelTarget.paymentMethod === "mercadopago" ? "Mercado Pago (Online)" : "PIX / Balcão"}
+                  {cancelTarget.paymentMethod === "mercadopago" ? "Assinatura Online" : "PIX / Balcão"}
                 </span>
               </div>
             </div>
@@ -1208,7 +1208,7 @@ export function Recorrentistas(): ReactNode {
               <div className="flex justify-between">
                 <span className="text-zinc-500">Método:</span>
                 <span className="text-zinc-300">
-                  {editingDatesTarget.paymentMethod === "mercadopago" ? "Mercado Pago" : "PIX / Balcão"}
+                  {editingDatesTarget.paymentMethod === "mercadopago" ? "Assinatura Online" : "PIX / Balcão"}
                 </span>
               </div>
             </div>

@@ -12,17 +12,7 @@ export interface BarberPixSettings {
   readonly account?: string;
 }
 
-export const BARBER_PIX_REGISTRY: Record<string, BarberPixSettings> = {
-  "barber-2": {
-    barberId: "barber-2",
-    key: "willsenna7@icloud.com",
-    name: "WILLIAMS R S MARQUES",
-    city: "BRASILIA",
-    bank: "Mercado Pago",
-    agency: "0001",
-    account: "6980946826-3",
-  },
-};
+export const BARBER_PIX_REGISTRY: Record<string, BarberPixSettings> = {};
 
 export function getBarberPixSettings(barberId: string): BarberPixSettings | null {
   return BARBER_PIX_REGISTRY[barberId] ?? null;
@@ -153,7 +143,7 @@ export async function generateBarberDirectPix(input: {
     amount,
     status: "pending",
     receiverInfo: {
-      name: "Williams Roberto Sena Marques",
+      name: input.barberSettings.name,
       key: input.barberSettings.key,
       bank: input.barberSettings.bank,
     },

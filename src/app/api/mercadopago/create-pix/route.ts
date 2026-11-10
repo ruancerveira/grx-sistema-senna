@@ -60,7 +60,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const today = new Date().toISOString().slice(0, 10);
       const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-      // Persiste a assinatura para o Will Senna com status active e método pix_manual
+      // Persiste a assinatura com status pending aguardando confirmação do pagamento
       await upsertSubscription({
         barberId: effectiveBarberId,
         planId: plan.id,
@@ -68,27 +68,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         customerPhone: parsed.data.customerPhone,
         mpPayerId: null,
         mpPreapprovalId: pixData.paymentId,
-        status: "active",
+        status: "pending",
         amount: plan.price,
         customCuts: parsed.data.customCuts ?? 0,
         customBeards: parsed.data.customBeards ?? 0,
         customEyebrows: parsed.data.customEyebrows ?? 0,
         startDate: today,
         endDate: nextMonth,
-      });
-
-      // Vincula ao cliente imediatamente
-      await linkSubscriptionToClient({
-        customerEmail: parsed.data.customerEmail,
-        customerPhone: parsed.data.customerPhone,
-        planId: plan.id,
-        paymentMethod: "pix_manual",
-        startDate: today,
-        endDate: nextMonth,
-        customCuts: parsed.data.customCuts,
-        customBeards: parsed.data.customBeards,
-        customEyebrows: parsed.data.customEyebrows,
-        mpPreapprovalId: pixData.paymentId,
       });
 
       // Notifica o barbeiro

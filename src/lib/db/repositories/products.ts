@@ -85,7 +85,16 @@ export async function patchProduct(actor: string, id: string, input: ProductInpu
 }
 
 export async function removeProduct(actor: string, id: string): Promise<void> {
-  const { error } = await admin().from("products").delete().eq("id", id);
+  const db = admin();
+  // Se o produto possuir histórico de vendas, desativa para preservar a integridade referencial contábil (RESTRICT)
+  const { data: sales } = await db.from("sales").select("id").eq("product_id", id).limit(1);
+  if (sales && sales.length > 0) {
+    const { error } = await db.from("products").update({ active: false }).eq("id", id);
+    if (error) fail(error, "Falha ao remover produto.");
+    await writeAudit(actor, "excluir", "produto", id, "Produto desativado (histórico de vendas preservado).");
+    return;
+  }
+  const { error } = await db.from("products").delete().eq("id", id);
   if (error) fail(error, "Falha ao remover produto.");
   await writeAudit(actor, "excluir", "produto", id, "Produto removido.");
 }

@@ -7,6 +7,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Bell,
+  Check,
   LogIn,
   Menu,
   PanelLeftClose,
@@ -65,7 +66,6 @@ export function CustomerPortal(): ReactNode {
     }
     return [
       { id: "senna", name: "Caio Miranda", slug: "senna", active: true },
-      { id: "barber-2", name: "Will Senna", slug: "novo-profissional", active: true },
     ];
   }, [barbersFromStore]);
 
@@ -93,6 +93,7 @@ export function CustomerPortal(): ReactNode {
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [checkoutSuccessMessage, setCheckoutSuccessMessage] = useState<string | null>(null);
 
   // Carrega preferência persistida de colapso do sidebar
   useEffect(() => {
@@ -269,8 +270,14 @@ export function CustomerPortal(): ReactNode {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const urlParams = new URLSearchParams(window.location.search);
+      const isCheckoutSuccess = urlParams.get("checkout") === "success";
+      if (isCheckoutSuccess) {
+        setActiveTab("my_plan");
+        setCheckoutSuccessMessage("Assinatura confirmada com sucesso! Seu plano foi ativado e você já pode usufruir dos seus benefícios.");
+      }
+
       const rawTab = urlParams.get("tab");
-      if (rawTab) {
+      if (rawTab && !isCheckoutSuccess) {
         const normalizedTab = rawTab === "my-plan" ? "my_plan" : rawTab;
         if (["booking", "appointments", "my_plan", "plans", "notifications"].includes(normalizedTab)) {
           setActiveTab(normalizedTab as CustomerTab);
@@ -289,6 +296,11 @@ export function CustomerPortal(): ReactNode {
         setName(savedName);
         setEmail(savedEmail);
         void loadPortal(savedPhone, savedName, savedEmail, savedBarber).finally(() => setInitLoading(false));
+        if (isCheckoutSuccess) {
+          setTimeout(() => {
+            void loadPortal(savedPhone, savedName, savedEmail, savedBarber);
+          }, 2500);
+        }
       } else {
         setInitLoading(false);
       }
@@ -620,37 +632,39 @@ export function CustomerPortal(): ReactNode {
                 />
 
                 {/* Seleção do Barbeiro Favorito no Primeiro Login */}
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-zinc-300">
-                      Barbeiro Favorito
-                    </label>
-                    <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
-                      Agenda Padrão
-                    </span>
+                {activeBarbers.length > 1 && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-semibold text-zinc-300">
+                        Barbeiro Favorito
+                      </label>
+                      <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                        Agenda Padrão
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {activeBarbers.map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => setLoginSelectedBarberId(b.id)}
+                          className={cn(
+                            "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
+                            loginSelectedBarberId === b.id
+                              ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
+                              : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                          )}
+                        >
+                          <Scissors className="h-3.5 w-3.5 text-army-400" />
+                          {b.name}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-zinc-500 leading-tight">
+                      Você pode agendar com outros barbeiros sempre que necessitar.
+                    </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {activeBarbers.map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setLoginSelectedBarberId(b.id)}
-                        className={cn(
-                          "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
-                          loginSelectedBarberId === b.id
-                            ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
-                            : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
-                        )}
-                      >
-                        <Scissors className="h-3.5 w-3.5 text-army-400" />
-                        {b.name}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-zinc-500 leading-tight">
-                    Você pode agendar com outros barbeiros sempre que necessitar.
-                  </p>
-                </div>
+                )}
 
                 {error ? (
                   <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/40 px-3 py-2 text-xs text-red-300">
@@ -956,7 +970,34 @@ export function CustomerPortal(): ReactNode {
             </div>
           )}
 
-          {/* Banner de alerta de Renovação PIX quando expirado */}
+          {/* Banner de Confirmação de Assinatura Recorrente */}
+          {checkoutSuccessMessage && (
+            <div className="mb-6 rounded-2xl border border-emerald-600/40 bg-emerald-950/60 p-4 sm:p-5 backdrop-blur-xl shadow-lg shadow-emerald-950/40 flex items-center justify-between gap-4 animate-in fade-in duration-300">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                  <Check className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                    Assinatura Confirmada
+                  </h4>
+                  <p className="mt-0.5 text-xs text-zinc-200">
+                    {checkoutSuccessMessage}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckoutSuccessMessage(null)}
+                className="rounded-lg p-1.5 text-zinc-400 hover:text-white transition-colors"
+                title="Fechar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Banner de alerta de Renovação quando expirado */}
           {portalPixRenewalNeeded && activeTab !== "my_plan" && (
             <div className="mb-6 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-950/80 via-amber-900/40 to-ink-950 p-4 sm:p-5 backdrop-blur-xl shadow-lg shadow-amber-950/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in duration-300">
               <div className="flex items-start gap-3">
@@ -966,11 +1007,11 @@ export function CustomerPortal(): ReactNode {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                      Aviso de Renovação (PIX / Balcão)
+                      Aviso de Renovação de Plano
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-zinc-300 leading-relaxed max-w-xl">
-                    Seu plano atingiu o limite de cotas ou a vigência expirou. Renove agora via PIX para continuar agendando seus serviços inclusos a R$ 0,00.
+                    Seu plano atingiu o limite de cotas ou a vigência expirou. Renove agora para continuar agendando seus serviços inclusos a R$ 0,00.
                   </p>
                 </div>
               </div>
@@ -979,14 +1020,14 @@ export function CustomerPortal(): ReactNode {
                 className="shrink-0 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold shadow-md text-xs px-4 py-2"
               >
                 <Sparkles className="h-4 w-4 mr-1.5 text-black" />
-                Renovar Plano via PIX
+                Renovar Plano
                 <ArrowRight className="h-4 w-4 ml-1.5" />
               </Button>
             </div>
           )}
 
           {/* Banner de Escolha de Barbeiro Favorito para clientes já identificados */}
-          {identifiedPhone && !preferredBarberId && (
+          {identifiedPhone && !preferredBarberId && activeBarbers.length > 1 && (
             <div className="mb-6 rounded-2xl border border-army-500/50 bg-gradient-to-r from-army-950 via-[#0e1611] to-ink-950 p-4 sm:p-5 backdrop-blur-xl shadow-lg shadow-army-950/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in duration-300">
               <div className="flex items-start gap-3.5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-army-500/20 text-army-400 border border-army-500/30 mt-0.5 shadow-[0_0_12px_rgba(118,143,69,0.25)]">

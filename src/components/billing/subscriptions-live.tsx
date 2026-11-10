@@ -42,7 +42,7 @@ export function SubscriptionsLive(): ReactNode {
     <Card className="p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-white">Cobranças Mercado Pago</h2>
+          <h2 className="text-sm font-semibold text-white">Cobranças Online de Assinaturas</h2>
           <p className="mt-1 text-xs text-zinc-500">
             Atualiza sozinho quando o pagamento é autorizado ou falha.
           </p>

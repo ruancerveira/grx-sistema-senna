@@ -18,6 +18,7 @@ const supabase = createClient(supabaseUrl, supabaseKey, {
 });
 
 const TABLES = [
+  "barbers",
   "plans",
   "clients",
   "services",
@@ -112,6 +113,7 @@ async function runBackup() {
       })),
       plans: rawTables.plans.map((p) => ({
         id: p.id,
+        barberId: p.barber_id,
         name: p.name,
         description: p.description,
         price: p.price,
@@ -119,6 +121,7 @@ async function runBackup() {
         benefits: p.benefits,
         active: p.active,
         customPrice: p.custom_price,
+        paymentLink: p.payment_link,
         startDate: p.start_date,
         endDate: p.end_date,
         createdAt: p.created_at,

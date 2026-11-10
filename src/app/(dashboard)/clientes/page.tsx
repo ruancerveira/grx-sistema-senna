@@ -315,12 +315,12 @@ export default function ClientsPage(): ReactNode {
   async function chargePlan(client: Client): Promise<void> {
     setChargeError(null);
     if (client.planId === null) {
-      setChargeError("Vincule um plano antes de cobrar no Mercado Pago.");
+      setChargeError("Vincule um plano antes de gerar cobrança online.");
       return;
     }
     if (client.email === null || client.email.length === 0) {
       setChargeError(
-        "Para cobrança online automática via Mercado Pago, informe um e-mail.",
+        "Para cobrança online automática, informe um e-mail.",
       );
       return;
     }
@@ -537,7 +537,7 @@ export default function ClientsPage(): ReactNode {
                             variant="ghost"
                             size="sm"
                             className="h-8 w-8 p-0"
-                            title="Cobrar plano no Mercado Pago"
+                            title="Cobrar plano online"
                             disabled={chargingId === client.id}
                             onClick={() => void chargePlan(client)}
                           >
@@ -609,7 +609,7 @@ export default function ClientsPage(): ReactNode {
             required
           />
           <TextField
-            label="E-mail (usado para cobrança automática Mercado Pago)"
+            label="E-mail (usado para cobrança automática de planos)"
             placeholder="cliente@email.com"
             type="email"
             value={form.email}

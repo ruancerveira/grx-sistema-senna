@@ -109,7 +109,6 @@ export function BookingWizard({
     }
     return [
       { id: "senna", name: "Caio Miranda", slug: "senna", active: true },
-      { id: "barber-2", name: "Will Senna", slug: "barber-2", active: true },
     ];
   }, [barbers]);
 
@@ -470,7 +469,7 @@ function SubscriptionBanner({
                 Cortes no ponto, todo mês
               </p>
               <p className="text-sm font-semibold text-white">
-                Prefere assinar um plano? Feche no Mercado Pago com preço
+                Prefere assinar um plano? Tenha cortes garantidos com preço
                 travado.
               </p>
               <p className="text-xs text-zinc-500">
@@ -499,7 +498,7 @@ function SubscriptionBanner({
               Cortes no ponto, todo mês
             </p>
             <p className="text-sm font-semibold text-white">
-              Prefere assinar um plano? Feche no Mercado Pago com preço travado.
+              Prefere assinar um plano? Tenha cortes garantidos com preço fixo.
             </p>
             <p className="text-xs text-zinc-500">
               Pix, cartão ou saldo. Sem cadastro no sistema.

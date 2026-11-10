@@ -133,9 +133,9 @@ export function PixPaymentModal({
               {pixData.receiverInfo && (
                 <div className="rounded-2xl border border-army-500/30 bg-army-950/50 p-3.5 text-xs text-left space-y-1.5 shadow-sm">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-army-300">Favorecido (Conta Will Senna):</span>
+                    <span className="font-semibold text-army-300">Favorecido:</span>
                     <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-army-900/80 text-army-300 border border-army-600/40">
-                      {pixData.receiverInfo.bank ?? "Mercado Pago"}
+                      {pixData.receiverInfo.bank ?? "Banco Digital"}
                     </span>
                   </div>
                   <p className="text-white font-medium text-sm">{pixData.receiverInfo.name}</p>
@@ -240,7 +240,7 @@ export function PixPaymentModal({
                 Pagamento Aprovado!
               </h3>
               <p className="mt-1 text-sm text-zinc-300">
-                Sua mensalidade do plano <strong className="text-army-300">{planName}</strong> foi confirmada pelo Mercado Pago.
+                Sua mensalidade do plano <strong className="text-army-300">{planName}</strong> foi confirmada com sucesso.
               </p>
               <p className="mt-2 text-xs text-zinc-500">
                 Seus cortes e benefícios já estão ativos no sistema.

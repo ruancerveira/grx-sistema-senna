@@ -1,35 +1,22 @@
 /**
- * Mapa de links de pagamento do Mercado Pago para cada plano cadastrado.
- * Cada link corresponde a um plano de assinatura com cartao/recorrencia.
- * Atualize aqui sempre que criar ou modificar um plano no Mercado Pago.
+ * Mapa de links diretos de pagamento (InfinitePay / Checkout Online) para cada plano cadastrado.
+ * O banco de dados (`plans.payment_link`) tem prioridade; este mapa atua como fallback seguro.
  */
 export const MERCADOPAGO_PLAN_LINKS: Record<string, string> = {
-  // -- Senna Club ------------------------------------------------------
-  "plan-corte-d5379b3c-287c-46cf-9889-72920b2e1073": "https://mpago.la/23VU3wy", // Club 2x R$ 90,00
-  "plan-corte-98225ae6-edc5-4a75-9200-510cb35095a5": "https://mpago.la/1sw7gmj", // Club 3x R$ 135,00
-  "plan-corte-decd0d41-7176-4751-80df-096bf8693aea": "https://mpago.la/1wqj3fG", // Club 4x R$ 170,00
+  // -- Senna Club (InfinitePay) ----------------------------------------
+  "plan-corte-d5379b3c-287c-46cf-9889-72920b2e1073": "https://invoice.infinitepay.io/plans/studiosennaa/XbioUilZzU", // Club 2x R$ 90,00
+  "plan-corte-98225ae6-edc5-4a75-9200-510cb35095a5": "https://invoice.infinitepay.io/plans/studiosennaa/E8d1iNNkXE", // Club 3x R$ 135,00
+  "plan-corte-decd0d41-7176-4751-80df-096bf8693aea": "https://invoice.infinitepay.io/plans/studiosennaa/lf7ICXIJe8", // Club 4x R$ 170,00
 
-  // -- Senna Premium ---------------------------------------------------
-  "plan-corte-barba-2x": "https://mpago.la/1yWh4Pc", // Premium 2x R$ 160,00
-  "plan-corte-barba-3x": "https://mpago.la/2qPfYCd", // Premium 3x R$ 230,00
-  "plan-corte-barba-4x": "https://mpago.la/1J7Mnk9", // Premium 4x R$ 340,00
+  // -- Senna Premium (InfinitePay) -------------------------------------
+  "plan-corte-barba-2x": "https://invoice.infinitepay.io/plans/studiosennaa/ZNFAN4IJRV", // Premium 2x R$ 180,00
+  "plan-corte-barba-3x": "https://invoice.infinitepay.io/plans/studiosennaa/vT2cO0PmzZ", // Premium 3x R$ 230,00
+  "plan-corte-barba-4x": "https://invoice.infinitepay.io/plans/studiosennaa/QbVJd4MsjN", // Premium 4x R$ 340,00
 
-  // -- Senna Deluxe ----------------------------------------------------
-  "plan-full-2x": "https://mpago.la/1ibXjqt", // Deluxe 2x R$ 180,00
-  "plan-full-3x": "https://mpago.la/2EK6dS2", // Deluxe 3x R$ 250,00
-  "plan-full-4x": "https://mpago.la/2iNXC51", // Deluxe 4x R$ 380,00
-
-  // -- Will Senna (barber-2) -------------------------------------------
-  "plan-86170a08-a685-4fba-a89b-63e78566759a": "https://mpago.la/1vf3NZM", // Club 2x
-  "plan-5de96e3d-b3b7-4c3d-adae-2f0db87cd1b2": "https://mpago.la/2Lmrmar", // Club 3x
-  "plan-af6c861b-4719-4057-8ed7-31d2f1e5634c": "https://mpago.la/2HGf96k", // Club 4x
-  "plan-28b7227b-cc4f-4b23-9e77-ba8cefd7484e": "https://mpago.la/2xP2RJC", // Premium 2x
-  "plan-bc171425-bf2b-4aee-a63d-b718a831fac6": "https://mpago.la/2tx6z6i", // Premium 3x
-  "plan-aef53323-f1ed-48bd-8ea3-5ce5ac9fc9cb": "https://mpago.la/2C2d8qD", // Premium 4x
-  "plan-feac9b2d-2d49-4543-8219-bb47df869845": "https://mpago.la/2Tj5vTG", // Deluxe 2x
-  "plan-b051facf-3c7a-4132-928b-4eab122eb3d9": "https://mpago.la/1ohgagQ", // Deluxe 3x
-  "plan-03d34d57-2593-4a5f-a087-a94b37be8e0e": "https://mpago.la/1jUZvuj", // Deluxe 4x
-  "plan-44137bc2-771e-4b99-a636-f9fea0376153": "https://mpago.la/2vxFTS1", // Personalizado Will
+  // -- Senna Deluxe (InfinitePay) --------------------------------------
+  "plan-full-2x": "https://invoice.infinitepay.io/plans/studiosennaa/bp3rv30muh", // Deluxe 2x R$ 200,00
+  "plan-full-3x": "https://invoice.infinitepay.io/plans/studiosennaa/8EviM2pzvQ", // Deluxe 3x R$ 250,00
+  "plan-full-4x": "https://invoice.infinitepay.io/plans/studiosennaa/jvAYjaSA7d", // Deluxe 4x R$ 380,00
 } as const;
 
 /**

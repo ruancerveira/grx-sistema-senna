@@ -19,11 +19,6 @@ export async function startMercadoPagoCheckout(input: {
   customBeards?: number;
   customEyebrows?: number;
 }): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
-  // Se o plano tiver link oficial direto configurado, usa diretamente sem chamada de API antiga
-  const directLink = getMercadoPagoLink(input.plan);
-  if (directLink) {
-    return { ok: true, url: directLink };
-  }
   const requestBody = { ...input, planId: input.plan.id };
 
   try {

@@ -114,7 +114,10 @@ export default function InventoryPage(): ReactNode {
   );
 
   const sorted = useMemo(
-    () => [...products].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+    () =>
+      [...products]
+        .filter((p) => p.active !== false)
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
     [products],
   );
 
@@ -733,10 +736,7 @@ export default function InventoryPage(): ReactNode {
                 </option>
               ))
             ) : (
-              <>
-                <option value="senna">Caio Miranda</option>
-                <option value="barber-2">Will Senna</option>
-              </>
+              <option value="senna">Caio Miranda</option>
             )}
           </SelectField>
           <TextField

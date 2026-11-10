@@ -9,11 +9,11 @@ const canonical = `${getAppUrl()}/assinatura`;
 export const metadata: Metadata = {
   title: "Assinar plano",
   description:
-    "Assine o Studio Senna no Mercado Pago. Cortes no mês com preço fechado. Pix, cartão ou saldo.",
+    "Assine o Studio Senna. Cortes no mês com preço fixo e agendamento prático.",
   alternates: { canonical },
   openGraph: {
     title: "Assinar plano",
-    description: "Escolha o plano e pague no Mercado Pago. Sem cadastro no sistema.",
+    description: "Escolha seu plano de assinatura com vantagens exclusivas no Studio Senna.",
     url: canonical,
     locale: "pt_BR",
     type: "website",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
     title: `Assinar plano | ${STUDIO_NAME}`,
-    description: "Escolha o plano e pague no Mercado Pago. Sem cadastro no sistema.",
+    description: "Escolha seu plano de assinatura com vantagens exclusivas no Studio Senna.",
   },
 };
 

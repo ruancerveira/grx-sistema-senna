@@ -3,6 +3,7 @@ import { clientIp, jsonFail, rateLimitCheckout } from "@/lib/api/http";
 import { BARBER_ID, getAppUrl } from "@/lib/config";
 import { findActivePlan } from "@/lib/db/repo";
 import { createPlanCheckout } from "@/lib/mercadopago/checkout";
+import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 import { isMercadoPagoConfigured } from "@/lib/mercadopago/server";
 import { checkoutSchema, firstZodError } from "@/lib/validation";
 
@@ -11,9 +12,6 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!rateLimitCheckout(clientIp(req))) {
     return jsonFail("Muitas tentativas. Aguarde alguns minutos.", 429);
-  }
-  if (!isMercadoPagoConfigured()) {
-    return jsonFail("Pagamentos indisponíveis: configure MERCADOPAGO_ACCESS_TOKEN.", 503);
   }
 
   let body: unknown;
@@ -40,6 +38,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     plan.price = parsed.data.amount;
   }
 
+  const hasDirectLink = getMercadoPagoLink(plan) !== null;
+  if (!hasDirectLink && !isMercadoPagoConfigured()) {
+    return jsonFail("Pagamentos indisponíveis no momento: link de pagamento não configurado.", 503);
+  }
+
   try {
     const checkout = await createPlanCheckout({
       plan,
@@ -50,7 +53,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       customCuts: parsed.data.customCuts,
       customBeards: parsed.data.customBeards,
       customEyebrows: parsed.data.customEyebrows,
-      barberId: BARBER_ID,
+      barberId: plan.barberId ?? BARBER_ID,
       appUrl: getAppUrl(),
     });
     return NextResponse.json({ url: checkout.url });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
@@ -74,6 +74,13 @@ export function CustomerProfileModal({
   const [selectedBarberId, setSelectedBarberId] = useState<string>(preferredBarberId || "senna");
   const [barberLoading, setBarberLoading] = useState<boolean>(false);
   const [barberMessage, setBarberMessage] = useState<string | null>(null);
+
+  const activeBarbers: Barber[] = useMemo(() => {
+    if (barbers && barbers.length > 0) {
+      return barbers.filter((b: Barber) => b.active);
+    }
+    return [{ id: "senna", name: "Caio Miranda", slug: "senna", active: true }];
+  }, [barbers]);
 
   useEffect(() => {
     if (preferredBarberId) {
@@ -294,73 +301,72 @@ export function CustomerProfileModal({
                 ) : null}
               </div>
 
-              {/* Card de Barbeiro Favorito */}
-              <div className="relative overflow-hidden rounded-2xl border border-army-700/50 bg-gradient-to-br from-army-950/40 via-[#0e1310] to-[#080b09] p-5 shadow-[0_0_25px_rgba(118,143,69,0.08)]">
-                <div className="flex items-center justify-between gap-3 mb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-army-500/40 bg-army-500/15 text-army-300">
-                      <Scissors className="h-4 w-4" />
+              {/* Card de Barbeiro Favorito (apenas se houver mais de 1 barbeiro ativo) */}
+              {activeBarbers.length > 1 && (
+                <div className="relative overflow-hidden rounded-2xl border border-army-700/50 bg-gradient-to-br from-army-950/40 via-[#0e1310] to-[#080b09] p-5 shadow-[0_0_25px_rgba(118,143,69,0.08)]">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-army-500/40 bg-army-500/15 text-army-300">
+                        <Scissors className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-white tracking-wide">
+                          Barbeiro Favorito
+                        </h4>
+                        <p className="text-[11px] text-zinc-400">
+                          Sua agenda e agendamentos serão priorizados para ele.
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-white tracking-wide">
-                        Barbeiro Favorito
-                      </h4>
-                      <p className="text-[11px] text-zinc-400">
-                        Sua agenda e agendamentos serão priorizados para ele.
-                      </p>
-                    </div>
+                    {barberLoading && (
+                      <span className="text-[10px] font-mono text-army-400 animate-pulse">
+                        Salvando...
+                      </span>
+                    )}
                   </div>
-                  {barberLoading && (
-                    <span className="text-[10px] font-mono text-army-400 animate-pulse">
-                      Salvando...
-                    </span>
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    {activeBarbers.map((b) => {
+                      const isSelected = selectedBarberId === b.id;
+                      return (
+                        <button
+                          key={b.id}
+                          type="button"
+                          disabled={barberLoading}
+                          onClick={() => void handleChooseBarber(b.id)}
+                          className={cn(
+                            "relative flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all cursor-pointer active:scale-95",
+                            isSelected
+                              ? "border-army-500/80 bg-army-500/20 text-white shadow-[0_0_15px_rgba(118,143,69,0.25)] ring-1 ring-army-400/40"
+                              : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200 hover:bg-white/[0.08]"
+                          )}
+                        >
+                          {isSelected && (
+                            <div className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-army-500 text-white">
+                              <Check className="h-2.5 w-2.5" />
+                            </div>
+                          )}
+                          <span className="text-xs font-bold tracking-tight">{b.name}</span>
+                          <span className="mt-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                            {isSelected ? "Favorito Atual" : "Selecionar"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {barberMessage && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-3 flex items-center gap-2 rounded-lg bg-army-500/15 border border-army-500/30 p-2 text-xs font-medium text-army-300"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-army-400" />
+                      <span>{barberMessage}</span>
+                    </motion.div>
                   )}
                 </div>
-
-                <div className="grid grid-cols-2 gap-2.5 pt-1">
-                  {((barbers && barbers.length > 0) ? barbers : [
-                    { id: "senna", name: "Caio Miranda", slug: "senna", active: true },
-                    { id: "barber-2", name: "Will Senna", slug: "novo-profissional", active: true },
-                  ]).filter((b) => b.active).map((b) => {
-                    const isSelected = selectedBarberId === b.id;
-                    return (
-                      <button
-                        key={b.id}
-                        type="button"
-                        disabled={barberLoading}
-                        onClick={() => void handleChooseBarber(b.id)}
-                        className={cn(
-                          "relative flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all cursor-pointer active:scale-95",
-                          isSelected
-                            ? "border-army-500/80 bg-army-500/20 text-white shadow-[0_0_15px_rgba(118,143,69,0.25)] ring-1 ring-army-400/40"
-                            : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200 hover:bg-white/[0.08]"
-                        )}
-                      >
-                        {isSelected && (
-                          <div className="absolute top-2 right-2 flex h-4 w-4 items-center justify-center rounded-full bg-army-500 text-white">
-                            <Check className="h-2.5 w-2.5" />
-                          </div>
-                        )}
-                        <span className="text-xs font-bold tracking-tight">{b.name}</span>
-                        <span className="mt-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                          {isSelected ? "Favorito Atual" : "Selecionar"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {barberMessage && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mt-3 flex items-center gap-2 rounded-lg bg-army-500/15 border border-army-500/30 p-2 text-xs font-medium text-army-300"
-                  >
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-army-400" />
-                    <span>{barberMessage}</span>
-                  </motion.div>
-                )}
-              </div>
+              )}
 
               {/* Card de Notificações no Celular do Cliente */}
               <div className="relative overflow-hidden rounded-2xl border border-army-700/50 bg-gradient-to-br from-army-950/40 via-[#0e1310] to-[#080b09] p-5 shadow-[0_0_25px_rgba(118,143,69,0.08)]">

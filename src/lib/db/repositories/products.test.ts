@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { mapProduct, mapSale, sellProduct, insertProduct } from "./products";
+import { mapProduct, mapSale, sellProduct, insertProduct, removeProduct } from "./products";
 import * as core from "./core";
 
 vi.mock("./core", () => ({
@@ -97,6 +97,62 @@ describe("Domain: Products & Sales", () => {
       expect(chain.insert).toHaveBeenCalledWith(expect.objectContaining({ quantity: 2, payment_method: "pix", net_price: 80 }));
 
       warnSpy.mockRestore();
+    });
+  });
+
+  describe("removeProduct", () => {
+    it("deve deletar o produto diretamente se não houver histórico de vendas", async () => {
+      const salesChain: any = {};
+      salesChain.select = vi.fn().mockReturnValue(salesChain);
+      salesChain.eq = vi.fn().mockReturnValue(salesChain);
+      salesChain.limit = vi.fn().mockResolvedValue({ data: [], error: null });
+
+      const productsChain: any = {};
+      const eqDelete = vi.fn().mockResolvedValue({ error: null });
+      productsChain.delete = vi.fn().mockReturnValue({ eq: eqDelete });
+
+      vi.mocked(core.admin).mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === "sales") return salesChain;
+          return productsChain;
+        }),
+      } as any);
+
+      await removeProduct("admin", "p-sem-vendas");
+
+      expect(productsChain.delete).toHaveBeenCalled();
+      expect(eqDelete).toHaveBeenCalledWith("id", "p-sem-vendas");
+      expect(core.writeAudit).toHaveBeenCalledWith("admin", "excluir", "produto", "p-sem-vendas", "Produto removido.");
+    });
+
+    it("deve desativar o produto (active: false) se houver histórico de vendas para preservar integridade contábil", async () => {
+      const salesChain: any = {};
+      salesChain.select = vi.fn().mockReturnValue(salesChain);
+      salesChain.eq = vi.fn().mockReturnValue(salesChain);
+      salesChain.limit = vi.fn().mockResolvedValue({ data: [{ id: "sale-1" }], error: null });
+
+      const productsChain: any = {};
+      const eqUpdate = vi.fn().mockResolvedValue({ error: null });
+      productsChain.update = vi.fn().mockReturnValue({ eq: eqUpdate });
+
+      vi.mocked(core.admin).mockReturnValue({
+        from: vi.fn((table: string) => {
+          if (table === "sales") return salesChain;
+          return productsChain;
+        }),
+      } as any);
+
+      await removeProduct("admin", "p-com-vendas");
+
+      expect(productsChain.update).toHaveBeenCalledWith({ active: false });
+      expect(eqUpdate).toHaveBeenCalledWith("id", "p-com-vendas");
+      expect(core.writeAudit).toHaveBeenCalledWith(
+        "admin",
+        "excluir",
+        "produto",
+        "p-com-vendas",
+        "Produto desativado (histórico de vendas preservado).",
+      );
     });
   });
 });
