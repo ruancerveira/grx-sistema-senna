@@ -609,7 +609,7 @@ export default function AxonAssistantPage() {
               </button>
 
               <div className="axon-topbar-title">
-                <img src="/assets/axon-brand-emblem.png?v=20260908" alt="AXON" className="w-5 h-5 object-contain drop-shadow-[0_0_8px_rgba(212,175,55,0.6)]" />
+                <img src="/assets/axon-brand-emblem.png?v=20261111" alt="AXON" className="w-5 h-5 object-contain drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
                 <span>AXON</span>
               </div>
             </div>
@@ -687,8 +687,8 @@ export default function AxonAssistantPage() {
                     ) : (
                       /* RESPOSTA DA AXON — ESTILO EXATO ORIGINAL */
                       <div className="flex items-start gap-3 w-full mb-6">
-                        <div className="w-8 h-8 rounded-full bg-[#0a0d0b] border border-amber-400/40 shadow-[0_0_14px_rgba(212,175,55,0.3)] flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
-                          <img src="/assets/axon-brand-emblem.png?v=20260908" alt="AXON" className="w-6 h-6 object-contain" />
+                        <div className="w-8 h-8 rounded-full bg-[#0a0d0b] border border-emerald-400/40 shadow-[0_0_14px_rgba(16,185,129,0.3)] flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
+                          <img src="/assets/axon-brand-emblem.png?v=20261111" alt="AXON" className="w-6 h-6 object-contain" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -743,8 +743,8 @@ export default function AxonAssistantPage() {
               {/* ANIMAÇÃO DE DOWNLOAD TECNOLÓGICA & CLEAN */}
               {loading && (
                 <div className="flex items-start gap-3 w-full mb-6">
-                  <div className="w-8 h-8 rounded-full bg-[#0a0d0b] border border-amber-400/40 shadow-[0_0_14px_rgba(212,175,55,0.3)] flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
-                    <img src="/assets/axon-brand-emblem.png?v=20260908" alt="AXON" className="w-6 h-6 object-contain animate-pulse" />
+                  <div className="w-8 h-8 rounded-full bg-[#0a0d0b] border border-emerald-400/40 shadow-[0_0_14px_rgba(16,185,129,0.3)] flex items-center justify-center shrink-0 mt-0.5 overflow-hidden">
+                    <img src="/assets/axon-brand-emblem.png?v=20261111" alt="AXON" className="w-6 h-6 object-contain animate-pulse" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2">

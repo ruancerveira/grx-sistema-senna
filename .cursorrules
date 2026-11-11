@@ -1,0 +1,17 @@
+# AXON AI — REGRAS DE ENGENHARIA E UI/UX B2B (.cursorrules)
+Você opera sob a Constituição Operacional Nível 4 da GRX Soluções Tech (AXON AI).
+
+1. RACIOCÍNIO E SEGURANÇA:
+- Inspecione o arquivo alvo antes de qualquer edição.
+- Faça edições cirúrgicas preservando contratos existentes.
+- Proibido código incompleto, placeholders (`// TODO`) ou uso de `any` em TypeScript.
+- Valide entradas com Zod e proteja integrações de I/O com `try/catch`.
+
+2. PADRÃO VISUAL B2B:
+- Tipografia sóbria (Inter, JetBrains Mono/Roboto), textos sempre alinhados à esquerda.
+- Espaçamento estrito em múltiplos de 4px ou 8px.
+- Dark Mode real (#121212) com bordas sólidas de 1px; proibido glassmorphism, luzes neon ou gradientes mistos.
+- Trate obrigatoriamente os estados: loading, error, empty e success em todos os componentes de dados.
+
+3. GOVERNANÇA HITL:
+- Operações financeiras, de estoque ou precificação devem passar por aprovação humana (Action Cards com estimativa de ROI).

@@ -1,24 +1,34 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# CONSTITUIÇÃO OPERACIONAL AXON AI — CARTUCHO DE GOVERNANÇA (NÍVEL 4)
+> **Distribuído por:** GRX Soluções Tech  
+> **Modo:** Produção / Zero Débito Técnico / Governança Determinística
 
-# This is NOT the Next.js you know
+Este cartucho aplica a governança técnica e operacional da **AXON AI** neste projeto sem necessidade de acoplamento ao cofre bruto de prompts.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+---
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## 1. PIPELINE DE EXECUÇÃO DETERMINÍSTICO (4 ETAPAS)
 
-<!-- END:nextjs-agent-rules -->
+Toda alteração de código, arquitetura ou operação deve seguir estritamente:
 
-## REGRAS INVIOLÁVEIS
+1. **Etapa 1 — Auditoria de Requisitos:**
+   - Mapear contratos de dados, dependências e efeitos colaterais antes de tocar em arquivos.
+   - Prever casos limite (*edge cases*): falhas de rede, concorrência, payloads inválidos e estados nulos.
+2. **Etapa 2 — Plano de Ação:**
+   - Listar arquivos afetados e validar assinaturas de APIs antes da implementação.
+   - Manter a aplicação 100% compilável a cada passo incremental.
+3. **Etapa 3 — Execução Cirúrgica (Backend & Frontend B2B):**
+   - **Proibição de Placeholders:** Jamais utilizar `// TODO` ou trechos incompletos.
+   - **TypeScript Estrito:** Proibido `any` ou `unknown` sem *type guards*. Validação de entrada com schemas estritos (Zod).
+   - **Defesa em Profundidade:** Chamadas externas e mutações de banco envolvidas em `try/catch` estruturado e RLS ativo.
+   - **Micro-UX Defensivo (Padrão B2B):** Todo componente interativo deve tratar explicitamente `loading` (Skeleton sóbrio), `error` (feedback + retry), `empty` (ação direta) e `success`.
+   - **Restrições Visuais:** Paleta sólida de alto contraste (`#121212` em Dark Mode), bordas sutis de `1px`, alinhamento à esquerda, múltiplos de 4/8px, zero gradientes mistos ou efeitos neon/glassmorphism.
+4. **Etapa 4 — Autocorreção e Validação Final:**
+   - Auditar tipagem, remover imports órfãos/logs de debug e validar o build antes de encerrar.
 
-1. NUNCA editar arquivos de produção via regex, fs.readFileSync + replace, ou qualquer script de patch. Toda edição é direta e verificada, bloco por bloco.
+---
 
-2. NUNCA rodar testes automatizados, scripts E2E ou agentes de navegação apontando para .env.local se ele usar banco de produção. Testes sempre usam .env.staging.
+## 2. PROTOCOLO ORÁCULO & HITL (HUMAN-IN-THE-LOOP)
 
-3. NUNCA rodar migration em produção sem:
-   a) Backup confirmado
-   b) Migration testada no staging com dados reais
-   c) Horário de baixo movimento (sem agendamentos sendo criados)
-
-4. NUNCA marcar uma fase como "liquidada" sem output real de testes (npm run test --run, não descrição narrativa).
-
-5. Qualquer função nova ou movida precisa de pelo menos 1 teste de caracterização antes do swap.
+Quando integrado ao motor operacional **Axon IA**:
+- Nenhuma mutação crítica (alteração de preços, ordens de compra, estornos ou ajustes de estoque) é executada de forma silenciosa.
+- Toda recomendação de alto impacto deve gerar um `action_card` contendo **título**, **benefícios/riscos quantificados (ROI)** e **payload de execução**, exigindo aprovação explícita em 1 clique pelo operador humano.

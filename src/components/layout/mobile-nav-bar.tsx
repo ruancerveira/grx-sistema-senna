@@ -81,19 +81,14 @@ export function MobileNavBar({
                 onClick={item.action}
                 className="relative flex flex-col items-center justify-center py-1 px-3 rounded-2xl transition-transform active:scale-90"
               >
-                <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-amber-500/40 bg-gradient-to-br from-[#12160f] to-[#0a0d0a] shadow-[0_0_12px_rgba(212,175,55,0.25)]">
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/40 bg-gradient-to-br from-[#121815] to-[#0a0f0d] shadow-[0_0_12px_rgba(16,185,129,0.25)]">
                   <img
-                    src="/assets/axon-brand-emblem.png?v=20260908_clean"
+                    src="/assets/axon-brand-emblem.png?v=20261111"
                     alt="AXON"
-                    className="h-6 w-6 object-contain pointer-events-none select-none drop-shadow-[0_0_8px_rgba(212,175,55,0.6)]"
+                    className="h-6 w-6 object-contain pointer-events-none select-none drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]"
                   />
-                  {axonPendingCount > 0 ? (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white shadow">
-                      {axonPendingCount}
-                    </span>
-                  ) : null}
                 </div>
-                <span className="mt-1 text-[10px] font-bold tracking-tight text-amber-400 font-mono">
+                <span className="mt-1 text-[10px] font-bold tracking-tight text-emerald-400 font-mono">
                   AXON
                 </span>
               </button>

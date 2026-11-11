@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GRX Sistema Senna — Contrato de Escopo Fechado & Anexo Técnico I (Padrão ABNT)</title>
+  <title>GRX Sistema Senna — Contrato de Escopo Fechado & Anexo Técnico I (Padrão ABNT &bull; Barbeiro Único)</title>
   <style>
     /* PADRONIZAÇÃO ABNT NBR 14724 / NBR 6024 / NBR 6027 / NBR 6028 */
     @page {
@@ -173,14 +173,6 @@
       font-weight: bold;
       margin-top: 16px;
       margin-bottom: 8px;
-      page-break-after: avoid;
-    }
-
-    h4.abnt-subsubsec {
-      font-size: 11pt;
-      font-style: italic;
-      margin-top: 12px;
-      margin-bottom: 6px;
       page-break-after: avoid;
     }
 
@@ -395,7 +387,7 @@
   <!-- BARRA DE CONTROLE WEB -->
   <div class="web-control-bar">
     <div>
-      <span>GRX SOLUÇÕES TECH &bull; ANEXO I CONTRATUAL OFICIAL (NORMA ABNT) &bull; ESCOPO FECHADO</span>
+      <span>GRX SOLUÇÕES TECH &bull; ANEXO I CONTRATUAL OFICIAL (NORMA ABNT &bull; BARBEIRO ÚNICO) &bull; ESCOPO FECHADO</span>
     </div>
     <div style="display: flex; gap: 12px; align-items: center;">
       <span style="font-family: monospace; font-size: 10px; color: #cbd5e1;">SHA-256: 9c2b4d8e...f6a4b</span>
@@ -409,7 +401,7 @@
     <div class="abnt-org">GRX SOLUÇÕES TECH LTDA.</div>
     <div class="abnt-dept">Diretoria de Tecnologia, Engenharia de Software e Contratos de Licenciamento</div>
     <div class="abnt-title">ANEXO TÉCNICO I — ESCOPO FECHADO DE ENGENHARIA, ESPECIFICAÇÃO DE REQUISITOS (RF/RNF), CASOS DE USO, REGRAS DE NEGÓCIO, MATRIZ DE TELAS E ROTAS, E CRONOGRAMA WATERFALL</div>
-    <div class="abnt-subtitle">Instrumento Complementar e Inseparável ao Contrato Principal de Prestação de Serviços de Tecnologia da Informação</div>
+    <div class="abnt-subtitle">Instrumento Complementar e Inseparável ao Contrato Principal de Prestação de Serviços de Tecnologia da Informação &bull; Operação Unipessoal Exclusiva (Barbeiro Único)</div>
   </div>
 
   <!-- PREÂMBULO JURÍDICO -->
@@ -421,6 +413,9 @@
       <strong>CONSIDERANDO</strong> que as partes celebraram o Contrato Principal de Prestação de Serviços de Desenvolvimento de Software, Implantação e Licenciamento da plataforma <strong>GRX SISTEMA SENNA</strong>;
     </p>
     <p>
+      <strong>CONSIDERANDO</strong> que a plataforma foi concebida, modelada e estruturada exclusivamente para operação sob o regime de <strong>Barbeiro Único (Estúdio Unipessoal)</strong>, concentrando toda a receita líquida e operacional no titular, sem intermediários ou divisão de cadeiras;
+    </p>
+    <p>
       <strong>CONSIDERANDO</strong> a exigência técnica e jurídica de estipulação taxativa, límpida e exaustiva dos limites operacionais, requisitos e entregáveis da plataforma sob a metodologia preditiva linear (Waterfall);
     </p>
     <p>
@@ -429,16 +424,16 @@
   </div>
 
   <!-- CLÁUSULA PRIMEIRA -->
-  <h2 class="abnt-sec">1 CLÁUSULA PRIMEIRA – DO OBJETO CONTRATUAL</h2>
+  <h2 class="abnt-sec">1 CLÁUSULA PRIMEIRA – DO OBJETO CONTRATUAL E DA ARQUITETURA UNIPESSOAL</h2>
   <p class="abnt-p">
     <strong>1.1</strong> O presente Anexo Técnico tem por objeto estabelecer a especificação exaustiva de engenharia, requisitos de software, casos de uso, matriz funcional de interfaces e rotas para a customização, homologação e disponibilização em produção da plataforma <strong>GRX SISTEMA SENNA</strong>.
   </p>
   <p class="abnt-p">
-    <strong>1.2</strong> A plataforma rege-se pelo modelo arquitetural de Ponta Dupla Integrada, composto rigorosamente por:
+    <strong>1.2</strong> A plataforma rege-se pelo modelo arquitetural de Ponta Dupla Integrada Unipessoal (Barbeiro Único), composto rigorosamente por:
   </p>
   <ul class="abnt-ul">
-    <li><strong>a) Ponta do Cliente Final (Portal Web PWA):</strong> Aplicação web responsiva para autoagendamento em até 30 segundos, sem download obrigatório em lojas e sem cobrança de sinal prévio, com suporte a Barbeiro Favorito e Web Push Notifications nativas na tela de bloqueio;</li>
-    <li><strong>b) Ponta da Gestão Operacional & Barbeiros (App Balcão & Gestor):</strong> Retaguarda administrativa para fechamento de caixa em 1 toque, dedução atômica de estoque via PostgreSQL sob trava pessimista, rateio automatizado de comissões por profissional, DRE consolidado e gestão de planos de assinatura integrados ao Mercado Pago.</li>
+    <li><strong>a) Ponta do Cliente Final (Portal Web PWA):</strong> Aplicação web responsiva para autoagendamento direto com o profissional titular em até 30 segundos, sem download obrigatório em lojas, sem seletor de outros profissionais e sem cobrança de sinal prévio, com Web Push Notifications nativas na tela de bloqueio;</li>
+    <li><strong>b) Ponta da Gestão Operacional do Barbeiro-Proprietário (App Balcão & Gestor):</strong> Retaguarda administrativa centralizada para fechamento de atendimentos em 1 toque, dedução atômica de estoque de bebidas e cosméticos via PostgreSQL sob trava pessimista, apuração contábil de receita bruta e líquida, DRE consolidado e gestão de planos de assinatura integrados ao Mercado Pago.</li>
   </ul>
 
   <!-- CLÁUSULA SEGUNDA -->
@@ -449,7 +444,7 @@
       <strong>2.1</strong> O presente instrumento consubstancia a <strong>BASELINE TÉCNICA FECHADA, FINAL E IMUTÁVEL</strong> do projeto. Todas as funcionalidades que a CONTRATADA se obriga a entregar estão expressamente catalogadas nas seções seguintes deste anexo.
     </p>
     <p style="margin-bottom: 8px;">
-      <strong>2.2</strong> Fica expressamente pactuado que <strong>quaisquer solicitações de novas funcionalidades, telas adicionais, alterações de fluxo, relatórios complementares ou customizações de layout não previstas expressamente neste documento NÃO FAZEM PARTE DO OBJETO CONTRATADO</strong>.
+      <strong>2.2</strong> Fica expressamente pactuado que <strong>quaisquer solicitações de novas funcionalidades, telas adicionais, módulos multi-profissionais, alterações de fluxo, relatórios complementares ou customizações de layout não previstas expressamente neste documento NÃO FAZEM PARTE DO OBJETO CONTRATADO</strong>.
     </p>
     <p>
       <strong>2.3 DA VALIDAÇÃO TÉCNICA OBRIGATÓRIA:</strong> Caso o CONTRATANTE pretenda qualquer adição ou ajuste, a solicitação deverá ser formalizada por escrito e submetida à <strong>análise privativa e soberana da equipe de desenvolvedores da CONTRATADA</strong>, a qual avaliará internamente se a demanda é tecnicamente viável e se poderá ser absorvida ou se exigirá a formalização de <strong>Aditivo Contratual de Mudança de Escopo (Change Request - CR)</strong> com estipulação de custos de engenharia e repactuação de cronograma. Nenhuma conversa informal, mensagem de WhatsApp ou alinhamento verbal terá qualquer validade jurídica ou gerará obrigação de entrega.
@@ -459,7 +454,7 @@
   <!-- CLÁUSULA TERCEIRA -->
   <h2 class="abnt-sec">3 CLÁUSULA TERCEIRA – DA ESPECIFICAÇÃO DOS REQUISITOS FUNCIONAIS (RF)</h2>
   <p class="abnt-p">
-    <strong>3.1</strong> Constituem Requisitos Funcionais (RF) obrigatórios da plataforma, vinculando o desenvolvimento e a homologação:
+    <strong>3.1</strong> Constituem Requisitos Funcionais (RF) obrigatórios da plataforma, estritamente orientados à operação de Barbeiro Único:
   </p>
   
   <div class="table-wrapper">
@@ -474,35 +469,35 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td>RF-01</td><td>Autoagendamento PWA</td><td>Disponibilização de Wizard web em 3 etapas sem download de aplicativo e sem sinal financeiro prévio.</td><td>Portal Web</td></tr>
-        <tr><td>RF-02</td><td>Ocupação Zero Colisão</td><td>Algoritmo <code>occupancy.ts</code> com cálculo de intervalos semi-abertos e índice de exclusividade no banco de dados.</td><td>Agenda Core</td></tr>
-        <tr><td>RF-03</td><td>Barbeiro Favorito</td><td>Pré-seleção automática do profissional favorito persistido na base de dados e armazenamento local.</td><td>Portal Web</td></tr>
+        <tr><td>RF-01</td><td>Autoagendamento PWA</td><td>Wizard web direto em 2 etapas (Serviço &rarr; Data/Hora) sem download de aplicativo e sem sinal prévio.</td><td>Portal Web</td></tr>
+        <tr><td>RF-02</td><td>Ocupação Zero Colisão</td><td>Algoritmo <code>occupancy.ts</code> com cálculo de intervalos semi-abertos e índice de exclusividade na agenda do barbeiro.</td><td>Agenda Core</td></tr>
+        <tr><td>RF-03</td><td>Agenda Direta do Titular</td><td>Agendamento direcionado exclusivamente à grade do profissional titular, sem tela de seleção de equipe.</td><td>Portal Web</td></tr>
         <tr><td>RF-04</td><td>Web Push Anti-No-Show</td><td>Disparo de notificações nativas na tela de bloqueio via protocolo VAPID 2h e 30min antes do corte.</td><td>Mensageria</td></tr>
         <tr><td>RF-05</td><td>PDV com Baixa Atômica</td><td>Procedure <code>sell_product</code> executada sob <code>SELECT ... FOR UPDATE</code> impedindo estoque negativo.</td><td>Estoque/PDV</td></tr>
         <tr><td>RF-06</td><td>Fechamento em 1 Toque</td><td>Conclusão de comanda registrando Dinheiro, Cartão, Pix Balcão ou Débito de Franquia de Plano.</td><td>Agenda/PDV</td></tr>
-        <tr><td>RF-07</td><td>Rateio de Comissões</td><td>Cálculo automatizado do repasse a cada barbeiro após dedução das taxas de maquininhas de cartão.</td><td>Financeiro</td></tr>
-        <tr><td>RF-08</td><td>DRE em Tempo Real</td><td>Demonstrativo do Resultado do Exercício com faturamento bruto, taxas, custos e margem operacional líquida.</td><td>Financeiro</td></tr>
-        <tr><td>RF-09</td><td>Despesas com Recorrência</td><td>Gestão de despesas fixas e variáveis com replicação e projeção nos meses subsequentes.</td><td>Financeiro</td></tr>
+        <tr><td>RF-07</td><td>Apuração de Receita Líquida</td><td>Cálculo automatizado do faturamento líquido direto do barbeiro após o abatimento das taxas de maquininhas.</td><td>Financeiro</td></tr>
+        <tr><td>RF-08</td><td>DRE em Tempo Real</td><td>Demonstrativo do Resultado do Exercício com faturamento bruto, taxas, despesas e lucro líquido operacional.</td><td>Financeiro</td></tr>
+        <tr><td>RF-09</td><td>Despesas com Recorrência</td><td>Gestão de despesas fixas do estúdio e custos variáveis com replicação e projeção nos meses subsequentes.</td><td>Financeiro</td></tr>
         <tr><td>RF-10</td><td>Clube de Assinaturas MP</td><td>Integração homologada com Mercado Pago PreApproval API com Webhooks assinados.</td><td>Assinaturas</td></tr>
         <tr><td>RF-11</td><td>Controle de Franquias</td><td>Dedução atômica de cotas de cortes, barbas e sobrancelhas contratadas por ciclo de mensalidade.</td><td>Assinaturas</td></tr>
         <tr><td>RF-12</td><td>Carência (Grace Period)</td><td>Tolerância de 3 dias úteis para regularização de cartão de crédito recusado antes da suspensão do plano.</td><td>Assinaturas</td></tr>
-        <tr><td>RF-13</td><td>Bloqueio de Horários</td><td>Cadastro de indisponibilidade de grade (almoço, folgas, feriados) suprimindo horários no PWA.</td><td>Agenda Core</td></tr>
+        <tr><td>RF-13</td><td>Bloqueio de Horários</td><td>Cadastro de indisponibilidade de grade do barbeiro (almoço, folgas, compromissos) suprimindo horários no PWA.</td><td>Agenda Core</td></tr>
         <tr><td>RF-14</td><td>Diretório de Clientes</td><td>Gestão cadastral com validação E.164, histórico de atendimentos e planos vinculados.</td><td>Clientes</td></tr>
         <tr><td>RF-15</td><td>Congelamento Contábil</td><td>Gravação definitiva de custo e preço unitário no ato da venda para preservação histórica do DRE.</td><td>Estoque/DRE</td></tr>
         <tr><td>RF-16</td><td>Alerta de Estoque Mínimo</td><td>Sinalização visual imediata de itens com saldo físico igual ou inferior ao parâmetro <code>min_stock</code>.</td><td>Estoque/PDV</td></tr>
-        <tr><td>RF-17</td><td>Copilot AXON IA</td><td>Motor cognitivo sob framework REAP com trava obrigatória que exige clique de aprovação do gestor.</td><td>AXON IA</td></tr>
+        <tr><td>RF-17</td><td>Copilot AXON IA</td><td>Motor cognitivo sob framework REAP com trava obrigatória que exige clique de aprovação do barbeiro.</td><td>AXON IA</td></tr>
         <tr><td>RF-18</td><td>Prevenção de Churn</td><td>Mapeamento analítico de clientes sem atendimento há mais de 30 dias com projeção de perda financeira.</td><td>AXON IA</td></tr>
         <tr><td>RF-19</td><td>Trilha de Auditoria</td><td>Registro forense imutável (<code>audit_log</code>) contendo autor, data/hora e detalhes de toda ação crítica.</td><td>Segurança</td></tr>
-        <tr><td>RF-20</td><td>Autenticação HMAC-SHA256</td><td>Sessão segura de colaboradores via cookie criptografado com validação <code>timingSafeEqual</code> e TTL de 14 dias.</td><td>Segurança</td></tr>
-        <tr><td>RF-21</td><td>Controle de Acesso RBAC</td><td>Matriz de perfis estrita: Administrador (acesso total), Gerente (operacional) e Barbeiro (restrito).</td><td>Segurança</td></tr>
-        <tr><td>RF-22</td><td>Isolamento Multi-Barbeiro</td><td>Segregação de visibilidade garantindo que cada colaborador acesse unicamente seus dados.</td><td>Segurança</td></tr>
-        <tr><td>RF-23</td><td>Pix Balcão Dinâmico</td><td>Geração de código copia-e-cola e imagem QR Code padrão Banco Central (BRCode EMV).</td><td>Pagamentos</td></tr>
+        <tr><td>RF-20</td><td>Autenticação HMAC-SHA256</td><td>Sessão segura do barbeiro-proprietário via cookie criptografado com validação <code>timingSafeEqual</code> e TTL de 14 dias.</td><td>Segurança</td></tr>
+        <tr><td>RF-21</td><td>Acesso Seguro Centralizado</td><td>Perfil administrativo único do titular com controle integral sobre a operação de seu estabelecimento.</td><td>Segurança</td></tr>
+        <tr><td>RF-22</td><td>Controle Total da Carteira</td><td>Visualização irrestrita da carteira de clientes, histórico de cortes, consumo de balcão e lucratividade.</td><td>Segurança</td></tr>
+        <tr><td>RF-23</td><td>Pix Balcão Dinâmico</td><td>Geração de código copia-e-cola e imagem QR Code padrão Banco Central (BRCode EMV) para recebimento direto.</td><td>Pagamentos</td></tr>
         <tr><td>RF-24</td><td>Feedback Sonoro</td><td>Notificações acústicas locais via Web Audio API em eventos operacionais com chave de desativação.</td><td>Interface</td></tr>
         <tr><td>RF-25</td><td>Backup Estruturado JSON</td><td>Exportação integral da base relacional em formato JSON estruturado com carimbo temporal ISO.</td><td>Backup/DRP</td></tr>
         <tr><td>RF-26</td><td>Restauração Atômica</td><td>Procedure <code>restore_backup_replace</code> com transação atômica e rollback integral em caso de falha.</td><td>Backup/DRP</td></tr>
         <tr><td>RF-27</td><td>Busca Rápida de Clientes</td><td>Filtragem em tempo real na agenda e cadastros por nome ou dígitos de telefone.</td><td>Clientes</td></tr>
         <tr><td>RF-28</td><td>Módulo Aniversariantes</td><td>Listagem de aniversariantes do dia e mês corrente via chamada RPC para ações de relacionamento.</td><td>Clientes</td></tr>
-        <tr><td>RF-29</td><td>KPIs do Dashboard</td><td>Exibição analítica de faturamento diário, cortes realizados, ticket médio e taxa de ocupação.</td><td>Gestão</td></tr>
+        <tr><td>RF-29</td><td>KPIs do Dashboard</td><td>Exibição analítica de faturamento diário, cortes realizados, ticket médio e taxa de ocupação da cadeira.</td><td>Gestão</td></tr>
         <tr><td>RF-30</td><td>Responsividade Safe-Areas</td><td>Adaptação fluida para dispositivos móveis respeitando notch e barras de sistema operacional.</td><td>Interface</td></tr>
       </tbody>
     </table>
@@ -549,16 +544,16 @@
   <!-- CLÁUSULA QUINTA -->
   <h2 class="abnt-sec">5 CLÁUSULA QUINTA – DOS CASOS DE USO CRÍTICOS (UC)</h2>
   <p class="abnt-p">
-    <strong>5.1</strong> A homologação do software condiciona-se à perfeita execução dos seguintes Casos de Uso estruturados:
+    <strong>5.1</strong> A homologação do software condiciona-se à perfeita execução dos seguintes Casos de Uso estruturados para estúdio de Barbeiro Único:
   </p>
   <ul class="abnt-ul">
-    <li><strong>UC-01: Autoagendamento pelo Cliente (PWA):</strong> O cliente final acessa o portal web, seleciona o serviço e profissional, escolhe o horário livre na grade e confirma o agendamento em até 30 segundos, sem exigência de pagamento de sinal adiantado;</li>
-    <li><strong>UC-02: Fechamento de Comanda com Baixa de Bebidas:</strong> O colaborador abre a comanda do atendimento, adiciona os produtos consumidos no balcão, o sistema deduz o estoque atomicamente e registra o pagamento com comissionamento automático;</li>
-    <li><strong>UC-03: Fechamento Semanal de Comissões:</strong> O administrador filtra o período de competência, o sistema calcula as deduções de taxas de operadoras de cartão e gera o extrato de repasse líquido individual por barbeiro;</li>
+    <li><strong>UC-01: Autoagendamento pelo Cliente (PWA):</strong> O cliente final acessa o portal web, seleciona o serviço desejado, escolhe o horário livre na grade do profissional e confirma o agendamento em até 30 segundos, sem exigência de pagamento de sinal adiantado;</li>
+    <li><strong>UC-02: Fechamento de Comanda com Baixa de Bebidas:</strong> O barbeiro abre a comanda do atendimento, adiciona os produtos consumidos no balcão, o sistema deduz o estoque atomicamente e registra o pagamento com cálculo da taxa da maquininha;</li>
+    <li><strong>UC-03: Fechamento Financeiro Semanal e Apuração de Lucro:</strong> O barbeiro-proprietário filtra o período de competência, o sistema calcula as deduções de taxas de operadoras de cartão, abate as despesas do estúdio e apura o lucro líquido real do negócio;</li>
     <li><strong>UC-04: Contratação e Renovação de Assinatura:</strong> O cliente assina o plano via checkout Mercado Pago e o webhook seguro processa a confirmação, liberando imediatamente as cotas de corte do mês;</li>
-    <li><strong>UC-05: Bloqueio Administrativo de Horários:</strong> O gestor cadastra uma interrupção em <code>agenda_closures</code> e o sistema suprime os horários de forma instantânea para reservas públicas;</li>
+    <li><strong>UC-05: Bloqueio Administrativo de Horários:</strong> O barbeiro cadastra uma interrupção em <code>agenda_closures</code> (almoço, folga ou imprevisto) e o sistema suprime os horários de forma instantânea para reservas públicas;</li>
     <li><strong>UC-06: Notificação Preventiva Anti-No-Show:</strong> Disparo automatizado de Web Push 2 horas e 30 minutos antes do atendimento com confirmação rápida na tela de bloqueio do smartphone;</li>
-    <li><strong>UC-07: Recomendação Executiva AXON IA:</strong> O sistema detecta ociosidade de cadeiras ou estoque baixo e gera um <code>ActionCard</code> acionável com aprovação humana em 1 clique;</li>
+    <li><strong>UC-07: Recomendação Executiva AXON IA:</strong> O sistema detecta ociosidade da cadeira ou estoque baixo de cosméticos/bebidas e gera um <code>ActionCard</code> acionável com aprovação humana em 1 clique;</li>
     <li><strong>UC-08: Restauração Atômica de Backup:</strong> Em caso de contingência, a base relacional é restabelecida em bloco transacional sob garantia de reversão integral em caso de inconsistência.</li>
   </ul>
 
@@ -568,21 +563,21 @@
     <strong>6.1</strong> Constituem premissas e regras de negócio de observância obrigatória pelo sistema:
   </p>
   <ul class="abnt-ul">
-    <li><strong>RN-01 (Unicidade de Slot):</strong> É vedada a existência de dois agendamentos ativos concorrentes para o mesmo barbeiro, data e horário;</li>
+    <li><strong>RN-01 (Unicidade de Slot):</strong> É vedada a existência de dois agendamentos ativos concorrentes para a mesma data e horário na agenda do barbeiro titular;</li>
     <li><strong>RN-02 (Estoque Negativo Proibido):</strong> É vedada qualquer transação de venda de produto cujo saldo físico seja insuficiente;</li>
     <li><strong>RN-03 (Congelamento de Valores):</strong> O custo e o preço unitário praticados no momento da venda são gravados de forma imutável;</li>
-    <li><strong>RN-04 (Barbeiro Favorito):</strong> A agenda pública pré-seleciona compulsoriamente o profissional de preferência do cliente;</li>
+    <li><strong>RN-04 (Agenda Dedicada Exclusiva):</strong> A grade pública reflete unicamente a disponibilidade do profissional titular do estúdio;</li>
     <li><strong>RN-05 (Ausência de Sinal):</strong> O autoagendamento não condiciona a reserva à cobrança de sinal prévio;</li>
-    <li><strong>RN-06 (Comissão Líquida):</strong> O rateio de comissões aos profissionais incide unicamente após a dedução da taxa de maquininha;</li>
+    <li><strong>RN-06 (Receita Líquida Real Pós-Taxa):</strong> O faturamento líquido é apurado deduzindo automaticamente a taxa retida pela maquininha de cartão;</li>
     <li><strong>RN-07 (Consumo de Cota de Assinatura):</strong> Atendimentos de assinantes ativos consomem a franquia mensal sem gerar faturamento avulso;</li>
     <li><strong>RN-08 (Prazo de Carência):</strong> Planos em atraso de pagamento dispõem de 3 dias úteis de tolerância antes da suspensão de benefícios;</li>
-    <li><strong>RN-09 (Segregação de Barbeiros):</strong> Colaboradores comuns são bloqueados de visualizar faturamento global e dados de clientes de terceiros;</li>
+    <li><strong>RN-09 (Centralização Unipessoal):</strong> O barbeiro-proprietário possui controle integral e irrestrito sobre todos os agendamentos, clientes e métricas financeiras de seu estúdio;</li>
     <li><strong>RN-10 (Imutabilidade de Logs):</strong> É expressamente vedada a alteração ou expurgo de registros da tabela <code>audit_log</code>;</li>
-    <li><strong>RN-11 (Segurança de Token):</strong> A validação de sessões staff utiliza método criptográfico em tempo constante anti-timing;</li>
+    <li><strong>RN-11 (Segurança de Token):</strong> A validação de sessões utiliza método criptográfico em tempo constante anti-timing;</li>
     <li><strong>RN-12 (Prevalência de Bloqueios):</strong> Bloqueios cadastrados na agenda sobrepõem-se ao horário comercial regular;</li>
-    <li><strong>RN-13 (Recorrência de Despesas):</strong> Despesas marcadas como recorrentes são replicadas nos meses seguintes automaticamente;</li>
+    <li><strong>RN-13 (Recorrência de Despesas):</strong> Despesas do estúdio marcadas como recorrentes são replicadas nos meses seguintes automaticamente;</li>
     <li><strong>RN-14 (Liberação Imediata de Vaga):</strong> O cancelamento de atendimento devolve a disponibilidade do horário de forma instantânea;</li>
-    <li><strong>RN-15 (Guardrails AXON IA):</strong> A inteligência artificial é tecnicamente impedida de realizar mutações financeiras sem clique do gestor;</li>
+    <li><strong>RN-15 (Guardrails AXON IA):</strong> A inteligência artificial é tecnicamente impedida de realizar mutações financeiras sem clique do barbeiro;</li>
     <li><strong>RN-16 (Idempotência de Webhooks):</strong> Eventos repetidos de cobrança não geram duplicidade de créditos;</li>
     <li><strong>RN-17 (Rollback Integral):</strong> Falhas na restauração de backup acarretam reversão total da operação pelo PostgreSQL;</li>
     <li><strong>RN-18 (Preservação Cadastral):</strong> A exclusão de agendamentos não acarreta a exclusão do registro cadastral do cliente.</li>
@@ -591,7 +586,7 @@
   <!-- CLÁUSULA SÉTIMA -->
   <h2 class="abnt-sec">7 CLÁUSULA SÉTIMA – DO MAPEAMENTO DETALHADO DE INTERFACES (O QUE FAZ E NÃO FAZ)</h2>
   <p class="abnt-p">
-    <strong>7.1</strong> Cada tela da aplicação possui fronteiras funcionais estritas, ficando taxativamente acordado o que cada interface opera e o que é expressamente vedado:
+    <strong>7.1</strong> Cada tela da aplicação possui fronteiras funcionais estritas e desenhadas para a operação de Barbeiro Único:
   </p>
 
   <!-- TELAS -->
@@ -603,17 +598,17 @@
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Wizard guiado em 3 passos para agendamento em 30 segundos;<br>
-        • Seleção e alternância de Barbeiro Favorito;<br>
+        • Wizard direto em 2 etapas (Serviço &rarr; Data/Hora) em até 30 segundos;<br>
         • Apresentação de cardápio dinâmico com preços e durações;<br>
-        • Cálculo de slots vagos em tempo real e cadastro de Web Push.
+        • Cálculo de slots vagos na cadeira em tempo real;<br>
+        • Cadastro de Web Push no smartphone do cliente.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não exibe tela ou seletor de outros profissionais;<br>
         • Não exige download em lojas de aplicativos;<br>
         • Não cobra sinal Pix ou adiantamento de valores;<br>
-        • Não expõe dados ou horários de outros clientes;<br>
-        • Não exibe faturamento da barbearia.
+        • Não expõe dados ou horários de outros clientes.
       </div>
     </div>
   </div>
@@ -626,15 +621,15 @@
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Exibição de KPIs diários (faturamento, atendimentos, ticket, ocupação);<br>
-        • Listagem dinâmica dos clientes agendados para o dia corrente;<br>
+        • Exibição dos KPIs diários do estúdio (faturamento, cortes realizados, ticket médio, ocupação);<br>
+        • Listagem dinâmica dos atendimentos do dia;<br>
         • Atalho rápido para comanda e fechamento em 1 toque;<br>
         • Widget executivo de insights críticos do AXON IA.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
         • Não permite edição retroativa de dados contábeis;<br>
-        • Não exibe faturamento geral para o perfil <code>barbeiro</code>;<br>
+        • Não possui divisão ou filtros de repasses a terceiros;<br>
         • Não executa exclusão permanente de cadastros em lote.
       </div>
     </div>
@@ -648,7 +643,7 @@
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Visualização em timeline diária e semanal com cores de status;<br>
+        • Visualização em timeline diária e semanal com cores de status da cadeira única;<br>
         • Inserção de agendamentos manuais presenciais de balcão;<br>
         • Alteração de status operacionais (concluir ou cancelar);<br>
         • Exibição visual de bloqueios de grade e folgas.
@@ -656,7 +651,7 @@
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
         • Não permite sobreposição de agendamentos no mesmo slot;<br>
-        • Não permite a um barbeiro alterar reservas de terceiros;<br>
+        • Não exibe colunas simultâneas de múltiplos profissionais;<br>
         • Não apaga o histórico de atendimentos anteriores.
       </div>
     </div>
@@ -670,16 +665,16 @@
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Busca instantânea por nome ou dígitos de telefone;<br>
+        • Busca instantânea por nome ou dígitos de telefone WhatsApp;<br>
         • Cadastro, edição e histórico de visitas de cada cliente;<br>
-        • Vinculação de planos de assinatura e Barbeiro Favorito;<br>
-        • Sinalização de clientes aniversariantes e em risco de churn.
+        • Vinculação de planos de assinatura recorrentes;<br>
+        • Sinalização de clientes aniversariantes e em risco de churn (>30 dias).
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
         • Não aceita números de telefone duplicados ou inválidos;<br>
         • Não compartilha base cadastral com sistemas externos;<br>
-        • Não exibe clientes alheios para o perfil <code>barbeiro</code>.
+        • Não possui vínculo de cliente com outros colaboradores.
       </div>
     </div>
   </div>
@@ -692,10 +687,10 @@
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Cadastro de produtos e bebidas com custos e preços de venda;<br>
-        • Baixa atômica com trava pessimista em 1 clique;<br>
+        • Cadastro de produtos cosméticos e bebidas de balcão com custos e preços de venda;<br>
+        • Baixa atômica com trava pessimista em 1 clique no ato da venda;<br>
         • Destaque visual de itens com saldo igual ou abaixo de <code>min_stock</code>;<br>
-        • Registro forçado de auditoria a cada acerto manual de saldo.
+        • Registro compulsório de auditoria a cada acerto manual de saldo.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
@@ -708,20 +703,20 @@
 
   <div class="screen-block">
     <div class="screen-title-bar">
-      <span>7.1.6 Gestão Financeira, DRE & Comissões</span>
+      <span>7.1.6 Gestão Financeira, DRE & Lucro Líquido</span>
       <code>/financeiro</code>
     </div>
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • DRE contábil com faturamento bruto, taxas, custos e lucro líquido;<br>
-        • Fechamento semanal e mensal de comissões por colaborador;<br>
-        • Cadastro e replicação de despesas fixas recorrentes;<br>
-        • Gráficos comparativos de faturamento e margem.
+        • DRE contábil com faturamento bruto, taxas de cartão, custos e lucro líquido;<br>
+        • Fechamento financeiro semanal e mensal do barbeiro titular;<br>
+        • Cadastro e replicação de despesas fixas do estúdio e variáveis;<br>
+        • Gráficos comparativos de faturamento e margem real.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
-        • É inacessível para usuários com perfil <code>barbeiro</code>;<br>
+        • Não possui divisão ou rateio de comissões para terceiros;<br>
         • Não realiza TEDs ou Pix de saída direto do banco do gestor;<br>
         • Não emite Notas Fiscais Eletrônicas municipais (NFS-e/NFC-e).
       </div>
@@ -757,14 +752,14 @@
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Mapeamento de ociosidade de cadeiras e estoque crítico;<br>
+        • Mapeamento de ociosidade da cadeira e estoque crítico;<br>
         • Apresentação de recomendações em <code>ActionCards</code> objetivos;<br>
-        • Aprovação ou recusa de ações com 1 clique pelo gestor;<br>
+        • Aprovação ou recusa de ações com 1 clique pelo barbeiro;<br>
         • Análise de retenção de clientes e risco financeiro de churn.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
-        • Não efetua mutações financeiras sem clique explícito do gestor;<br>
+        • Não efetua mutações financeiras sem clique explícito do barbeiro;<br>
         • Não dispara mensagens autônomas desautorizadas a clientes.
       </div>
     </div>
@@ -779,13 +774,13 @@
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
         • Exibição cronológica e imutável de todas as ações de sistema;<br>
-        • Filtro refinado por autor, entidade afetada e datas de evento;<br>
+        • Filtro refinado por entidade afetada e datas de evento;<br>
         • Snapshot detalhado de dados modificados.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
         • Não permite excluir, expurgar ou editar registros de auditoria;<br>
-        • É inacessível para perfis que não possuam privilégio de <code>admin</code>.
+        • É restrita à visualização administrativa do titular.
       </div>
     </div>
   </div>
@@ -798,13 +793,13 @@
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Horários de expediente, dados do estúdio e parâmetros de slots;<br>
+        • Horários de expediente, dados do estúdio e parâmetros de slots da cadeira;<br>
         • Gerenciamento de bloqueios administrativos de grade;<br>
         • Exportação de backups estruturados em arquivo JSON.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
-        • Não permite a colaboradores alterar horários de funcionamento;<br>
+        • Não possui gestão de equipe ou escalas de colaboradores adicionais;<br>
         • Não restaura dados sem senha mestre de administrador.
       </div>
     </div>
@@ -812,15 +807,15 @@
 
   <div class="screen-block">
     <div class="screen-title-bar">
-      <span>7.1.11 Autenticação Segura Staff</span>
+      <span>7.1.11 Autenticação Segura</span>
       <code>/login</code>
     </div>
     <div class="screen-content-grid">
       <div class="screen-faz">
         <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
-        • Validação segura de e-mail e senha da equipe interna;<br>
+        • Validação segura de credenciais de e-mail e senha do barbeiro-proprietário;<br>
         • Emissão de cookie seguro assinado criptograficamente com HMAC;<br>
-        • Redirecionamento restrito pelo papel funcional correspondente.
+        • Acesso direto ao painel administrativo centralizado.
       </div>
       <div class="screen-nao-faz">
         <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
@@ -850,17 +845,17 @@
         <tr>
           <td><strong>Públicas (PWA & Auth)</strong></td>
           <td><code>/agendar</code><br><code>/login</code></td>
-          <td>O sistema NÃO segue rotas de carrinho de compras de e-commerce, cálculo de frete por CEP, catálogo de delivery postal ou cobrança obrigatória de sinal prévio.</td>
+          <td>O sistema NÃO segue rotas de carrinho de compras de e-commerce, cálculo de frete por CEP, catálogo de delivery postal, seleção de equipe ou cobrança obrigatória de sinal prévio.</td>
         </tr>
         <tr>
           <td><strong>Privadas de Gestão</strong></td>
           <td><code>/</code><br><code>/agendamentos</code><br><code>/clientes</code><br><code>/estoque</code><br><code>/planos</code></td>
-          <td>O sistema NÃO segue rotas de chat social aberto entre clientes, rede social interna, fórum público ou edição direta e descontrolada de histórico de vendas passadas.</td>
+          <td>O sistema NÃO segue rotas de chat social aberto entre clientes, rede social interna, fórum público, divisão de cadeiras ou edição descontrolada de histórico de vendas passadas.</td>
         </tr>
         <tr>
           <td><strong>Privadas Executivas</strong></td>
           <td><code>/financeiro</code><br><code>/axon</code><br><code>/auditoria</code><br><code>/configuracoes</code></td>
-          <td>O sistema NÃO segue rotas de emissão direta de notas fiscais (NFS-e/NFC-e) na SEFAZ e NÃO realiza transferências bancárias ou Pix de saída diretamente do banco.</td>
+          <td>O sistema NÃO segue rotas de rateio de comissões para terceiros, NÃO emite notas fiscais (NFS-e/NFC-e) na SEFAZ e NÃO realiza transferências bancárias ou Pix de saída diretamente do banco.</td>
         </tr>
         <tr>
           <td><strong>Rotas de API & Webhooks</strong></td>
@@ -878,21 +873,22 @@
     <strong>9.1 ITENS INCLUSOS (IN-SCOPE):</strong> Constituem entregáveis da CONTRATADA:
   </p>
   <ul class="abnt-ul">
-    <li>Portal Web PWA completo de autoagendamento para clientes sem sinal prévio;</li>
-    <li>Painel de gestão com DRE consolidado, fechamento em 1 toque e rateio de comissões;</li>
+    <li>Portal Web PWA completo de autoagendamento para clientes sem sinal prévio e com foco no barbeiro titular;</li>
+    <li>Painel de gestão com DRE consolidado, fechamento em 1 toque e apuração de receita líquida com desconto de taxas;</li>
     <li>PDV balcão com trava atômica de estoque no PostgreSQL impedindo saldo negativo;</li>
     <li>Clube de assinaturas integrado à API oficial de Preapproval do Mercado Pago;</li>
-    <li>Disparo de lembretes Web Push na tela bloqueada do cliente (Safari iOS e Android);</li>
+    <li>Disparo de lembretes Web Push na tela bloqueada do cliente (Safari iOS e Chrome Android);</li>
     <li>Central executiva AXON IA com ciclo REAP e guardrails de consentimento humano;</li>
     <li>Trilha forense de auditoria imutável (<code>audit_log</code>);</li>
-    <li>Carga inicial do cardápio de serviços, preços, fotos e profissionais;</li>
-    <li>Treinamento operacional para a gerência e equipe de colaboradores;</li>
+    <li>Carga inicial do cardápio de serviços, preços, fotos e dados do estúdio;</li>
+    <li>Treinamento operacional individual para o barbeiro-proprietário;</li>
     <li><strong>Garantia Técnica de 30 (trinta) dias</strong> pós-Go-Live para correção de bugs sem custos extras.</li>
   </ul>
   <p class="abnt-p">
     <strong>9.2 ITENS EXCLUÍDOS (OUT-OF-SCOPE — EXIGEM ADITIVO):</strong> Não constituem obrigações da CONTRATADA:
   </p>
   <ul class="abnt-ul">
+    <li>Módulos multi-barbeiros ou ferramentas de rateio e divisão de comissões para terceiros;</li>
     <li>Taxas transacionais de operadoras de cartão ou adquirentes do Mercado Pago;</li>
     <li>Custos de anuidade de contas de desenvolvedor em lojas (Apple \$99/ano; Google \$25);</li>
     <li>Módulos de emissão automática de Notas Fiscais Eletrônicas municipais (NFS-e/NFC-e);</li>
@@ -920,11 +916,11 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td>Fase 1</td><td>Semana 1</td><td>Setup do banco PostgreSQL 16, DDL 3NF, políticas RLS, carga de dados e emissão de chaves HMAC.</td><td>Gate 1: Setup Aprovado</td></tr>
-        <tr><td>Fase 2</td><td>Semana 2</td><td>Construção do Wizard PWA, motor <code>occupancy.ts</code>, Barbeiro Favorito e Web Push VAPID.</td><td>Gate 2: PWA Homologado</td></tr>
-        <tr><td>Fase 3</td><td>Semana 3</td><td>PDV com procedure <code>sell_product</code>, rateio de comissões, DRE e clube de assinaturas.</td><td>Gate 3: Core Gestão Aprovado</td></tr>
+        <tr><td>Fase 1</td><td>Semana 1</td><td>Setup do banco PostgreSQL 16, DDL 3NF, políticas RLS, carga de serviços e emissão de chaves HMAC.</td><td>Gate 1: Setup Aprovado</td></tr>
+        <tr><td>Fase 2</td><td>Semana 2</td><td>Construção do Wizard PWA direto para a cadeira única, motor <code>occupancy.ts</code> e Web Push VAPID.</td><td>Gate 2: PWA Homologado</td></tr>
+        <tr><td>Fase 3</td><td>Semana 3</td><td>PDV com procedure <code>sell_product</code>, DRE de receita líquida e clube de assinaturas.</td><td>Gate 3: Core Gestão Aprovado</td></tr>
         <tr><td>Fase 4</td><td>Semana 4</td><td>Bateria de testes em staging isolado, simulação de concorrência e emissão do Aceite Provisório.</td><td>Gate 4: Termo de Aceite Provisório</td></tr>
-        <tr><td>Fase 5</td><td>Semana 5</td><td>Virada de chave em produção, treinamento da equipe e ativação da Garantia Técnica de 30 dias.</td><td>Gate 5: Go-Live & Aceite Final</td></tr>
+        <tr><td>Fase 5</td><td>Semana 5</td><td>Virada de chave em produção, treinamento do profissional e ativação da Garantia Técnica de 30 dias.</td><td>Gate 5: Go-Live & Aceite Final</td></tr>
       </tbody>
     </table>
     <div class="table-source">Fonte: Gabinete de Engenharia de Software GRX Soluções Tech (2026).</div>
@@ -936,9 +932,9 @@
     <strong>11.1</strong> A homologação na Fase 4 e a emissão do Termo de Aceite Definitivo na Fase 5 subordinam-se ao êxito dos 4 testes operacionais objetivos abaixo:
   </p>
   <ul class="abnt-ul">
-    <li><strong>a) Teste de Concorrência de Horário:</strong> Duas tentativas de agendamento simultâneas para o mesmo barbeiro e horário; o sistema deve aprovar a primeira e recusar deterministicamente a segunda;</li>
+    <li><strong>a) Teste de Concorrência de Horário:</strong> Duas tentativas simultâneas para o mesmo horário na agenda da cadeira única; o sistema deve aprovar a primeira e recusar a segunda;</li>
     <li><strong>b) Teste de Baixa de Estoque:</strong> Venda de bebida no balcão decrementando o saldo físico no banco sob trava pessimista e congelando os preços unitários;</li>
-    <li><strong>c) Teste de DRE e Comissões:</strong> Fechamento de atendimentos com apuração matemática exata do abatimento de taxas e rateio de comissões por barbeiro;</li>
+    <li><strong>c) Teste de DRE e Lucro Líquido:</strong> Fechamento de atendimentos com apuração matemática exata do faturamento bruto, abatimento de taxas e margem líquida;</li>
     <li><strong>d) Teste de Lembrete Web Push:</strong> Agendamento efetuado via PWA gerando notificação pontual na tela de bloqueio do celular de teste.</li>
   </ul>
 
@@ -960,7 +956,7 @@
       </thead>
       <tbody>
         <tr><td>Sustentação de infraestrutura, banco de dados e APIs</td><td>R / A (Executa e Aprova)</td><td>I (Informado)</td></tr>
-        <tr><td>Envio do cardápio de serviços, valores, durações e barbeiros</td><td>C (Consultado)</td><td>R / A (Responsável e Aprova)</td></tr>
+        <tr><td>Envio do cardápio de serviços, valores, durações e horários de atendimento</td><td>C (Consultado)</td><td>R / A (Responsável e Aprova)</td></tr>
         <tr><td>Envio da logo oficial, fotos e dados cadastrais</td><td>C (Consultado)</td><td>R / A (Responsável e Aprova)</td></tr>
         <tr><td>Criação e titularidade da conta Mercado Pago</td><td>C (Apoio Técnico)</td><td>R / A (Titular da Conta)</td></tr>
         <tr><td>Validação e testes de homologação na Fase 4 (Staging)</td><td>R (Conduz os testes)</td><td>A (Aprova e Assina)</td></tr>
@@ -1005,7 +1001,7 @@
       <div class="signature-item">
         <div class="signature-line"></div>
         <div class="signature-name">[NOME DO CONTRATANTE / CLIENTE]</div>
-        <div class="signature-role">Representante Legal / Sócio-Administrador<br>CPF / CNPJ:</div>
+        <div class="signature-role">Barbeiro-Proprietário / Titular do Estabelecimento<br>CPF / CNPJ:</div>
       </div>
     </div>
 
@@ -1026,7 +1022,7 @@
     <div class="hash-seal">
       REGISTRO DE INTEGRIDADE CRIPTOGRÁFICA DO INSTRUMENTO (SHA-256):<br>
       <strong>9c2b4d8e1f0a3e7b5c8d6e9f2a4b1c0d7e5f3a8b6c9d0e2f4a7b5c3d1e8f6a4b</strong><br>
-      DOCUMENTO CONTRATUAL VINCULANTE &bull; BASELINE CONGELADA ABNT NBR 14724 &bull; ANO 2026
+      DOCUMENTO CONTRATUAL VINCULANTE &bull; BARBEIRO ÚNICO &bull; BASELINE CONGELADA ABNT NBR 14724 &bull; ANO 2026
     </div>
   </div>
 
