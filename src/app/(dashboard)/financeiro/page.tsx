@@ -106,10 +106,8 @@ export default function FinancePage(): ReactNode {
   const [successToast, setSuccessToast] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Barbeiro ativo no escopo da aba de barbearia:
-  // Se for barbeiro parceiro logado, fixa no seu ID.
-  // Se for o gestor, respeita a seleção ("all", "senna", "barber-2", etc.).
-  const activeBarberId = isBarber ? (session?.barberId ?? "barber-2") : selectedBarberId;
+  // Barbeiro ativo no escopo da aba de barbearia (Studio Senna):
+  const activeBarberId = isBarber ? (session?.barberId ?? "senna") : selectedBarberId;
 
   const scopedAppointments = useMemo(() => {
     if (activeBarberId === "all") return appointments;
@@ -146,7 +144,7 @@ export default function FinancePage(): ReactNode {
   const scopedExpenses = useMemo(() => {
     // Isolamento financeiro por profissional:
     // Se "all" (gestor), traz todas as despesas da barbearia (exceto Senna Shop).
-    // Se barbeiro específico ativo (Caio ou Will), filtra estritamente por barberId.
+    // Se barbeiro específico ativo, filtra estritamente por barberId.
     if (activeBarberId === "all") {
       return expenses.filter((e) => !isShopExpense(e));
     }

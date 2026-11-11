@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRX Sistema Senna — Contrato de Escopo Fechado & Anexo Técnico I (Padrão ABNT)</title>
+  <style>
+    /* PADRONIZAÇÃO ABNT NBR 14724 / NBR 6024 / NBR 6027 / NBR 6028 */
+    @page {
+      size: A4 portrait;
+      margin-top: 30mm;
+      margin-left: 30mm;
+      margin-bottom: 20mm;
+      margin-right: 20mm;
+      @bottom-right {
+        content: counter(page);
+        font-family: Arial, "Helvetica Neue", sans-serif;
+        font-size: 10pt;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #ffffff;
+      color: #111827;
+      font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+      font-size: 11.5pt;
+      line-height: 1.5;
+      text-align: justify;
+      text-justify: inter-word;
+      padding: 30mm 20mm 20mm 30mm;
+      max-width: 100%;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* MARCA D'ÁGUA CORPORATIVA CONTRATUAL REPETIDA */
+    .watermark-contract {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.055;
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="540" height="380" viewBox="0 0 540 380"><text x="30" y="190" transform="rotate(-30 220 190)" fill="%23000000" font-family="Arial, sans-serif" font-weight="900" font-size="18" letter-spacing="3">GRX SOLUCOES TECH &bull; ANEXO I</text><text x="60" y="240" transform="rotate(-30 220 190)" fill="%23b45309" font-family="Arial, sans-serif" font-weight="700" font-size="12" letter-spacing="2">CONTRATO DE ESCOPO FECHADO</text></svg>');
+      background-repeat: repeat;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* BARRA FIXA DE CONTROLE WEB (OCULTA NA IMPRESSÃO) */
+    .web-control-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 24px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10000;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .btn-print-contract {
+      background: #d4af37;
+      color: #0f172a;
+      border: none;
+      padding: 6px 16px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-print-contract:hover {
+      background: #c59b27;
+    }
+
+    /* CABEÇALHO FORMAL ABNT */
+    .abnt-header {
+      text-align: center;
+      margin-bottom: 25px;
+      border-bottom: 2px solid #000000;
+      padding-bottom: 18px;
+    }
+
+    .abnt-logo {
+      height: 70px;
+      width: auto;
+      object-fit: contain;
+      margin-bottom: 12px;
+    }
+
+    .abnt-org {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .abnt-dept {
+      font-size: 10pt;
+      color: #4b5563;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .abnt-title {
+      font-size: 13pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-top: 10px;
+      line-height: 1.35;
+    }
+
+    .abnt-subtitle {
+      font-size: 11pt;
+      font-weight: normal;
+      margin-top: 4px;
+      color: #1f2937;
+    }
+
+    /* PREÂMBULO JURÍDICO */
+    .abnt-preambulo {
+      margin: 20px 0 25px 0;
+      padding: 14px 18px;
+      background: #f9fafb;
+      border: 1px solid #d1d5db;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      text-align: justify;
+    }
+
+    .abnt-preambulo p {
+      text-indent: 1.25cm;
+      margin-bottom: 8px;
+    }
+
+    /* PARÁGRAFOS COM RECUO DE PRIMEIRA LINHA ABNT */
+    p.abnt-p {
+      text-indent: 1.25cm;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    /* SEÇÕES E NUMERAÇÃO PROGRESSIVA (ABNT NBR 6024) */
+    h2.abnt-sec {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-top: 24px;
+      margin-bottom: 10px;
+      page-break-after: avoid;
+    }
+
+    h3.abnt-subsec {
+      font-size: 11.5pt;
+      font-weight: bold;
+      margin-top: 16px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+    }
+
+    h4.abnt-subsubsec {
+      font-size: 11pt;
+      font-style: italic;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      page-break-after: avoid;
+    }
+
+    /* CAIXA DE ALERTA LEGAL / SCOPE LOCK */
+    .legal-box-lock {
+      border: 1.5px solid #b45309;
+      background: #fffbeb;
+      padding: 16px 20px;
+      margin: 18px 0;
+      font-size: 10.5pt;
+      line-height: 1.45;
+    }
+
+    .legal-box-lock-title {
+      font-weight: bold;
+      color: #92400e;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      font-size: 11pt;
+    }
+
+    /* TABELAS EM PADRÃO ABNT / IBGE */
+    .table-wrapper {
+      margin: 16px 0 20px 0;
+      width: 100%;
+      page-break-inside: avoid;
+    }
+
+    .table-caption {
+      font-size: 10pt;
+      font-weight: bold;
+      margin-bottom: 4px;
+      text-align: left;
+    }
+
+    table.abnt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10pt;
+      line-height: 1.35;
+      margin-bottom: 4px;
+    }
+
+    table.abnt-table th {
+      border-top: 1.5px solid #000000;
+      border-bottom: 1.5px solid #000000;
+      padding: 7px 8px;
+      font-weight: bold;
+      text-align: left;
+      background: #f3f4f6;
+      text-transform: uppercase;
+      font-size: 9.5pt;
+    }
+
+    table.abnt-table td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 7px 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    table.abnt-table tr:last-child td {
+      border-bottom: 1.5px solid #000000;
+    }
+
+    .table-source {
+      font-size: 9pt;
+      color: #4b5563;
+      text-align: left;
+      margin-top: 3px;
+    }
+
+    /* MAPEAMENTO DE TELAS */
+    .screen-block {
+      border: 1px solid #d1d5db;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      background: #f9fafb;
+      page-break-inside: avoid;
+    }
+
+    .screen-title-bar {
+      font-weight: bold;
+      font-size: 11pt;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #d1d5db;
+      padding-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .screen-content-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      font-size: 10pt;
+    }
+
+    .screen-faz {
+      color: #065f46;
+    }
+
+    .screen-nao-faz {
+      color: #991b1b;
+    }
+
+    .screen-subhead {
+      font-weight: bold;
+      text-transform: uppercase;
+      font-size: 9.5pt;
+      margin-bottom: 4px;
+    }
+
+    ul.abnt-ul {
+      margin-left: 20px;
+      margin-bottom: 8px;
+      font-size: 10pt;
+      line-height: 1.4;
+    }
+
+    ul.abnt-ul li {
+      margin-bottom: 3px;
+    }
+
+    /* ASSINATURAS FORMAIS */
+    .signatures-block {
+      margin-top: 40px;
+      page-break-inside: avoid;
+    }
+
+    .signatures-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 35px;
+      margin-top: 35px;
+    }
+
+    .signature-item {
+      text-align: center;
+    }
+
+    .signature-line {
+      border-top: 1px solid #000000;
+      margin-top: 45px;
+      padding-top: 6px;
+    }
+
+    .signature-name {
+      font-weight: bold;
+      font-size: 10.5pt;
+      text-transform: uppercase;
+    }
+
+    .signature-role {
+      font-size: 9.5pt;
+      color: #374151;
+    }
+
+    .witness-block {
+      margin-top: 35px;
+      border-top: 1px dashed #9ca3af;
+      padding-top: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+
+    .hash-seal {
+      margin-top: 30px;
+      border: 1px solid #d1d5db;
+      background: #f3f4f6;
+      padding: 10px 14px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 8.5pt;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    @media screen {
+      body {
+        max-width: 900px;
+        margin: 50px auto;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        border: 1px solid #e5e7eb;
+      }
+    }
+
+    @media print {
+      .web-control-bar {
+        display: none !important;
+      }
+
+      body {
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+      }
+
+      .watermark-contract {
+        opacity: 0.08 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MARCA D'ÁGUA CORPORATIVA VINCULANTE -->
+  <div class="watermark-contract"></div>
+
+  <!-- BARRA DE CONTROLE WEB -->
+  <div class="web-control-bar">
+    <div>
+      <span>GRX SOLUÇÕES TECH &bull; ANEXO I CONTRATUAL OFICIAL (NORMA ABNT) &bull; ESCOPO FECHADO</span>
+    </div>
+    <div style="display: flex; gap: 12px; align-items: center;">
+      <span style="font-family: monospace; font-size: 10px; color: #cbd5e1;">SHA-256: 9c2b4d8e...f6a4b</span>
+      <button class="btn-print-contract" onclick="window.print()">Imprimir / Gerar PDF ABNT</button>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO OFICIAL CONTRATUAL ABNT -->
+  <div class="abnt-header">
+    <img class="abnt-logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAS0AAACJCAYAAAB5GW6iAAAQAElEQVR4Aey9B4BlRZX///3e9zpOZGYYhiBgQkRUxCwmTCBZXUVREUEM6Jp297fp7666Zt3VVXd1V3RxdY0kUYxIFJAcBgYY0hAGGBhghpnp9N67938+9eZ2v+7p7omEHt7td25VnTp16tSpqnNP1Q2dFe2jrYG2BtoamEIayNQ+2hpoa6CtgSmkgbbRmkKd1Ra1rYG2BqS20drKR0G7eW0NbG0aaButra1H2+1pa2Ar10DbaG3lHdxuXlsDW5sG2kZra+vRdnseXxp4HLa2bbQeh53ebnJbA1NZA22jNZV7ry17WwOPQw20jdbjsNPbTW5rYCpr4PFltKZyT7Vlb2ugrYGkgbbRSmpon9oaaGtgqmigbbSmSk+15WxroK2BpIG20UpqaJ+2Dg20W/F40EDbaD0eerndxrYGtiINtI3WVtSZ7aa0NfB40EDbaD0eerndxrYGtg4NpFa0jVZSQ/vU1kBbA1NFA22jNVV6qi1nWwNtDSQNtI1WUkP71NZAWwNTRQNtozVVemrj5XwclSiirZNAMZJXiL88ziWUecHiMfBDmqYYxMZCM2fzzmN5kt48jo906bbReqQ13q5vC2qACbc+iOocEIarCNAw5FIRIIxXGDLwQfZo/xA1BAujGpKETMgMKOIKWZVyxraZdozFjZ8uscF9yv7aRmvKdt3UEjxNvIdVZKbj2MlLheADnMtuBNQDagFDTVCkkzEI45UMA2UeLQg5kSWMqQldhIwhsxohEJCvDYm3QiueeAlF0AMRrP1hFAGS5ADEpxJMeaPFZGg0GhoYGNCKFSt0zz336M4779TNN9+sG264Qddff/06cN111yUc+WNh8eLFWh/ceOONagXoSz6t9V177bUCqG/RokW65pprdPXVV+uyyy7ThRdemOLIvb4BU6/XBQ94Ue9NN92U2ke9ALiHG6hzIijrJv+WW27RHXfcoeXLl6u/v1/0De2zy6kSvsImGAf43HffMi1btlT33bdUy+65VQ8sv00P3Herlt99o5bfdb2W3329Hijhnhv0wLKAexbr/rsjXHqDVka44q5FenDpNXrw7oBl1+nBe2/QiuW3KK+tUTIUyZNB4kcamuajKDBGddUHV4b8N+qBkPvBu5D/+pCb8Drdf+ci3X/HNVp++9W677YrE9y75Eotv2Oh7o+23Rfh8qC55/aFWh5lly29TneTXrpYS5ZcH/q7W3meR3sd8Ei3c/Prm1JGCwO1Zs2aZDD++Mc/6vvf/77++Z//We973/t09NFH693vfrfe9a536R3veIeOOuqoYRx40gBxgDhAfGOBcusD5EAm6I488sgkD/WAA4iffPLJyrLJu4CJ/5nPfCaVf//735/aCD/aSAj/zQHknAxK3tCU8bEhbWnFvfOd7xTwnve8Rx//+Mf1jW98Q2eccYZuu+029fX1yfZGj9wib+jP55+p47/9NX33v76qH3zvG/rR/3xTPzz+q/rZD76pE3/4nzr5/76lk3/0LZ3y42/p1Ah/EXDqT76t0376X/rdyf+jM075X/3xtB/oj7/6P53165/q7LVw5m9+rGuvOFONoVVhUfMmbLSEG14A8wSMlCAFNOTw/NasvFMXnn2yfvmz7+qk//u2Tv3xd3RawMnRzpP+9xs68X+/rp99/9/1k//5qn7yvRb47r/ph//1Ff3wO/+qH33va/rBd74aevq6fhh6+t/jv64TvvtNff+E43XFVZeH0apH9dQZwRT7TT5jHoHGYIiopgyJl8DVlav273//e337298Wk/fYY49NE5eJ8sEPflD/8i//ou9+97v68Y9/rFNPPVXQnnPOOfrTn/6kCy64QH/+858TXHTRRQJIEwLE8XhagTIbC5SHFwBf4OKLLxZw6aWXCrjkkktSiJeFt2VbBx10kDo7O8vmaqwOSP/whz/Ul7/85cSLNp1//vnJSyvrou6NlbeVnvKTQSstdU8E0JF33nnnCf3/9re/1Y9+9CN9/etf18c+9jEdc8wxwoj91V/9VerLs88+W/fee+9w2yeKoINQjKodVT3zmc9UrW+VFl9zpe5acpOuu+pi3bb4at1x08IIr9LtN1yp2264QrcvBq7UHTderbtvWah7llyju265RktvXaS7lyzWvXfcpPvuvFnLl4a3dvet4XXdpkVXnK9brr1ARQ3D1ZBiiRanicTaZHyxtmRptlP7wOFhFUMa6rtX5//xZF3x57N0z2036I5brtMdNy9KsCTaCdwW7VoS7V5y40ItufGaBLfddK1uumGhbrzhat1603W6cfG1uuWWxbFqWKSbb7wh0tfF6mKR5szZRs/d+wWqVDuTT7kJTi/SPqrwqBst26Lj7GY3Er/rrruEJ/WJT3wieU4Yqo985CP6p3/6p2ScmBwYM7wutGdb9gjgvQBj88CVYI/Q204eT5m3saE9wmtsWduqVCqqVqtJRsWxYMECffrTn9bznve8SMXUiJFDu1Oi5YTR++pXv5qWWd3d3cM8bKujoyPJbDvxtTc9HCvz2DTyjwclne0kte3UVvB2E6c4uPjcfvvtydvi4vPRj3502HM84YQTkgc2XvsTrmQTOtr1SU/TYYccrCcs2Fa9nda82dM0d2a35kzrCMi0zTRr7rRMc3sIrTm90rzAbTu9qpm91ozAz+ytaHYP9F2aO6NTc6Z3aNuZceEIL+u6hRdoWSyzpEGkjo4JrytN7Uhugd94Bgs1FXkt6qqp3n+/Lj33l7pp0eXK6ms0e3pFO82fpXkzuzRzWiXa2625s7s0J+TdJnBzZhDv0jaRnj2jW7Nn9mr+3Nmau81M9XZ3acb0Xs2Y1quenq4YL13aa6+99c53HKO5c+bLiiN0GhVHZGr9skdL3DQg11ZuWxggDNUXvvAFvfe9701LvC9+8Ys666yzxIDPYw3OxO+IycoEKicG4Vo2KYAvtEBCrD0RgCsBulZoxUMLtOZPFp+IFjzyURb+pHt7e4URPvTQQ0kmsC27CdCCZJ/o7//+7+PqeH0MuA6xrwUeHcCzVqslYw9ucwHZqHdTwR6RveTRKhPy0mclDA4OJkN1yimn6MMf/nBaxv/Hf/xH2ossy8HHDr5yoJjuAc70zOe/XK/b/wB1hYfaEReD2IxSY6hfWXgqWVFXpaip6rqqGor4oLJ8MMKIx7Irc02VBEGniAdtJR8Kmn71VhvK+x7U9VdfoAfvXCgFnWLzXlvQ46IliqNYawjtwGA4GgOqD9yvKy/6na67+mJ1RN09nUXINRgi9MvFYOBC5mhjJdqYxcY8bQWc1+VYOivCSsjaGKqpb02UCV1JmWqDda1ePaCn7La73vLWozQ7DFYefIqo17Zsh0RT6/eoGC0mid1U1qpVq5Jh+ru/+7u0hPiHf/gHnX766WnpYDtduRnsKJkrNmWJA4qDEIioytBu8gYH2KPT4CYCeFAHMBHNRHh7dD0lD9siDu9DDjlEf/3Xfz1qWdjKz7YeeughfepTn9LZZ5+dvCvKApQHbD+mBhsylW2YSE5oyKMPocX4sjTmYnXmmWfqb//2b9Oy/ze/+Y2GhoZGt48J6IqKvFClc5petO+Bet7zX6havRHTv6IgDv1GPC5sigmpwALG6MRdODa3HXcOs0g3oREGoa6sMRThkCphNDo9qOlduVY9cJeuvfxc9d1/q0TZAMUEj8QW+hVq8iPMg2euot6v6y45S4suv0hq9IWRHZAb/eqsNNSorZbDsHZVrY6YrRVF30epzFIMA5m/IjKCVRH6qdUaob9IKC50eaaVqwe1405P1pvfdox22PlpUXXUG/qxral6RGsfGdEZtGVNXHkZvH/4wx/EvhSbvN/85jfT1de2SiPFINfaA/q10RigdIpkjyge/vZIWmsPe13c2qwtGtjr1mM73T0rZX/pS1+a9uVmzpy5Tt3ID3IwvJDPf/7zOvHEE1P70AGAzsiHF14XaXvdOqHZWLA3nk8pL3WVcdtJZnCtgPykkZm+tZ08R4wTOLxnbjiwWY8X+tFYPi5btowiLRC8s4pi1oXhmq5XHvQ2PWvvF2nNQHicWafkqhq5VWs4hQpfC1yhiopk9Bw0ingh/pweJ1D4Io0wEjVlRb+sgVhWSQ+E4br6srPUv3KpQlSlYwsYrlRvMLMdguQRy8NR7NNNCy/WNVdfrqLWH6amIYUR7ajkYcwGknwdHWvpk1GOYoUVTpWUR5jizXColoe8VXV19eqBFat0990PaNsFu+qdR39IOz/pWSowbrIyh07CdsVPU/HIHmmhGeB33323vvKVr6Qr6w9+8IN0i9y2GMB2dJAUCi5ke3jS2008kzayUz6TAX6kbSd6mw4sQKU0+UBCrD3ZI7T2xPG15JsU2E7tKdu000476f/7//4/PfnJT9Z4h92Um83r//qv/xLGCzpkp51lu20nvuBta0setpPO7NHh2DqouxVnuzU5HIcOAEEbAOKA7dQOcCx1bSfvk0dWvvWtb6UtgltvvTX1s+JY26MSE06ZemYs0H5vOFJPeuoeGqxbeaVbeRivehirekzOPIyV1Bn01YCKlFnOFIETSI4/xVEEhKEID61oDKoID6ejUtOyu2+Ppdr5qvU/EPl5AHQRbMbPlMXaAGE683qfbrnmz7ry4vNjA/6hMJxDKuqDqmJQY5+Lva6s4pC3iAt1XXn8yY5flkChi0oYa4xRXlRVuFP9Q4UeXNmn++57SHPmLNCRR39AT9ztWZKyADfLiVCcpThrih205GETuRywhHbTALFvhWfFJvvSpUtlO9UPDcAgbjRiEAWWtD2SH6hEbzdxpUEADy1lCe1mPvFWgK4VWvM2Nt7Kh3hZvpSJNHigN/ax8Cj33XdfkutAScsNBu4UPvjgg4IP7QHKAuilpAVPusybKIQemCgffJlPuCFAGaCkbY2DI2079RVxwDZBughBYzfTtMO2KpVK8r4I8bxOO+20tNd1zTWxvyQJk1GCYgKyFJo+e3sddvixesITn641Q9ZQTNx6eB6Vjk45RnY9Jn5HTPqOKF2NCV8JY5BFvAiPJQ/DgSmCsAh+WYAbeXg7g+qI/aHeaq4H7rlFN199lhqDy6XYJ1PsJTUl0SYcTemLMI5RSbAZ0K3XnB8G648a7Fse5nVIFeQN+TpD+HyormoWXlNnp+qxjC1inyurhPGKPa08AD058gdiqjSyLtWzbq0KHTzYl+vOZSs0b/td9L6P/I2esdcLh2W1HXEgApUh8akF0bUPn8B2UzG2YzNwtf77v/87PVPFspCrazbmGaWixQW3m2VbcWMlzWPwlfm2ZXuYxB6JDyO3YIR6AVjaHq4bHO1izwb5gIMPPjhtOHfGAIR+LNgWD2ayr8NDpJSHTytdmSaEZ2ve5sTht6nl7ZF2lzzsJg6+QIkvQ3t0vu3kTZUGmLbRfvR3duzpfeC447Rw0TUyDBgfQKScVQJT1byd99S++/2FZm6zvephtFQNg1WtqBIbQB0xyVWPmJRvtQAAEABJREFUJVYxpLjZGEahiP2hPMrF5BfmqypnHcpdVR7eWcWV8HIcdA11RRkPrNA9ty3U0sVnxzIuDFcYi2R0wrBo3KMILBDBqF8TV4QxdBi+Ivat7lx8ka6Kfaw1q+5Rh/pUjc32ahjSSiNo61Y1DJFDpkatoSwMr7JcOTcTKlK1oyJHG4tKyN3Rpf5o9wN9DS17cEB3PbBGc3Z8ko457uN61nP3CSkc+o1gK/plj0RbeKDw3/7t34R3xRPTWRgrG2UWodDopHGEYMADrVmkAXAlD+JjARpgLL5MkweU6U0NbaeiJa9KeAsgbItJB/6FL3xhajfeFnnjAZvReFg8L0W+bdE+bcBBHZMBLOymnMSBVnrbsg16kwF+ZWF7hJftxNt2mT1uaI/Ox4DlcUGC+Pw/nR/L6k/ormX3JF7gbOgDwsgoloG7xvLnla87QLPnbq8ilkgDQ7lq9ULVjg4VMdWLvGiOs6Icawz7GH8KExKoPLyzVF1eBDcpC+OUh7ErYoO81r9Sd95yve6785rgMRDVNwIm/g1XMUxS1p1HbbmKWH7ee+d1uvzic/Xg/XerM6srCy8qJIn8uJkQnliz/SGYM9nIKeURwsGuRpsqGhhqxHI44rEkvn/lGi2PPayHBoZCB/P1zncfqxe85BUhb1MI2xEJfnGeur8RybOR6MMT4+4gdwT/9V//Vffff7+Y2K2DfFNqpbxtMbFtNzs2RkuJt5s4xWE7zs2f7URru4nYjLPd5EGdJRvahjcFrr+/X0972tPErfw99tgjkYBPkZYTA5Qnxnm6HzTGjnBDwXZqE7poBbuJt51Y2U509uaFidkkJ4xN2U7bk1Cum0XZer0uQnigC9v6bdxR/O7x34vJqtQGlQfswzvJuqZp75fsp732fr4Kd6ieV5LRYmJ3dk9TkVmNGB9RWIDjohkRSXlATObIC5IUh6UVhiaWZBmeTcDqlffp5kVXaOV9N0Vx6BsatghRauTnyPdIcjgWxio8NxUDWrX8Nl124Vlasfxu9XQ7PLgBZXFns5EPKO1hxV1ChVelYJOHXI2I5MrkLLzCSndIUw1frTMMVpceWj2ke5Y9qNVrBjUwWNfs2dvqne96j1792oOCvrK29mAUsWAV563jlz2czWDisuQ5/vjjxTt2ttOAzGLQMCg3p24mO2A7GUJ42s0Osi27CVp72E4x6gVSIk62h2ltB6b5s53wzdTI2R7Bw4d6gZIij0s2+NmzZ6cl4XOe85wya1x+LIHKjXf4MGlpF4VsE4wC24mP7YSnro2FVDBOG1qONpUwtkywmfBX0k5IsDYDOqK0nxCwLfTA/tbQwKB+/vMTtei668kaAWZijCXFpM6q0/TCVxygZz77eXKlJwxVT4RdsTEdHoljmFthooqAZnFHuogoLBRGygEYCdppF8GxEV5Xrq6K1dNZ0cr779FNsWk+tGpplKoH5AFwiGDcH3kB4TkZUE0P3XuTrrr4LD1w7+2qeDCgJocZysNAVsJwKcxRnjeUhXDOLLyrRlRTz4Mqz2JvK5M7pksd03T/ygEtueNere6vSdUeTZs5T2854p16/UFvVJZhsKKBwb3UrU16XEGnHDJ7uCRuxGY6HgSv17D8YTBkMcDs6IyY2PbGKdG27BFAbtsEyRDCv+wgQiBlxol6JwLbo/jajhLNXysPMLaHaUnDE2+AOCHpoaEhdXR0pCf5jz766BhAE6uYp/pZFi5ZsiSVqcTysgT4EbdH6rRHx8mnzvXBRHR2k9/6yo+XD0/AHs3DNupIeiKfsgmxnpPtVAay1r5k79OxJLrmqoX6z//4ljDq0CSIMpIlIJZ4vbOfoNcc/A49+anPVH/NGsqryrMOudIVJBWV/YlRAhRGogiDojBYsJDCQsTSMAvvjWmfRR5+TU/sj83osh66707ddu0FygceEGWDYYTr/gr4gQ4+RexjKfarVi+/RQtjD+uOW6/VjJ5M3dUwaHGnMBmrqDNv1MNI11XE3CjskCxTXmTBKSSJ/S1l3WGwpmlVbLQvvvlu3Xr7sjCDHUHXJYfR+ovD36FD3/h2VWJPT87kUIvtCI0kWxVkD0drGBynnHJKWhqtWLFCTGIGGwO4EhOT/MnqtZuKtp2Ubnsdcni1IpnkADj4t0IeAwEjChCfDChX8iBsBfLKsmUcIwVf2scEg/4Vr3iFeFiWV29IjwcrV64Uryb97ne/S9mUBeAF8MgDPKmnFcr6CaEjBIiPQEPgSmjFt8bhC00rbrw4NGOhpANf8iGkXwD6wrbA0UDbqS+JtwL55ZiAp91CZ6nJqyOK1HXeuedq0aLrIh6/IiZ9BPwKWXJFUlXT5u6iVx14uHbY6akaqFfk8EryWDLmhSNfQVkoHWFQYoMp5GtEMnBkA5HKIqzEqYLHFQYlC09oZndFM7ulB++7XctuvlRF/SEp8gUfjRzBaSQRJsVZQwMr7tTCS8/RXbffpJ5qI6QcDKip6lyVrAiPq1AjPCxELCqZark0WCtUa4T+wlhlYZRc6dWq/lyLb71Ld923UtNmbave8K4a7tILXvwyHXjYW5RVOoRa7GhAtLRFkK0qmj0crbnhhhvEA5K8foPBYmBXq9V0lazVasNVMmCHExGxLTs6Cs1HeqKf3aShPLwBJjhgWz09PZoxY4Zmz56tOXPmaN68eZo7d26CbbfdVvPnz9d2220n3gEEiIMjr5WWMpRvhW222UYAOPJLIE3Zl7/85frc5z6XeE8kP3LzPNbVV1+d5CvrnTVrlso4dcAPviWUdY0XQtsKY2nKPPiPBdpewti8Mk15eJayEJIGkHvatGnKwpPG8NAf4/Uz7R6rE3ukL8mznfgk2hgHeR5+S0xoxT22W29dotNP/5XSYcUELSLq5piRU1yqaO5Ou+v1hx2h7XZ4ovqGFMZLyp2l/KhNycty8A3+UZ0cBipSiV9haKWsksXFtpqWaor6nQ+qt6NQp4d0/z236MG7FqlorFFQp3IRGf6ZWHhpKmqqPXSXrr/6PC1bemsYrFzTOjMVQ30qarGHVR8Ku9cQ9NW4E+jYt2qEd1ULIWqN4OxO4UUN1DLdftf9Wnj9rXoo7hLOnrejBvMOrVg9qH1e8Sq9N+4UdvdMp1bZcEvRrfZET27RxjFY//M//1OXX355dHrHcIemQTimJntEwfa6ccqUQNEsJgXpPDwnQgwik+pJT3qS9txzT2EwDj/88PRYBe/t8dmaT37yk+nlZIwo7zKyHONOJg+3kh4LvPtYAmUwQMBnP/tZjQf/8i//IuhLPnyVYe+990bcCQEd7bDDDumzLV/72teSgacOePAlC3iSpn5wmwu0uRVoOzdGAOJf+tKXVEIr3dg4tEBJS4hs6BivkU/lvOpVrxL9wYWDdnKxAugz2+tMKvqxzKN/iQPE7ebwrMdWQxbx1atX6Morr0wXP6mVVxm3FHiFZ7XgSc/Ui172anV0TU9GS2EQsqwihUEo2CiKMaTyCOOVAwqPJ+xgvVEobKUc9K5U5GBbNGrKh1aH0RqUG326Z8n1emjZTcEhj/woFGUjIYyilEe0rnzwAS1eeIFuXXxtlKupI/atagOrIruW6GyrEXcBizBURcjH3lUkw8OKdnf0SB29sWeV6/Y7l+va62+Ljfe6ps3cNvy3zjBede3+jL10zPs+rN7ps6K+x88v25JNZQB+5zvfSV9isC07ujAGA3gGInVlWbNK22qNQwPYViUGSmue3eTViMGrOLi6v+QlL0n7Rkysk046KX1B4PTTT9cJJ5wgJiM3AJhIH/rQh8R3qPgsCntMTKy3v/3tAvjmEwCOB16POuqo9EAjn1EBKMPL28D73ve+ZAzhBZAGTxzakvcTnvCEkHDyH3cYeQfxAx/4QHoxnLLUdeyxxwqANwDfVoBuIuBTPa3QSke7aB9AW2nzO97xDhEC4NYHlAXgVfKmPuLoma9W8Bzeaaedpv/7v/9LT7Tvuuuuot9tp76mT22LozVuN3Fl/xMCTTqncVTJmuNmyZJbdNvtS8hKUNKlhDnHCRuS9Wi3Z79Uez1vH3V2z9DAYENZtVNFVgmTkqnIC6WbdGG8CjypKFqEHEUUzyPErtWDJleMYWWyrVSyMahK3AmsD67Ssjuu15oVt0uxhIyTFJyFhxVmpcj7dPuNl2npHTeqs5qrkg8pC89LsZwsos4sM1zD1FXDSFn1oipVuyPsiLBXRbVX9yx/SFcuvFE33XJ3GN9ZmjVne7HUXbmmX8/aa2995ON/q5mz5gaPQlIIrsfHkW3JZt52223JYPHVSrwglmsYmtaBRTzLYtCEMSOPOIActtMgz6NTbaeBXgkDRhlweFWvec1rklH69a9/LTw6Jttee+2VlnvTp09Pr4LAD7Ate11QHPa6eHvzccF6g3725tdlbx4PBLU3j4fdLE8/4VGxTHzRi16U+ojP6vANLPqZ8VD2I3TUTZ/aJirySgBRxgmzmOBqkum2227XxRf9OUiYqJK9NkMth7NIFKp0zdLzXn6Qnrr7s1VUetRXk3J1qBLGoXAlJrui3kTajEdUgp+VR0ANuYIm4s6LMFpW5kLV2KfqyAa15qF7wjBdojUP3ibFXUBhvMKgKQzWnYsv0fULL1FHpLs7FJvsg8pj472ro6qOWApSQa6qithkzwMGaxX1DVrumqGGu3Xrbffo8qtu0F33rlTn9DmaPns7udoV+1qD2mnnJ+qYYz+gHXfcNeoNKeMXkcfNj97dIo1lcHGnkE8CVyqVxBNcirSc7OiYFiCLQY2RoZztZLjKsvV6XQxyln48GnDiiScm74R9FCaCbViMgrLsKGQ78YhpAP3TlwcffHAyXk9/+tOH36W0LdthLJozDdoSxhOQvDw8oXosz8h/8IEHk+EiLlkccAKIDwOGKwxT17R5ev7L9teuT94jNrirsVTMNBQb3I2ionouZWFAKlkYMBiEm1XA00wLK+xUsPNaiCBMW6Y8DFddXXhPGtBDD9ylpTdfof77Y6kYxkr5mrRRf9M1F6szq4Wh6o9lZZ/CVgW/QrUYz3nUUSjmiDuE59Q/mKlWdId3NU3LV/Trosuv0eULF8e+VVVzt9spvKzpaWP+gRWrY690R33wLz+i3XbbA4ECrFDnsD4DsdX/6J0t0ki+yX7qqaeK9+a6urpCkSizCWMryMOTYjBiqMizm3QYrxJvO3UEm+R8spel32GHHSa+kFAJowgdQPmxYHssqp1+BDVgN/uOfuJ9y2Nj2cvGPf3OBYi9LuL2hvVTEUsqqaGsUtFQ3MjhReqc9dvaNsEFKNammwFDOwsPp9A2O+yh5+97qOYueLIG1amhWIrVGhU561Qt9q8aYZ1sJ6PiMFxhm4IF5R1jMKKycgWvyItfpBqxgR6csiF143E9uFR3xVKwf9k1unfxhbpx4YWqFH3qrNQTnUN27kRykc2yDmEwa7GPVcsrUX9VdXdKcZdz6bKVOvf8S3XDzbcriyVt7yJ41mYAABAASURBVKw5UrUrSle1YnW/5my7QEe/57165p7PkZ2FYEUAP8s2kccF0PKNbmhRlMpqFsXYsJ+xcOHChCDNoBxLR2aJIyxpGNzkAez3kIYHX0ZgU5r9EpZ+toc7xx6JU24SaGc9ghqgXwHbqVbbestb3qInPvGJYQCKBGSUFyzi44HdLE+es0wJ1qKW33d/GKOcrFGwNnsUjqWgYhk2d8dnaK999lP3jPnhwYThCEMxFB5XvSHVuIiG4cqKJgfODkPpGOeOoZ7SysJwVYJ3RSwRG/UB5bU+dVdq6vSg+lbeoyWLLtOSG64U3lYWXlhjcI0y1VTtyFK7He1oBOSuiv2rWnh7Wec0VTpn6upFN+pPF12mlatr4u7grLnzlXV0xZKxpvsfWqXZc7fV0cccqxe84MUhQwgV5+avNd7EbO3nbFMaaNONSh1BeZ45uvjii9NngRmMXEkxOgxeAJpWsJ2MT5lXht3d3cJgUZ69ED5RwkZ0V3hulC/piLfhsakBu9m3rdLxuAR3S8HRt7aJrgO207iwPZxnW1kki/A3mh6QkkekwGnSY+1kjvIK4iLr1q7PeKn2eM4+YUY6tWYIjlV1dvXKYUQa4XFlQWvFH2EAaQyUo2JnGJ5MtVhTJs8sTFimuipuGq3GwAqtemCp3FgdhqwRBm1NcKopyxx3CGvCHjaCZx4eVqWjUw6Pqxr7V3yk708XXqqLL18YxrSqbXfYWbPnbafBehHLV0vVqqbNmKnDD3+7XvXq18X8qKZ515wLlqIWPc6ObFPbi9JslCbxeANPd8MLo2NbeVy9SJcAPdCati3bCYXrTJn+/n7tuuuu6SXjAw44IDqdwdIcgHaTNhVon6aMBrIsS8/KESI0/QwQtyfuUzvyCvq+iHEihZ9GEWH4ivCMUmLCU5QVEARmmGdy1qVnveDVetJTnqGs2qPOnmmBC68nDEmSLdyqLJPitxZyVTBOgQeLcctjhz6Pu9hhi9QZG+zOY4N9aI0q+YB6O3N1x15XUVujrkqhalbE8jA8wmDIIxWqWFlnVUPh3uUh07333q8zzzlf1163WLNnz9cOO+6iSld3GKyG5Ir6h+qxlMx0xDvepUPf8EY5yqAFQtt6vB6hzk1rut1UGoPvN7/5TWyO3ia7aazA2U7pLEaB7XUqsZ3yS1qM3eDgYNqz4lGCN76RTnIqZzfDVqOXMtqnKaMB3hwo+9oe6c/J+pQ8DFUeBipWa6qwOkstdhiwFEmn0acikkAELT/HhC9kdfXO1ite/2bttsezNDhk9Q01wjBYUUVQQ9FQ5jwBBkKFw/A0L5yM5c7OzqCTMFzO8/SQKIaro9JQkQ8pD1BeU96oC3qn8d+hQh0aiPrqjrBhLbzuRv3xvPN134MrtGDHnTVn/nZhHq2hkMfKpATSK1/1Sh122Jui7U0PS9EGPc4PtLNZKlixYkX6F10sB+mknI5MV8cm2zTwIm1btpvIONsxUILWbuK4egZar3vd68TndjFilAVXgt2kLdPt8LGrgda+Y0zgQSMteMD2qPFAHkAeQFyylEDpiJuIKezt7QmDQF5KjjmBB8ag1yaLMEI9M7fXc1+6vzqmz9WqQaleqaruMEwhU6F61FiTinp4SpWIV9WoZ3LuZJQcy1QHD0XaeSVMS3hqYZLyoG80hoJ2UFlWUR40hauqhEeXqzOWel2qdG2jlf2Zzr1koc75c9xxjL22nZ68m7pnzVYD45ZVU9lG3GSoDw3q0EMO0weP+6jYHsmx2hM3S4+nI9vcxrL5zueT4VMUBYHsybXbSkecpSFGi413HqrkaWoY2ZPzgaYNj00N2DHJ144HLmjseyJppRKGIPKIZ0zUtXHSY2Eky8ochiBvjq/Zs2fH5N64ocs4s+Iv+CjYzJizs172usNiD2lXDYVRqcTeViMMDVV0dHYEZfh4kajGnlJTzkiHQWvw6EWUr4SBkSqCF0Y5LJo6OkJG5arhZVU7I6xodV9dWaVX3b3b6Jbbl+t3f7xQixbfoa4Z87Tt9rtIHWGAO7tUIFcW/KLm+lBNr3vtfjrynUdrWs8MKXC21T6aGsiawaadGQjnnnuu7rvvvsSANJASLSdwY4Fsu9kRDGrbevGLX6yXvexlZD0sQD0sQQGWKzwDhrFsBXCbCiWfseVLPCF1p0H+sLTwscG07OtSmmXLlokHjkljBAihQQ+EpFvBbo4LcHYZt6C1nfbH7BIP1frBhh4Ijyr2sFTp1o5Pea723Osl6pk2L+4gVlXtmiaHZzRQi6VekDaK8JwaAyoUoYekmC2YrrBZsi2HgSrCAypixVAUjfCuGiFIFtggzDrDJwsvLAzWUN6hiy67Rqf/5izdsuRuTZ+xreZuu6Oqnb3KYp9NsWSsVDpir66h2C7Tvvu+Vu95719q5qy5wS9+USH2nxoj9fj7jWlxaHcMZiOSTM7Fixdr9erVw6WaVyUPpwu0PZwaP4IB2XHHHfXWt741ucLjU20ctrVe4niD/GOJN7/5zen1n7e97W064ogjRAgQ59UeXm8BjjzySB111FHrwLve9a5UnvwSoC+B12KAMk1ImnK0jzouvfTSjWvMY5wa/Y4VscRhmE455ZS058nY4MJBHvEyJF6Wt0fGTiuuCONAmrcieHzCXpeO/A0Bh0djh1dTVPTEPffRs17winB45qi/3hH7W10arDUNT1bJwvDU5Eo92DbCeIXJsiOUaFcglTmT46/IrSz2raqVLtVrFdXWfmHiwTU1/eK3Z+rXfzwvvK6G5m+7s+Ztu0OU6Ej7V+HMqRLLyDyPOhuFXvLil+rY931IM2fPCyOtOIK7mxCJ9i80kAVs8g+jxcOkMLAdSo5O3QAjZZsiCbKsKQJPTfMgYkJugZM9Ik+tVkuv/PCi9C9/+Uv9/Oc/18knn5zCk046ScCJJ56Y0j/96U8F/PjHP07v0PEeXSvwdQaA/BKgB372s5+lsj/5yU9SCK4EaKmTCcyDuFugiY8ZFvZIfyJUOaGLGAv8PwA+AsneJ31NHmGlUpE9upztUTjKww96gDiPTjz/+c8fRQd+08CqdMzQk/d8mZ66x/M1VPRqoN4Zm/VzVC86w2OqKKtUFBtaUpZHupArjroxWjHW88hypkpWDVxV9bo0NFios3u6FB4bLzmf+Ivf6pKrrlc1bgDs8pSnacbMuWrUrWq1O8p0qG9gKLy8XANxE2rvF7xQx7z3A9pm3nwpmcYI1v68NmwHiovDZmiBqyYf+CtZMLBsD1+FSvx4IQOSAQyQv8suu4hXc4hvKaAOAGPBK0B4dGxqTsTftso2EFZiwI4H5AFlHnFNcpBvO1FQPzKlxFZ6or20kfdDeXGdV7vs5riwm3rgggcN/U9oN/GoxB4dJx88sP3224sLHPHNg6jDWbINWXW6nrrXq7T7M18sdczSYHhcRdajoTAujXCF6o26GtwFcBgtWUXIV0TleRHx8NYcHla9UQkPzeqavk16Buz3Z52vX5x+hhbfslTzd3yidtrlqeronC5nVWWVqsKpkiPs7OwSBv1pT99Dxx33UW2/4y5x8Q/mUYEdMka0/RutgWx0cuNSGIHyrpBtZWu9JsXBQAMiut5fT09P+saVvWU7CXn49/Jf/epX074bRgaZEYi43azPtmyDTmAzGONKWjQhIdeeJmoTddlOfOxmuLbIqAA6Juwo5JZMPMq8BsNjYPnLJ3b+6q/+SldddVWSCH1joAB0CNheZ8xozGE7YbhAdnR0aPfddxeGPyE3+xS8nUmxx1Xpmq2nP/fVWrDDU9U/1CFn05RVe8MLivwwNFKMidi7ymPvSg6LUqnE0jELz8yxrKyoqExXpXcb3bJ0uU487ff6zRl/0rL7H9K87XfW9FjqZR09QR/lOjLlLlSLO42Fcg3VhvTU3Z6m4z7wYS1YsKOGD4dsw4l2pFUD0SOtyY2Ls5dVGgHbYmAVMdEn4mJbdhOgsU0gXtHZeeedU15CbKETE4hvPjGJYIl8hLaTN1jKSjgWoCthorwSX9IRljhC0gATlRBAhs61z/qQHgvIzI2NcvOaDezxAJoS7r33XrUCZUkTlkB6PCjzCe+55x6x93fXXXelsIyTBu68804B4AHifPDxvPPOS0trXrl605veJPb6+BYY+522U7+WOkAvGG6AtpMmnAwweNBxd5ml4WS068srFIYjgLAZs0JAKRYdGK5n7/N6bb/TU9LysNo5PTyiLJZ9eZRojplGvdakjeVdvejQmlgO1tytRnWaLrriBh3/v6foTxctVE1d2nHnp2pO7F9lldgni7VjkVn1vB6mKmqO+MpVD2n+gu304Y98XE960m7BV+Fl5SGOU7x9Gl8Dm2W0mGAMppI1caBMTxSOpent7U2e1kT0m4LHOHz3u99Ne1dMGCYJAC/ShLYJJgTkLKGVqMQRlvjWeIlrDe2Ruko5WvOJw4MHddmsZ9O+FbhZMBa4eQDNWDxp8OSXcT6OOB5AVwK0lAGItwI45ALAl2m+qcW3wI477jjxMcDTTz9d119/ffqqA8ambBdtI247JmZM2kiAa4VADU9Y20JP5BMqDj4uyEcGIzr8I384sQGRZi80z2Ei1paIdFMkdc6Yp2c89yWaMWO2Bobq6urqlWKjPE6qKI7CYXSqsRdVaCivqmPaXD3YX+hXZ5wfHtYfdfMd92nG3O3DYD1FM7fZVtVqV7SpokZ4aUOxzIziqnRUtKa/T7s+cVd9+EMf1+677RmMmz97oilZNAna57i8bKYSykFDaFsMMNuy1wWNOSgDitvgXV1dRLcYXHbZZfrGN76R9guQibowVoRAWZHtMppC8oCUaDmBA1pQqY2taeK2E942yQR2DPQYtCQqsawYywc8AJ7n3ti8Pvvss8V/4y7hjDPOSB86LEPwxM8880yNhbPOOksAeEJ4bQycc845KoFHWgDShABx+BHnfzXiUfHv4dAzXiTLONqJvmmX3dSF3QzB01bySqAscfKI202dwYvlNJ/PPuSQQ9a5uNlNnpTdMHB4TRgAygFrS5XRIlfPjFmaOWuGWEXUY/Ops7tXWaUjylUj7Fb/QB7Lwkxd0+boruWr9fNYDp7ym7N094NrtN1Ou2i7HXfV7LkLlLuiWj0XS8Bq9Ltt4bOtjLvts7fZRkcf9R49c8/nhgAeNuSRWOdXeoXNjPZ5IrO+QZph4DUajWFa0iQIAeITAfm2h7MZnMOJzYywbOLTyFzxywlQsrSdjAr1l7hNDeFRwmQ8oLGdSGzH1bea4mNPTFi7mc+kx5gjP/EyJA5+U4HyAPwA4iWQngxKOsLW+uk70rST8UA7aBu87Ga7SZdgj56kdpMGvpQpy8OTMhgt/lkIy067SQt+08FyFAYUpihBGCupHtFB3X3rIt27bKk6OithZBqBxdQQ74j9rihV6VW1e4bOv2Sh/uf/TtY5F16pwbxTc7ffRdPnLFBX76woF95VGLw8L9TV0anGYE218NxWre73P+yjAAAQAElEQVQPw7udPvC+v9Rz994npMCAFrKDb6TG/1keP+Nxid0so8UAK7VmN9War/UowDOIy5A4QHosUIbHEsbiNyUNH/ZWfvvb36biyAh/EkwKuymn3QzB25Y9GsBPBLZTFu0BUmI9p5IOeZBjPHLbaa+NSYrMJZSGgDR8ypB4CeDWB/Ap6QlLeuIlTIajfJlPSBlC5AWIg6NtZWg3dQVuIoCWsmU+cXDoif+XyR1DlqGzZ88uSTYrbJXIcvAqwljFxbcxoGVLLtc1V5+vh1Y/GBvxgY4ZkmN8VA1D1KVq1yz11TL9/swL9OMTT9PVi25SR89s7fKk3cPD2lmdPdPDsDVUa+Sir7Ms+jQu7HkYr9pQQ9Mi/8gj3qV9XvwK2VE3G/uxbFQymiHKOL+gCmzzHJHH/S+6ZNN10NnZOaHXUHJl8JVxQtKA7WanBRJDUz7vFcnN+rEnxHNSuPYsOakLgClhHkaVkHQrgANacRPFx9KNTbeWs92aTG1mMI9Crk3YFl6LbcETIMt2KkccHEAcGBsnPRGU9OQTt02wTl0goQGI20712ya5DkAHkEFY6rgMwQHkTwbQk2871UcfcpOGPbTXv/71ZG1x4El2YTiyuu67/WpdceGZWrVyuXqndarIGyFHJXyxTg3VO1Ttnae77+/TSb/4g0779Vm6f2W/Fuy4S2zcP0EzZm8jV6phqKAPzyyMUEdHpzoDELpeq6u3p1fvOOIdeulL9w1UIeWD4YGt0qLLztHyO2+UinoTHzVGJP2CKoXt04gGNttoYRhgtyGDErpWsJ2SbOhzhywlNuN07bXXpv+8w/KwMwxqrVaLQedkWO1mXbYTzvZwTa2yEweGMzcw0lrG9nAddjNessFg2S6T64R4F/bofHiXUBbIW4xva7zM35zQHqmfesfjBb6E8fJLHDS2kz5KHKE9grNH4uSVy0LbOuigg/SP//iP6unpIWsLQpiDMCwYiqIY0H23Xa3L/3yGHlq5LIxLJodfVRSOJZ3kSo+yztm66vo79NNT/6BzL7xCq2Nfa9ac7eLu346at+12GhqqBQzK4VlVsooEh6JInrPsWGp26qADDtJBB79RzfyG8qFVuvai3+n6ay7QVRf/XivuWSzFYjSspQpki5QD2r/RGshGJzcuhcHq7u5OhYrooBSZ5GQ7+q8J0LPcgJxnvZYuXRodFQMJxCbAqlWr9E//9E/puSC8FVjYzbqyrNlM2yrjioO4PUJjN+O2I1fDstrNNDK3giY4oCGrDImXYFuVSkUTHa1lWuPj0a8vf7wyG4qznXRle8J+Keu3nXSltQf4VliLnjQo6THAeN70Dd+Y51+U8alm8idlsIGZRfJi4pyMfnhSMTbuveN6XXDmaXrgvrvU3Wkpr6kxNKR6raGOaq/6+wpdePFVOuVXZ+jya25SpWeWdtj5yZq//RPU2dWjWr2hrOLwqqpyGDtHHZVKlu4Y9g0MaNWaPr1mv/31lre9U5WsEvqsh5O1UjdcfoZuv+UqTe+uafXKO3TZ+afp/rsWSrznGHwUfNQ+1tFAtg5mIxAYLTyasoht2S6To0J7NN52os2yLL27yHNADNhRhTYw0dfXJ/5P4O9+9zuxt8KgH4pBh1Es4/AmDTAByjRhmSZsBfJKAL+B4iSyVnrbCVee7NHpEk9IfYSA7aQjeyQEPxbskXzbY7MnTNtN2lZZxxLbTjKMxW9s2m7ysZthWd52itpO9SBLb2+veEeUu788vwcuEW3WKQwVhiA8mLQkVBgsN7Ry2WJddPavdN+yO9TVFeYmr6fHNbjrJ3dq5UMDOvOsi3Tiqb/X0ntXaubc7TV32x00f8FO6u6epiH2q2JPqlrJFE6WKkbIXA6DU0R9RST32eelOiIMVldXt4raYDJYty66UDcvvkKd1QFl+Sq5sVLL775ZV15wuh5afqMcsuEFhoULDu1fqwY2y2jhxrPnAMNyYNmp10CNgjK/RNqOjrGyMFqKg/9GzcOPEd2oH0bopJNOEntZyMIgZ+OW14Ke/OQni2d7CAFetC3TxIFdd91Vu64FypRQ4gih4z8+b5RgQWzH0F3rgdoOjFKb7WZc4xzoCSiziJdQ4lpD8kgTYvAAe4Q/eAAagDhQxgkBcADxEuAFlGnygdZ0GZ8otJuywIeyhNDaTbzdDMs83i38h3/4B339618XD5OWtHaTjnQLbFw0LAhsHMYEo7Dizmt1zi//T/cvvU091bjbV2uE12RVOmeqY9oc3XwHT7f/IX37qhF3DGfN3UELdnhCLAcXKF0MB/sUNxjDO8vk2Ber1YY0ODQY3lenePWHV9xe8MIX6P3vO04zZ86U8r4wTg9qyTXnavHCizStKnWGV5cPrIpwUD2Vulbee4cWXvBbrbnveoWFC9OXKyIB7V+pgayMbEpYqVS04447qlyOlQNvMl72yOBjANsW3hr7UaeeeupkRcfNs50M08c+9rH0XNZXvvKVNOC/+c1vpjThf/zHf6QXpvnmPGkmBGEJpP/93/9dJbSmeWeRV1L4bA7tRQh7pA2kJwN0Qr7dLFMaaXDjQUlPXmucdCvYTgawpEG28XiDA2yn4nYzTIm1J9uJl90MS3rb6aJiW9QDXmsP2ylmN0MS9kicNEA524k/5Rkr9DfbCoSMAWjmzp2rffbZR7xy9fd///ciTfktA2GtZCnkKMLTCsuh/vtu0Z9/d4qW3ny9uit5eDu5BgfqctYT+1XW1dffqd+fe4muWrxE7pmheeFZzdl2vlgO8qBoEcbGsXGehbGqhBGsulAmhTGrx7KQsKE999hT73n3sZozZ66KuDOp2nLdc+tFWnrLNarmA+osanJ9SF0hU1d4fj3hXXUH7vbF1+rqC89QfWhliJyriBsCwXqCXxF4IILHyQ89b3JTGYR8/6ocYKQnY1aE15HHXgI0ttOEYDlHOR5OPCk8po29i0hZBjuffmFJAfzFX/yF2MDljhOw3377iS+iEpI+4IADVMKBBx4o9k54cPHQQw8VQLwEyvHpZzw1rT3smABr460B7WtNjxe3HQPR42UlXKmflJjkRF0A7ScEiAPwIG2P1EO6ZGeP4MG15pEGbCc54Wc73cwgTl5JX6bBASWe+FgoaTFa9DlLem7A4BWjf56r+9WvfpX+cw+0k/Eay3v8NBO5CTHsmh5LGAeHgel78E6d/ZuTdcvNN6gjPKyBvn7V67mqnd269/6VOu/CS/TL356hW+9cpllzF4TB2kE906eriFUBL04PhTfViGVkVslUa9TCSIVhCR11dHTFXccZWrniIe2+29P08Y/9tRZsv3MyOo4N9vtvX6SbFl2uvN6nng7HXtlDUpR3GL6iXlMljKDzofDaaro1jOn1l52pxtBD0Q/RwpB9fJ04Mh9fv2xzmms7bt++VPPnz98oNq3KJ84kw1O45pprxKdbNoYZ5TeGfmNoS95ZDFZ7ZHAg70R8yjJj8+1medsxCD02O6Up24g9EsKE2IATskFGOYC4baFPxQEv5CUEApV+tpMctlO6PEEDUAaAZ1lHvV5PZUpa6oAG+hI3UWg7XaR47orx8rznPU9veMMb9LWvfU08osIXa2fPnq3ysEfLVeI3PKQ8IKVzTHqHN9P30L06+7en6dprr5ErVeXOVAsfqZF16Laly3T2ny7UxZdfrdX9Nc2aPVdz5y/Q9OmzwuiFfQlD1QgPC+jo6FRWrSoLHoWzMFxWPaxjo5Hrmc94ht7/3vdr+x13VlgoYYhWxH7VjdcvjOSQKs7Vv2aVOqpWV3dVtTCCQahGGK2h+oA6wqApPK4rLr1Qi6++UCqGFLVHO/IIy1/TIDdTqYXN6FZ2Hq852XjI9eFaByn/Hqr0QhjAZVl7XUXaTRyTAB7QE2cykOal3e985zviTmLJZ32h3eS5PrpNybebvJETsC27CZPxoy0ljKWzJy+PkRhbpkyPx7PUHXq0rZIGgwIOIA6wB0kasJtylHjySihxZUj91EM5gDT1oJPWNPjxAFp442VRhn8Pxze2fv7znyfPio13ykEHEN8ywMSGUx79Vmiwb7nO+u1JuurKy1TJMhWhA1XC+HT06NrFN+t3Z56nm26Lu9jVrvCsZol/NtHZ3as1gzUp6PM8QuXqmRZ3DCNeiwtMVu2Qsw5Vqp3iIdTttpuv97//OD3laXtKYeTU6NPq5XeE8blIq1csV2cWMoU31Rl3KTFaGCw28eVC8K9EmIWRKmI52bfqQV1z+fm669YrohFDAbkUhjEi8fNaiOBx9tsko2WjMPRXiIHIKxa8G4buGJxZdLDtGCijgXyAgQsQB4hTBl5//vOf9eEPf1g8wkDeYwGQDRkbDNK1bdtUueAFTFSeOibKmwyPfEz4Uv+1Wi2WPPX05Q14AhgewlYo6QjHAnQlDr7UDw75qYs6iYNfH1D3UNzRta0lS5aIC1SlUhlVzG6OlxJJHSrK1KaGwcDS0Jr7deavf67LLr4g9or6FM5VQFWr1gzqymuu158uvlx3L18pd/Rq1pz5mj1vvoqsQwODddUbhRppW6OQY8Y0Yo+pEcYjTEgsDxVmrKJ6XminJ+yso486Vk99KgYrcmMZuPqBO3XDVecLD6+3U2lvqwiD1BVelsP7q8XdxNhQi7lSRAPzsElDEc9VDW+sp1po5f1LdXHc3Vy+9Dph2IrwFosop5aDki3JrT4aXbDpbbSdCr/oRS8Sd+1IMBDLAU4asB0d0QTSrVBE5zPwGdQAedwJ5Pkc9jxIQwMQfzTBdjICyGJ7g0WBHigL0N4y3hpCU+qgFT82Dl0J5NlO+oVvqXvuVj3lKU/RbrvtpjJ82tOeJoCP6E0GfLOKcgB3W7lzSn3UBX+7WR/pRhhywhJKujJtW8hVtos4L1i3fmtLLUdredtS/LRRB1M4IE3sCKNsPe7OnROb7hf+6RwVsXfUUe1QXlgPrFyt8/58ic676DINNqqaMWc7zQyYxrfZs07x2EMRAtDmLGRB9los5RphtLrDA3NYvkpWUf/AoObN21ZvP+Ideu5zXyRhaYtBrbrvNi2+6gL1P3SPejvyWBbWw+7U1VmN5WTIUYu7jR2xp5ZllMhlNz1lh2Hq7szEvyWrakjL7rxJV553ugYeuivRCP4JlI6NVlEqNXVPoa5NF54BZjt9SZKJUXKyR6sRujJvshC6Slx9+/v7xR2/T3/60+njfZSxmx0KDelHEvAobKfJp7WH7bUDaC1iCwVjjcCGsLWdyNBNaei5QcJdUD73zOeif/SjHwn4yU9+kvaQwJdQ4gh//OMfC4AW+OEPf5iWcKUO8IaJM4FTpRtwgh4yytC/tmNP6Vr98z//sx544AGyhsFutmUYsZERdAA0J7Y01L9S5/zuVJ1/7tmqDw6ou7tLlVgS3nn3vfrjuefr5tvvUtY9Xb0z58T+1faaNmsb5XmmWq0e/cv0sPLYp7IzZQGdnT1SGLxGeF+dndOSF7b99jvo6KPfqxe+KSH/1wAAEABJREFU4GWyQ/5YFg6suk+33XS1Btcs17TuQtVsIByqIVUirxpss/CkitjDchb0zpTHxZumYiCLuBA0agPqrOTqdD027QvdtWSxLjnr1GjPA806VED+uIRQ36a32w6FR/GZM2emu24LFixQOWnsZl5kJyUzkAB7BE8eOAa1bTGombS2tWLFCuFtHXfccWmPCzrbiZcehYP6W6tF5rG41vyJ4vbEbdgUftRTykL5Ergrxzf399prL73gBS8ID+C52nvvvUX6Wc96lthXKoF0Cc9+9rMTzXOf+9xUhkc9eNPgVa96VfIy6V/6iXrLuogDpAlbocRRphZLVoA48Mtf/lI8ogLP1jKbHm9OZDOhXSivrdJF5/xGf/j9r9Q/uEbTZ0zXUK2hG2+5TedfeLHufWClesOr2m6HXTRr7nw59rLqjbBJeSGMs+0wVAGZlZNRL8L4dKjIrXot19BQTbNmbKP3HP0+Pf95fLHBUhif/r4VWnzNxVoVm/6d1Yac90kBFTfE/lUeXhZ0XV2dERQxZ2pSwVS0HAaxGq6Xw9sqYhmZxf5WZ5TLYh/shmuv0GXn/1pFY41EG4s8wvF+RSBLiOhW9kNTW6RJhx9+ePr3X7aH+TFgGZy2RRwYzhwTIQ+wm+W5IjfiinPiiSemu0x4C+X/zhtT9GFP2qPlt50MrNZz2E5G1vYwZamPYcSYCDoYg9qgpD1SBwXQHcaM+OYA8vDA59e+9jWxpIQnbQAPX9vrtBF8K5S0lLMteACk/+d//id5gK30mxZnkipkidAxpesDuuDMX+m3vzpVjdg3YrN/5ao1uvra63TZVQtjOZhp2+2eELCTunpmqHAYozAcVvyFkSpiDwuPx2EYqipUDVysClWLTfnOalcYxFzbzJoTHtaxes7eL1TzCEMZxmXpkkVatSo8ItVj3A+G4aurEkaoEjxsK4sU50Y95AwjVcmqsjPZFdmRY6kSIdCRSdWiobSBX+/X1Zf/WYsuPUtFPihZcUR74/x4+mVbqrEMire85S3addddw7WuKYurBcDgBOykYdlOeRrnKAc3IZOO8gCfS8bj4rY4G/V4YfW4/T4Oi4cFhfzIA3PbqQ22SU4KtGMsge1UfiyeNPTURXxjwfaoIvbo9KjMTUhgsI455pj0ZDe6R1b6hosLcaBkazu10XaJSiFtg45yAGlebscg0q8QkU+4KVCEgVF4OnmtT1ddfI5+efJJWvXQg+qoVnXnnXfpiquv1c1L7lQllnjzd3xC+rJo1tGtcL7CLDmNy6ZcjTBSlTAc0lAsKQuFcQnvK4+LaBaGpdY/pN6e6Trs0DfpRfu8Qo6xHhRBZVlZ6GiWKpWsCdUsjHRDduQEXZwlZ6m+EFVFeG1FGK6iCA6c1AyzSFeskKFQ5iI8sCH1dlY0sGq5zj/717rjxsuDEquXR1gElL/WeInbusJsSzbnta99rZ7znOdEJ+XCvc6ik4roCNvRgRVxkAaIjwetecQB21q1alX6Djke3Vvf+ta0dLzggguEARuKu1KlURmP5+biKpWKaEvJh8kGlOnJQuQfm297LCqloWX5lBIbeaJsWcR2ktcevx5txGE3eaCD9773vXrHO94xPAHBlXq3nfC2R3G3nfAgkRFAd+jTNmhdffXV+sQnPpG+S29b0KSMltNEU7FJW6jADQpTUOQ1nf3bU/ST//vf2G+qqaurS3fccbuuu/FmPfDQmrgruJ122uUpmh5eUsNZ3PkLGWKc5kUepSUMHCO1iL0nRZYCW4RRsSvq7OxSvY6RyHTAgQfq1a/bXxJEI9I5vKa5C3bRtvO312AsIRthlFSphs9l5cGnCHpAypSA9gKBD0T8ioD4haFaSxGUubLYA1M+oJndmQb77tefz/6llt9+dYg3pHD7VIQ3ppA1Srb83BLfeqLoZYu1ZtasWfrLv/zLdLeKzXTbymJA2E77IcQZZIDWc9hNhUMLlEaQdxR/97vfiSeoeVKdJ9zf//73JyPGxjKf/10St9T5pwvQ3nHHHTFom0C6hNtuuy39A9EyXdJRDijTfDKHL6DiESAyshDSFrspI+nJoCwDjT15mTyWJdBtDthWJQytPXld2siDx1r+5m/+RuxzIed4BsseXSdtB6jKbuaRpjw6RE6Az0d/4QtfEA+f2k06ypSwLqaZA2kRBodQEV516fn65S9/oeX3L1dRFLrxxht1c+xhVTt60pPt28yZr0pntxphewqzLAOsSlZRFpO+HncHlUxZI8aulIXBwdsaiv24vr5B0T0HHfYGveWIo9TRxaZ8ISWDY6XDmSodM/SEpz5b02fPUy3v0GC9IlV7YoFo1YNBiKWwXwFZFKnIUcamPOlMthNEpsIcB4SwUS6PzXk3+jS9o9DSW6/TGb/6sVbec0OQ1aRYlioZrkimn9N5azxlW7pRPLPFMo4rXC06GmNT1mFbDFRt4AGt3VQ+E4SBXqlU0tUT3hiSSy65JN3tYtP+Qx/6UPo6wGte8xq9+tWvFp4f8RJIA6QJea2H13TGAngAGu7C4d3xXXQmAXd3kAFZSNtN+bSeA1pIbE+qA/gqDnvD+AbpqF9ZD7oblbEFEvDmhXL+U/d2220XEzhPkws8chOOhbJa8LaF7pCNNH3IUrNM854nd43JUxzDYcTH/8WUxsNKUNfF55+hE753vB56aJV4DOGyK6/SPcsfVPf0WZozb76mTZulodhM7+8fDLmrqoZBqsU2QyM22TuqlTBaUhEeVjX2nhphAGuBlzNVwlsjLCL+8le8UocfcaQwZsL6jOomEgGuqLN3vp72zH3UM2Oe+uodYbB6whRWAqQ8SHJJha0i6hoOiWeZnEkZ60O8K4UHGPXk0cbOitRVqQvD1RuGa9nSW3TBWadpKO5QmrVkyBxcg7MDtt5fqGfLNs52bE4eLTwgOGNsGHwMVtLE7fUr1XYMLEfnNUXM40qjtQc8bavkyd2nhx56SHhFPE1/8803a/HixeJ5oPGAqy/Av78qAW8KuO6667Ro0SIRkgcOWLFihTiQw27KZhtUkjNFNuBke0J6dAP/ko3dpLVdoiYMKduaiSGw11+utcz64raT7Bjzv/3bv1VPT0zE6BfbExa1nfoQ+WhbCaQVB2mMl+24izYoXmrnH3ZEVqorhZzGQBETFHBMcsWEvuyic/Xzn/xIy5bdo2X33qfb7rhTq2LvaVosA2fOmReelYUNCqbKwwiEuYswDELIX61UFATBpq7urs4kbyOMm+QwLJn6a3UNRZn9D3i93v/BD6urGw8rD5tVelkaPsAUYsx2qWfWE/SkPV4Yhms7rR6QGkVFwVLUbY/WWRH87UKAIgsacHkYrUZAEZCF6VN4W6qtUdU1ZbFcXHj1xTr7dz/VUN8DUhi9EEpb+4F2t2gbUfScOXPSB/m4vV6PKxkTCENDRcShIW6bYFyAhjIMartJBw4AV4LtZLxKDwj+ttPAIz4WbMteF0o6DCFQpjs7O2Mvo3O4jOJALuSI6PDP9nB8sojtxGs8GnjSrvHyJsLZ4/OzPVGRzcIjI/phX/ElL3lJ4lXiwKO3hBxzspvyQFsCtCXYTn3GBedzn/ucWLYrDmgjGP2LCV6EoUocw3gtuvrS5GHdfPNNYbSW6Y47l4aBkLZbsL26e6fHkqxI6cQr6iGsDdXkvFB37FN1hNGCXyXLYs7naSuj4kzVameUzdU3MKSn7fEMvfFNh6sn+IXVkWQ56LXOEXgFn8gv3KmZ2z5Vuzzl2ap2zdAQa9LA52tBmVVYCeSIJF55GNMiTJSGoQh8kUU6loBFfUiVMF5FGKwsDBfvJV595SW64sIzYnU4FJTxC/3Eeav9hSq2bNvspvIxWHwXiSeq62G4GCi2o29GgJrtZpp4K0AP2BYDW2sP2ylGHpDHlRIjQh2E4OwYDNFxxAEKEALEAeLjAfwA8mwLvngChLaT/OTbhs0GA/xKYnv8stDQhpKuNbSd6m7FlXHKEbdNkMAeiSfEFjrZTb48k8dnZPbcc8/EmW0ALhz0FZCQa0/oCxltj2oDOID8PAwI5PA4++yz00WPfwZsG/RaKCIsVMR0po6iUdMl55+pH/zgBC29e6nuuuceLX/gAc2YuY16YymYOzybrDP2lcJHifFQq9eUx3hB1gyDEZOfZRjPYGVRDxeoRqMIwxXjJ8u0pr9fPBX/nOc8Vx867iPaYYcnpPqFSAFBGemRH9IFuolwJkfdynq03a57aecnP0t51pv+G3XuDloQdGG+nCvLclUyYcMUzpZUWHlAUVZkpZg4gq4RBruItmRFXZ1Rfs2K5frT2b/X9ZedLcWNiDgpGgH1VgmhgoevXXwihv+MU37Mrb7WeHFFth16LUZVbkfvjMKg+0IMNNB2s8zIQI+rUgxC0uQDxAHiJYxNg7ebddmWbVDrAPUCZQZxeNmj6cEBJd1kYZZlE9aHwaKOsrw9up4S3xq21lvGqQOaMk384QAeTv3kJz+p2bNnp8dcqIM2ENpN2VtlIA6QPxocE7cS44EymTh+9rOf6yc/+TnRBMPlwvgkhB1L+IX6zne/o2sWXat7710uV6raZt626p0xU6p2aLChBMoqwZuxBH+FJ1WPdCP6oVAeE79wAzsRF6gi8EHrShgVq7+vX9tvt0DvOvIoPWnXp6RqJXg0wSmu4cPDMa3NySRVlXXO0E67v0Tb7Li7VhexpO6YriKrRl25KmFkqkUtqGrhQRVhuIILBiuvKFJRntAhT65apGrOlAcElbIwXJXBAc2oSGvuvVPn/uEXumfJNUHViMYCRcS3vl/2cDbJtg4//HBxV4j32airiEFXTkzbsh2d11QuedBkLRMbHGA36ShLGrqJYH35ZTnbZXTccCI+9uhytlM77GY4HjPbCW1btE/jHNQHkGU36YlPBvZoOtvrlWUyfhubx/fIuGM8bdq0tCdF+UqlkmQgPhnQVsC26Ncsiwka40Mxffv7+/TlL39JZ555VmIRJDFOIhoR21p8/UJ9+7++qetuuF4PrlwZE9mxFOxVtbM7PKuG6nExg08ux+QPKByFYy4Hf9vRB6SLVK8z4oELufMCmqDPpd2f9nQdd9wH9cxnPFuBXQsRbNCvyVNRl6I9lc6ZeuIeL9b8nXbTQNxRzCuxd1bpUBZ1V13IcQOgWUcluDMts5A7oIhkCFXEMjhEaj46ISfjlgUOo9cR2N4O6d47b9EZv/6JHrjreilwwTRCGESwFf3QzsPWnCIGSJZletvb3qZvf/vb6TUSBidApRUGSRpcpJpgO0UomyKP8sluyjOeGLZle50sewRnj8QhRB/2aBx4gDaXuinT4EoAZ4+UtUfiY/MmqwfaLQXd3d3i5Wc258s6bYeBaU4W+tgeLefYuouYfExYNqGLuG3vWPKwhFu8+HrxNVnuEktWyWbJkpv1ja9/VYtvuEGBVaVaUe/0XlUq1fCiGspj3BUx5RPPCBspHammSLItyWLo5ckgKA7SuQlmNOwAABAASURBVDpij4sl4bx52+ndR79Xz3/+PrLXGg9RLkg36jdSZsY2O2j3Z75Qs2bP11CtEpJ1q3BX7HVF3a6GgPFLurCsIiAPPYapCpxDzgSFAq84cqEnx9Ky0JAqWV2dcWfxxusu1xmn/1gDa5YFTXhbwUfKI771/B5Wo2WH8gMYzC9/+ct1wgkniA3c3t7e6IwiDTDyKmG8CBmodnRXDDK7WdbetHBLdJHtxMZ2DBCnOKci5AOIA/ZIHmnA9qgy4EqwXUZHhXnMIpbQIFv5k24F20JfdpOP7XXqQqd6hI5Zs2all5/5ggTLQ9pB/bbDMDQnjO1JpcnC4+C2PmVpG8D+1hl/+L0+85lPq79/dYyZXJdffpH+5dOfiPBS9cWeUzUMVmcYmiImdcHkjnqyBFnSSRETNm/UU1nFBIZ/KWN0Y6Kxm7TkDQwMxgb+Ar3nPe/VC1/YNFgIbk8uPzSTA+U7NGPek/XUPZ4Xe27zVCs61XC36kVXSNYZklbihkGuIoy2siLELeSiUGTIueXwFsNGRZhFewCriL9kvGJTvqNaV1cYr8XXXqZzf/1TNQZWhEih/yKCqfebUOJswpwtnGE7vaT73//93+lBUF4LKaJDGCgMUAY5caolbZvoow725HLQBmBDBbVjoEW7x6OHT6kD8kkTbgjYo+VEnxtSbkvRsL/1b//2b2KDHsNrN+XB8NCf1GM3ccRbAYOlmHy0vVJhSBZh7OoCj2E66eSf6Wv//m869dSfx9j5nK6PJWFPb48wVI0w9I0wSjmb02v1mmWZbCC4xoQtwphBV6zNpx7qp65KNTycrCJXOsL7yePuYK/efsQ79bKXvVp2JRhI9vhya6OO4OGoy12as8MeetLue8sds8LL6lI1lo612MMaakR1UVceVipXQ4VDeBWKklLI4tj5coGHFmNIYbTWQrRU1SzK1gfVXW2op5rrqksv0OXn/kphuaKstqojmvrItoenqj/wgQ/o5JNPFiFeF3fnANuqVKJT1g4uBp/isFO3Raz5KwdfM/Xwne3R9Y5Xkz05DbICZVnaZI9fhsnUaDRK0glDe/zyrQXQo71+utYymxvnoV2+0U8b6U/40Z7W9oMbC+Tn4SllmVUJyDFEYYTy2CSfPqM7PUz8+9//Tt/93vFasmSJaJviqHZUlWUxedN4seyAwKflYeCKgEgmGkLADhpHDIgAGupbvWZNGKzpOjI23V/9qv0iB4JCItDmHjABkDWTO2Zoh6e+QNvv9LTYeerRUN4pVXqUu6IcQxTGCrmE/JbkKBP7Yi4itJOnpaDLA69ovzIrOKsjvLMsNvZ7KoWyvE9/Pu8MXXfp2Up3FOEFaOof2aPRBAYdSwlumfO9Jp4+57vhDPBysDMYbUefjIhIRwKKg3AyCJLN/sF/PCa2x0NPirObZcp2jUdMfUyg8fImw9mW7URiO8U7OjpSmJAP8wm5Afr17/7u78RWAFXaTv1HnuIow4iu84trVczRQjyFnsUknDatRzvuuL34lPeuu+4Sd/Zq6RmsadN6pULpcYRCVlapyDHZs0pVjrCwYuIXQVKoeeQRlxw8ibG/5awSOKe66g3orJ7uXh122GE66KA3qlLtDFlyScFsGLTZRxG8bMZzRVnXTD3pWfto2+2fpKFYJuZhtLLOHhVZFvI7INoQRsY0KIxVEctD9FfEnl8RuXnk5YLOgiQsmTqqDo+rof41D6qaD2pwzQM674+/0l23XB2y1wWNVGhdCNQU+mWPhqwon3q7urr0hje8QT/4wQ900kkniRdy+Q4UE5clRiO8DmhtBo8eU4dt2ZPDeALbzTLj5YGjvYS2CYbBHp0uM+yEH5alxGcx+Mv4wx3aTRmQnc/Y8HAoH4UkTd1lSHw8iPmXplJnV1Xbzp+j3XZ/ip7ylCeJpebs2bPS3iflumK85I2YqtG2rjAyRZRirGSVShgZKU1kZnDMS8sUCXyhPI0jqR4hUESew3hgvLKsoiyr6i/+4i064oh3qRLLROQlPzHYgqemRJyBTF0zt9cez9tX02Njfs1QyJl1SdUu5cnAKlrnWCRmsc8VoIoajjaEwaoH5A76SOehe6BIZXJlUaqrw8pcV3eH9OADd+ucP/xCq1YslSKvCRGdwr/s0ZDdDm23VLztttum/+rDnaKf/exn4v/e8dG5XXbZRR3hMTAwAQYTxWzLNtFJwZ6cpuQ3lontxN+ePCzL2aPpSjxhJSZUFpOsrIs4+PEAGoA8u8mTeCvYTknbwzLCE/0Q2k4Tlb0k24n2kTjZI3W98IUvFC+xsxXAxQe5mu0aoUGmSiVTT0+35syZpe23X6Bdd91ZT3jCEzRv7jxNnz4jjEmmoaGa2BzHA8e41WPZWMTkq2QVOSZyoRjCZqoClgKrwOVSTO04pbTDcMWEdkXVMEoNDF+Uqddz5bEsfc2rXxs3iN6pahgM5LRNwS0ORXAEIohf1BFt6N12Zz39OfuoZ8YcDdSL2OPKxP5WHrLWCmsoD7qQK3dVtVAAhiuP3fh6NDvP4hQ8isjL3aE8wjrtDVyoIIzdULSprluWLNIvTz5BD624M+qd+r9o9WOnEV1dXcl4fepTnxr2vv71X/81fRWVK7gdHRjiMrCAiE74Iz+PvRHCiYDC4+VRrgS8vVYo8YRlWfiMB7aHvQRooclioGGIiY8FeA4NDSV0SZ8Sk5wog3zQ2xb8wdlNXekRPOxmnchw7LHHigsP1SMPocLYkNfd3a2ZM6dr223nJmO1YMF8zZs3RzNmzIxJVg0j1R8wkHQ3UlZhYDAyUiMMzVAYMwxA4Sw8qEJhfwIv1WPi1+sN1WsN1QKI50Ef8z3ywNWFRwZ+zZo+vfhF++iY93xAnZ3dIWKhtU2I+CPwK6KOMDTzd366nv6MvdXRM1sP9dfUP6gwUJ2qu1ODDWvNYK41tUL9dSmiAQ68kkEbKqph6ALqldBBZxiu7khnEc80FEqphXdZiWXjjTcu0plnnBZ6CeZq9lPUPiV/jymjVWqQSY2R2nvvvXXcccelZ7zY+2IZiUE7+ujmC9kvetGLxEOr22+/fQz4GTHwOtOgr4R3Y1v25MAEsiensS3oSrCb9KQ1wUFeK9hOPBRHvR6TJoxpRJNHRFhCf9zC7+vrS8k8aDBEKRGnMk4IkA9EVmon9cEbj4T40FrjR/6jAXyC+/Of/3z6r9Fl/fQr+Hnz5mru3Dnq7Z2W9BLzKhmYvr5+rV69SoT9/QNhuAbV398XgBEjPhDxAfWtGdSavgGtXtOvNasHUrwv0n1RhnLNcFD9gUsQesVb6wvdoheHG8KzWK945b467kMfDjmmS2FQ4xQ/Bzw8v3U4gwjD5Y5p2uUZL9bOT36GuqZtq4FaVStXF1o1mGl1wIq+QisHCq0O/Jp6p/qHutRf61JfhAO17vDQeiPdG+E0DdanRbw7DFxXGLdu9YWNytURravqoosu1TnnnhG6DqSo/OFp58PN9TFptFobbVvbbbed9t13X7397W8Xn0VhGfm9730veWP8E4aTYj8M4NPMfJaZPP5/4vHHH6+xQB6f+AVOOOEEEQLgge9+97vDZUi35kEPfP/73xdAvATS//u//6sSMLCUhR808OKzK3xv/YlPfGJqoj164NDOv/7rvxayU4ZPtfDVA4A4D+gSAjw6AkBLG8s4NN/4xjeSrjBeqaJH6cTNlrL9xx//Xf3whz/QCSd8T9/61n/qa1/7d331q1/Tv//71/Wv//pv+sLnv6gvfuELKfzSF7+kr3z5K/rSF7+sL3zhSwFf1Ocj/3Of+4I++5nP67Of/Zw+85nP6bOf+YI+E/HPfvYL+hz5n/1S0H1Jn/vcF4fhs5/9oj7zL5/Xpz71mcj7sj75yX/R3/6/f9Q//sM/6W/+5u81Z5t5ay8e9AXw8CprdA2RijFQhAHJOqZr92e+TC/f91Dt+7o365X7v0X77vdmvfagI7T/YW/Xfoe8Ta+L+H4HHqn9Dz5SBxzyLh30hqN18BuP0aF/cawOfcv7ddCbj9Xr3/geHfim9+mAw96tgyP/wEOP1EtffqAOOPDNOvDAN8bFYn40MOqNM94nF8CITqnfY95oldoslctEnD59uhYsWBCbtU/RXnvtJT5KxxPZBx98cPrPMUceeaSOOeaY9IkcvLJWOOqoo/Sud70rwTvf+c4UkgYPvPvd7x4ud1QLLTTQA3y98+1hQIkDZfqII46Izdwj0hsAPEQLHh6ElMdr5H1M9no0ztHb26tDDjlE73nPe5Jc3JhgbwggDrDsAqABaGerzHzLDDo2wu3m4BynqocdVfYXhou2H3PM0dE3h8dS/w1xh+6QaOdhAYfqgAMOjMl0kA4++NDAH5bggAMO0X77HRhwgF6//0EBByc44PWHBH0AYcD+kbf/fgdpv9cdqP1ee4CaZQ4M2kMCDk5A/v77HaL99z9Ur33tQQle89r99epX75cMFop4FNUU1dNHDsNZVfeM7bXTbi/R7s87RM94/qF6+vMP0h4vOkh7vvQQPfsVb9JzXvlWPecVb4vwCO39ysO1d+D2esUb9ayXH6ZnvvzQgDfoWfv+hfZ69eHa61WHR5k36oURf/lr3qwX7HOQXvrKg/XsZz8/9ok7xWFb9pQxAYicYMpIbDsJ3D5NHQ3Yo/usNGStLRgP15q/brxYF7VeDGVGgD2t5nKwkNOkHS3netltYQJkcBa3+mIzXcKgVEK8ahiyzljWkQYiX9WouQyJB52QvQSmcxmP/IL8wFW6pNg7i5Ns8gtN5SNaNJXFH1/2NnbLa2BjjYvN5Bgth71huNGlxqbW5TGWYt10WYbQyh4DhkqjjqZcEtMRCGMTRsZhxIARPHmOkmMBI1RC2DuiQRUWKs5raZPu18ZFGFlT9IcWpqjobbEfSQ3YLGEK8YXYu+66KzZza6Oq31ijNqrwo5aYGpO3mNTIFKO0l1LRrBQO55AqYRg5ZSNtozVlu+6RFRyjdNlll4nP0LCnxj+4uPbaa8UdzHPPPVf/+I//qPLfgD2ykm1obTGTN5T0MUY3seRFi6RQOZm35nlsHqTmNOWhbbSmfBc+Mg3g39fzJVrujp533nniTig3HvjII5v/X/rSl8Q39TFuD7tE7QrWagAjVMJaVDJbijN4tRxj0y1ZUyzaNlrjdNiGTLwNoRmH9ZRF8S/V+D+Tz3/+88XjGzyDxXNPn/zkJ8U//jj00EPjbuAhsiefHJurt80tvyEdsDF1bAzthtTdplm/BtpGaxwd2ZNPPIrYIzSPxYG7pWXioVAepeB5MB7b4MN/PA/G4xg8e/aVr3xFfFcL3UwG9ojeJqObKM8eKb+l21jWaY/UUeImCu0Np52IRxu/cRrYqo0W+y18yuSss87SaaedJh48PfXUU4XHgOfAE+TrU9fg4GBa9vz+978XD4viZfziF78Q+zl4Gkwcu7lJPZbXihUrdM455+jXv/61fvOb36SvFIylGS+9cuXKVA7/XnD7AAAQAElEQVS5qYd2jKWjXjbEL7roIvG/H6+77rq0v1TS2aMnEzxoM/S/+tWv9KMf/Ug8jMs+FP96DX5l2fFC/kEJ/zYMPvyz3JNPPlksGfmiw2GHHSbeSsiyiYdTf3+/Fi5cqIsvvljsjQHIjTz8g10AWQhZZqL3Uo5SNvrr5ptv1h/+8IfUl9/61rfEcpU9Nf4l3MDAQFlEZZlhxJgI/PnP1tSJHIwJlr3w+tOf/pT0T9+VcfqCf/BbsuHNg1tuuSXpnrK0A4Af4fnnny/KwA8cNzAoO55ctGvJkiWpXfQLDwjzBgjl+K9E1EXZVuDJ/muuuUbo69JLLxVjrTW/jMObfP4ZLm1hbJV5j91wcskmHmWTl3vM5z744IPivcW3ve1t6UsSfE2CB0Hf+MY3ik/h8MDnpz71KTFYxmsM7/MxmJmoeBaHxcQ85phj0kOr8OJB1o9+9KNiAjMw7HUNF+V58JPvqPOwKYN4vLrG4qCjPh6YZcN71apVwyTloEc+noZHNr5j9fGPf1wlXUlDCDDwv/a1r4n2H3TQQaIMcXTDw6xHHXVUegr/7rvvHq6HCGUJMTgYXTbbkQsefDeLh3jZlCfE82KSQ0uZscAE5IHc173udYIHOkGHAPwIWWLS5o985CO65557EgtksC36kyUp+2jITP998IMfFLK//vWvF/J8+tOf1lVXXZWMtz3aaCdmLScMDt9zQ3dl/YwNZDjggANEiJzkEaeOz3zmM8PfwWfyf+ITn0jvVyIPtJSDnpD2velNb9L++++vt771rcIgUr09Ihdtw0AzDqGlfnSJXLQLPvTTF7/4Rd17770UT20jwgXr7/7u74S+0MWpcTEGPxbQ24c//OEkB/qnH8bSTLX0Vmm0uKphUPhaBJ20evXqtHThNZltttlGa9asEVfA//zP/xRXxLGdxpXtm9/8ZpoIXM25ojEZGWTQEt56661pomOU+GInXpc9MiCh42oOL+J4AdAQXx/YTpMDw4SsJQ/K2c06yKOdy5YtS48hMDjxglppbOuKK64Qg5oBjlHBq0Kuzs7ONAH4/vrpp5+uj33sY8JAlpODNtoWBplNdyYRr+TgrYEjHxmQD/2gSybnl7/85XUeh0AmPAPqYrLff//9aRKSRm544CmAJ057+UoF5Wyn/kJ+9s/w1NDltGnTNGfOHPX09Ai9YqxYrtKvlNsQQBbqo814jegGOTD+5BEnRM/ojHFU6piQMuDIR3boAdJlOcYN/HgfdqxMXNQOP/xwffazn9Xll18ueKFT2obXim5oD/8YhvGMobKb/Y/+qQP5MfDI0sqffNLwQzb6DHqgzCN/KkI2FYWeTGY6BIPDlYcO23nnnZOnxTuLdD6AMXvOc56jF7zgBXrpS186ih2D8fjjj0+38PFQSPO5FK6mXAG55c+Vl9eIbKclH1dg9nqou5UZA7WcfMR5Tac1f6I4tGUecQxMmW4NGdi8hAyuu7tbpImXgGHFA+IqTzvg89znPjd9MZZJAOA17rjjjmni430wUShvNz1H3unEY2Vig583b57wANjLwiPCQ9h1113JEpMH2hNOOCEZxIRsOWFgSM6ePTu9KvXP//zPyVjyviWAPHiMeFPsoUELMHH5ZBH6pSzeC14OfYkh+9CHPiT6k7bhTaAHaCk7EfBCPsacfTrqxWAzFtAjZagf74pxg2x4K28Njwkdkm97WN/0Ma8r/b//9//SuIEfeifk1S3GzTOe8Qy1Hixz4YmxBc9+IF4TPDDQXETe8pa3pE/1YJi4MLQaLcZ22UZCxgl8xgL9XuYR8iWVsTRTLb3VGS2uKExSrnZ0xitf+cq0F8Vk4B04ljMYGfYOGPAYNehKWBJ7C3gNdLbt9LI2V8Kf//zn4krOMuunP/2p+NAd+ziU40qK0WLSky4BWRhcpG0PD3Kt56BuykLGhGCwEW8FJiZQFM3ncfBOKFfSUB65mfB28+rMZEd2PCfy8Ip+8pOfpIm2zz77pJDJxySAD/tkLE0wRqQx3hga9sK4MOBhosevf/3r4pv/0KB3yozVhe3h9s+dO1dMTDbwMTw8NoE+eWwCmXhXlPdLFQdtwkPEg0EuLjTUybKdvsQ40CfsM9KfTP4ott67mNBhIOhrDC11Y4jxciiPF4fhQDZk5Cu7XLha+6KM40W+6lWvErQs9Wg/7YAnYwY8uoMvgNeG/Ox92RZ1sgykb6iLR0tYCvPSPcb0RS96UfrHIRhlygN4m9RLnHFQykIasJt9jpEtDRX6g5b8qQxbndFikAN0Ch3G8olNWiYxOMC2dt99d/GxOrvZueDpVDapuYWPEeBqzGTiigwvBgadziBg74EJPH/+fIrqpptuEoattR5o7SZ/ZGrNS4UmODGo7WY5jF45OFvJbY/yZpAN+Usa2s2Sg3rB81I5E+jJT35ymtDIBtAu9up++9vfJg+K8rZFGYw/m9XgaCd7WngOeEzUZzt9Doh9HDwSlt7Qssw688wzR8lnO30fi3xkKj1EZLCdDBpxwG62XXHQfpZYEU0/ljfsA7EkREbokQWjwAWKdCLcgBO0lCWEnBAgTl+RRxwcYI+Wi/rJR0baZDfzS1rbqV12E1/SL168WKVeoWUvi4sI+rObZcDTN3hpbKJDYzf7RXGQzxiNaOpP9IEcALIDxFkaluOHCyB6t5vyUHYqQjYVhZ5MZjrl2c9+tjAsdNrZZ5+d/mEsVzbunuBic9WmU8fyYV+AiUoewERnuWGPDBbKMEAZ0BgzvvkFjgHE/li5vALHwAKIM2DLOOnJAF5lPnJQX5kuQ3DwtJsDcCzvRYsWpc1r6BmsLOOY2KTHApMDz8Zu8iKfKzlGDx2S3m233cRmeWs9dlMvtpPB22OPPcTBBMLDKycLOPoFmYnjmXJxuPLKK8WExMBxQ4O9Ne7EsbdjN3lTjn4ol9bcCcPjYS+RO8JLly5NS3Tkhbc90gbSGwPouqRHt63pEt8atuazd4inhBfKUrYMkZG9u7LtlGdJyBgkTru4icBylDoB8IQAfQeN3WyX3QyhKQE9M7bxePHu8Oy4KcFFlVVFeYPFdjJwZbmpGm51RotJhYFir4b9CbwWPC06FNy+++6bNtjpTK54rYOJgc+Vic7E6LHXAz/StgkSlDgMF4aAiUUGE4j6iAMMOkKAMq11gZsI8GTKspSjnvFomTRAmQdtGccjKfNsi2WfPdKGkm5sWNbLPgqTrcxnL4n9LNLQAMRLYInDg6fojXopy2Qq8+GHnuzmnUCWZi972cvSXTqMEHc0uQPHkgyvtSxHyB0+NqwxrhhReGMY8HZf/epXD99oYJN+Q3UM37EwVs+t+hxLazvdpABPu6ibZS1bENy0YLnHRQ0v9pe//GXyXG0n75MLWykny9TWLQq72Ue2SwOTylJPK9gW9YLjIsFjNSwlWXKzOgBYavKYD0t26NDd2H4DP9VgqzFarZ3BnglLIQbRnnvumb67xZWMZQuG6owzzhB7Bmyssl9SdhqTrPRyuMJRpsxrDVvrIg4t+WMHBXjyyWMCAMTXB5SxPUyGERhOtERa8UwCypFNiPFEHtL2yAQjPR5QBrzdrJeyADiAC0Cr/HaTjjyAvAULFqQvx8ILeVrlwyDAjzxCvinGcogQLw/A8BGWeoMHQH+yfGLTHC+a/x0ADo+NpSL9yR4be1wsc6kDmcqQ+IZCWYYQmKxcmU97MKgYdtoDEGf80B50V/KxnZbJpcGxnZaQisMerdNAJYNlr4unzlb94o1xd5wLC3WzJ4eO0DH6tNflAf+pCFuN0bJHdwqdx2Yozxd9//vfF5ujGKknPvGJ6QqFccKlx3iV7jNeAh1OR+IZcPetHJjgWuOkGTg8AlDuuTBYmZzkAa2DClomNvj1AcazrAseTNyxZWynK7HtlAV9Kx2DuJwY5LFPR5iI49Qaj2TiRVgCk41BX6Yx+OWSxh6ps8xHTjbu8VZtiwmLx1jmM3HRAWm8C+7g8tVZHqRkw5lnzriZwbIG7xU622nSEscg0od4FCy98CLwZLgBgKzwZ58IvuVDoHZTTspvKNjNMrbX0UkrD/RnO6HQOzcIkJ+HjwnL9nCTgOcCy763LdqCIaEwXhAXUuLjgd2sY2we/ADw3XHnmDvaPJDKV22pExl4GBqPln8cg7wlPWWmMmw1Rqu1E+ggACO000476SUveUl6KJRHGU455RSxv1MOGvZtuDpTnisVe1TlZOfuDnss5AG2CYYHM3k8sQ7Strj1j+EiDSBDyYs0g4twfYAcJS1LobHLJcpjdHkkAwNHmnrLNtnW8573vPTdfPKgxRthc540YDfbQhyDg5Fm8pEGMDgYeOIABpx9KuIAbbM9rAuW4OzpYZgwWPzHabwPaAHqKCcN+Tw2wR1Llobc6udhTPZ2wJFPGbvJn7IAhpibI7SNZRcTk6fj+YIr8sKfPUsuRpTfFLCditnNMCXGOdFOu0lDvez50SYAA0J72DynfRh/u0kLK+4C0l/EueAx/vAaSY8F+gQawtY8+rq8QFI/Kwq2PqiPR0ZYaiMLy1Xqpyx9Bi3xqQxbm9FKfYFHwD4Cjy/Q2XQWGSw/WF4woMpBw+ADyGcQMHEYgMSZiNya5xmZkgZeGAGeWueJbDwtyuLZ8bUDrvqkAQxWOUjgh2EAD4/xgDyAO3zIQByDxS15rsikASYwz0/xCgd8mLA8p1QaOmgwfOWzQbbTaylcdTFclAFoE54RD9ByB5Bn29AX5ZGbPSe8AtK0E+8GwwSN7bQ/Ax8eifjkJz8pQmjxpNg/pM2kAWQmBKi3TFMeAE8I7zJOiBz0J4804C1SDjrbor3sOzI5MXQlvuRB+U0Fe8TItPKgjjJdxgm5eJSykYZmopCLG4YXo46sbODzqAR7Xa1l0BNeJcaPO9Oky3zqIk09toc90rFp6rCbbaGs3YxDN1VhqzNaDAIebsSgYJzYlGd5yN0p3h/EfWdZwh0qOg0DwUOFxAGWG2yk0tl0Mk/Uc+VikxPXm+UMm8Xsl5VuPcaQV2IYiPbIAMJowQO+TD7umLFsAPAS4Eec550wQMgOLYaCzWe7uf+BN8F+Du3CsPAcD8YULwz6pz71qWI/B8+SNHVSN3eReKyDNJOKdrOhjfFh6cDzWtwd5S4Td1lZWmGU4AGgF+qhfcjGE9x4OBg/JhPPeLGcw3PFW0Cn7KWwQY4e4UHdhAA6IGRy0ic8Yc9SBjkA/mEJN0zYZOdOrt3UJTKhfx625IFWZKcvufOITugTeFIXFw/6gXo2BWwn77GUdSIeGGTbw9nsrdGnyMJFgH4t4+idh0lLYvqGpS6PaGB8uJixCnjrW98q9EHb6GceZGasoVtuHPG+pt2sk/GJ0YZnKSvtJ90K4JAVXBkSn8qw1Rkt7qSwj3XnnXeK2/54KTyAyBICY8SgZ1+ESczVGePDnTU6F6BjeTaGp6zxxria8aIvE4qJw8TG2ODF0fEMHAwWT2gTh4fdHFjUC8egTgAAByVJREFUwYY4dITc/mbCwwNjikEASGNM8eCgZUBiHF7xileQTO8UcjWmfmRj05llEJlstPJkNZvTpAHbaeLhrbGvxzNpyEVbzjnnHGFo4IWx4sVnJjzlMEzQEIeeJQj18dAl3pzt9PI4E4uLAg/sYgBZJjPx0Cd3zTCqtAE+tgnSa0n0DQkMEkaKfkFvtB894K0RRy72x0pavEr0TT9gGNAd/cbSBx7olTawDALHlgBlNxboI9pB2/FAMSgT8YCGZRv5xLl7iNw8r0b76Wfahqw8Uc9dPPQLPcCDyRgultHoHE8aY0UZ2obOMX5lPzMW0S9lAXghI3FkRrd2U9fg7JF4SUf7yjEGzVSFrc5ose/B4MdIMSDoaDqVZRGbyQxElk48wcyg4Hkf22mS04kMQDwLeDBBcM1ZgmCQ6Hx4MSHhwV4MngGTmCu8PcIHXhhAlkosGZEDT4irIgPObtIyYG1DPgrwnjBkeFB8YYFByzKJCQ9f6ivrx1DY6/KAIXtETGr4sMFNOfDwYR8F+Z71rGcJg86T5iwJ0YHd5EdbuX3OZjnLMIwjOuaRCgBZ8FZ5ZAHvCSOJgaOOEuDHZKENlMXQUo6243UAGEjS6Ic+Kr1I5MMo43Gw2c2NEvoB+elP+GIAeBGbO8YYUniXdW9MiGzoB/kxgPTX2PJ2Uy9ckJCFNpUh/Vq2gXaQpjztR2bircBWBR4rF0guLLSVtmOoeG2KcciFhzZx0SovrvCgjXi11M9YhBY8QH2EAPwYf7SNNjGOW/OhmWqw1RktBgsb7xgTrlx4FixDuAqyXGJJw34UHgYeEgOUThvbkeBZSvHpEx5+xIDgBXAlZXlS8sA4lgNmLA8eisTtRw4AN59lKkaEPTc8Pnizwc0VFgOBLCWwEY5XxdINPly98XC440m7GPAsXceWK8sjD/rAAKIPllnwwUhhOGgfPFh+4vmwrGIy2M2JSXl4wR/jje6Ql1dfMCJ4YegCWQjZ/MUAUaYVbAujQnnaTfvRBbx4oBQcgD7Yu8L4cccNHsiDXHh0eNAso8mnPzGm3DGDD94Y7RmvfvhsCPCuIcsyblrAl/6bqBwXMh7kZBzRHmSnb2kPchJHr8hGPt4WbWnlZ1sYJVYD1EkbeOuAPsZQsayk7/HIuOC0liVNX6IP+DMOy3y7uawmjWHjggMd+me7wG72L/lTEbY6o1V2AkaHvSGuZkxsXHYGDnd22G/hqmaP7jy7mS4nK7wwSAws9lMwWAwq4vDgCmY3y0Brj8RJUxbvgMHPRjmTD8CbYb8IPHeSGEh4MPZI+VIGDAYDlDo/9alPpUc3eJWGp8/x3jBK1DUe2CP8uMKybGJz3rbwFGgDnhiv6HAltkcGO/zskfK2RXvx+njUgAsAhoQbF0xg8igzESArbcXDpe28T8fDqNQPoBO+zcXDoqTRHTqwnbxg9MAE5P85sslPX370ox9NX0sFR/2T6WIiuVrxyMh44aJHf6Gz1vzWOJ4h+mPvEdlpD4Ds9Cdto68JAWRvLU+c9gG0jbuitJ0LI0YM3fIGAl4kdUFvN3VBnDI8lEp/ole8KPAl2E5RjDgXLS5UyIFeU8YUPm21RovBANA3ttMDfOWVDjygOAgBu9nJttMksR25SndlynwGQDmAwAGJaMxpIvwYspQcS1um7Wb9EJU46kaGTZmc8ACYmEwGDDqbxXgI1FGCPVJviWsN4UEaWZg4xDcEKAesj9aevH7K2xZ9uSF62JA6FUcrXWs8skb9JssbRbgBCdtprEFa8i31Sj+34olPBpQHxqNpxbfGx6N91HEbIMBWa7TskQExVg/2SJ49Ep+IzvbYrDTY7HXxENrj48kbC/ZoWnu0twO9PZoG3MaCbbFUYWnJFxjY6+A5r/LB2g3lZ68r34aUtZ10tiG0JY3tMrrJob1hPOwROnskPrZie+K8sbSt6fUZC3t8vvb4+FbexG1PqF/bkCSwR+IJMQVPW63Reiz2xfoGbimz/fAMLO6w8cIx+y5swrPMY6+qrHdDQ3vLy7ehutlQGR9rdPaW19ljrY2PlDxT2mhNtYFuP7oDl6el2cTmLiFvBrDJz17KIzXYJqvHfnR1M5ls7bzHlgamtNGyH+cDfSPHEntQbKSzGc6mNzcjNpJFm7ytgUddA1PaaD3q2msL0NZAWwOPuAbaRusRV3m7wrYG2hrYHA20jdbmaK9dtq2Bh1UDbebjaaBttMbTShvX1kBbA49ZDbSN1mO2a9qCtTXQ1sB4GmgbrfG00sa1NdDWwGNWA1uR0XrM6rgtWFsDbQ1sQQ20jdYWVGabVVsDbQ08/BpoG62HX8ftGtoaaGtgC2qgbbS2oDLbrB5WDbSZtzWQNNA2WkkN7VNbA20NTBUNtI3WVOmptpxtDbQ1kDTQNlpJDe1TWwNtDTzaGtjQ+ttGa0M11aZra6CtgceEBv5/AAAA//9UjEBoAAAABklEQVQDAJiUgYj1dxARAAAAAElFTkSuQmCC" alt="GRX Soluções Tech Logo">
+    <div class="abnt-org">GRX SOLUÇÕES TECH LTDA.</div>
+    <div class="abnt-dept">Diretoria de Tecnologia, Engenharia de Software e Contratos de Licenciamento</div>
+    <div class="abnt-title">ANEXO TÉCNICO I — ESCOPO FECHADO DE ENGENHARIA, ESPECIFICAÇÃO DE REQUISITOS (RF/RNF), CASOS DE USO, REGRAS DE NEGÓCIO, MATRIZ DE TELAS E ROTAS, E CRONOGRAMA WATERFALL</div>
+    <div class="abnt-subtitle">Instrumento Complementar e Inseparável ao Contrato Principal de Prestação de Serviços de Tecnologia da Informação</div>
+  </div>
+
+  <!-- PREÂMBULO JURÍDICO -->
+  <div class="abnt-preambulo">
+    <p>
+      Pelo presente instrumento particular, de um lado, <strong>GRX SOLUÇÕES TECH LTDA.</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº [Inserir CNPJ], doravante denominada simplesmente <strong>CONTRATADA</strong>; e, de outro lado, <strong>[RAZÃO SOCIAL / NOME DO CLIENTE]</strong>, pessoa jurídica de direito privado [ou pessoa física], inscrita no CNPJ/CPF sob o nº [Inserir CNPJ/CPF], com sede/domicílio em [Inserir Endereço Completo], doravante denominada simplesmente <strong>CONTRATANTE</strong>;
+    </p>
+    <p>
+      <strong>CONSIDERANDO</strong> que as partes celebraram o Contrato Principal de Prestação de Serviços de Desenvolvimento de Software, Implantação e Licenciamento da plataforma <strong>GRX SISTEMA SENNA</strong>;
+    </p>
+    <p>
+      <strong>CONSIDERANDO</strong> a exigência técnica e jurídica de estipulação taxativa, límpida e exaustiva dos limites operacionais, requisitos e entregáveis da plataforma sob a metodologia preditiva linear (Waterfall);
+    </p>
+    <p>
+      <strong>RESOLVEM</strong> firmar o presente <strong>ANEXO TÉCNICO I</strong>, elaborado de acordo com os padrões formais da Associação Brasileira de Normas Técnicas (ABNT), sujeitando-se integralmente às cláusulas e condições seguintes:
+    </p>
+  </div>
+
+  <!-- CLÁUSULA PRIMEIRA -->
+  <h2 class="abnt-sec">1 CLÁUSULA PRIMEIRA – DO OBJETO CONTRATUAL</h2>
+  <p class="abnt-p">
+    <strong>1.1</strong> O presente Anexo Técnico tem por objeto estabelecer a especificação exaustiva de engenharia, requisitos de software, casos de uso, matriz funcional de interfaces e rotas para a customização, homologação e disponibilização em produção da plataforma <strong>GRX SISTEMA SENNA</strong>.
+  </p>
+  <p class="abnt-p">
+    <strong>1.2</strong> A plataforma rege-se pelo modelo arquitetural de Ponta Dupla Integrada, composto rigorosamente por:
+  </p>
+  <ul class="abnt-ul">
+    <li><strong>a) Ponta do Cliente Final (Portal Web PWA):</strong> Aplicação web responsiva para autoagendamento em até 30 segundos, sem download obrigatório em lojas e sem cobrança de sinal prévio, com suporte a Barbeiro Favorito e Web Push Notifications nativas na tela de bloqueio;</li>
+    <li><strong>b) Ponta da Gestão Operacional & Barbeiros (App Balcão & Gestor):</strong> Retaguarda administrativa para fechamento de caixa em 1 toque, dedução atômica de estoque via PostgreSQL sob trava pessimista, rateio automatizado de comissões por profissional, DRE consolidado e gestão de planos de assinatura integrados ao Mercado Pago.</li>
+  </ul>
+
+  <!-- CLÁUSULA SEGUNDA -->
+  <h2 class="abnt-sec">2 CLÁUSULA SEGUNDA – DA IMUTABILIDADE DO ESCOPO FECHADO E DA VALIDAÇÃO PRIVATIVA DA EQUIPE DE DESENVOLVEDORES</h2>
+  <div class="legal-box-lock">
+    <div class="legal-box-lock-title">CLÁUSULA DE BLOQUEIO DE ESCOPO (SCOPE LOCK) E RITO TÉCNICO DE ADIÇÕES</div>
+    <p style="margin-bottom: 8px;">
+      <strong>2.1</strong> O presente instrumento consubstancia a <strong>BASELINE TÉCNICA FECHADA, FINAL E IMUTÁVEL</strong> do projeto. Todas as funcionalidades que a CONTRATADA se obriga a entregar estão expressamente catalogadas nas seções seguintes deste anexo.
+    </p>
+    <p style="margin-bottom: 8px;">
+      <strong>2.2</strong> Fica expressamente pactuado que <strong>quaisquer solicitações de novas funcionalidades, telas adicionais, alterações de fluxo, relatórios complementares ou customizações de layout não previstas expressamente neste documento NÃO FAZEM PARTE DO OBJETO CONTRATADO</strong>.
+    </p>
+    <p>
+      <strong>2.3 DA VALIDAÇÃO TÉCNICA OBRIGATÓRIA:</strong> Caso o CONTRATANTE pretenda qualquer adição ou ajuste, a solicitação deverá ser formalizada por escrito e submetida à <strong>análise privativa e soberana da equipe de desenvolvedores da CONTRATADA</strong>, a qual avaliará internamente se a demanda é tecnicamente viável e se poderá ser absorvida ou se exigirá a formalização de <strong>Aditivo Contratual de Mudança de Escopo (Change Request - CR)</strong> com estipulação de custos de engenharia e repactuação de cronograma. Nenhuma conversa informal, mensagem de WhatsApp ou alinhamento verbal terá qualquer validade jurídica ou gerará obrigação de entrega.
+    </p>
+  </div>
+
+  <!-- CLÁUSULA TERCEIRA -->
+  <h2 class="abnt-sec">3 CLÁUSULA TERCEIRA – DA ESPECIFICAÇÃO DOS REQUISITOS FUNCIONAIS (RF)</h2>
+  <p class="abnt-p">
+    <strong>3.1</strong> Constituem Requisitos Funcionais (RF) obrigatórios da plataforma, vinculando o desenvolvimento e a homologação:
+  </p>
+  
+  <div class="table-wrapper">
+    <div class="table-caption">Tabela 1 – Relação Taxativa dos Requisitos Funcionais (RF-01 a RF-30)</div>
+    <table class="abnt-table">
+      <thead>
+        <tr>
+          <th style="width: 10%;">Item</th>
+          <th style="width: 28%;">Requisito Funcional</th>
+          <th style="width: 47%;">Descrição Técnica e Comportamento Operacional do Sistema</th>
+          <th style="width: 15%;">Módulo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>RF-01</td><td>Autoagendamento PWA</td><td>Disponibilização de Wizard web em 3 etapas sem download de aplicativo e sem sinal financeiro prévio.</td><td>Portal Web</td></tr>
+        <tr><td>RF-02</td><td>Ocupação Zero Colisão</td><td>Algoritmo <code>occupancy.ts</code> com cálculo de intervalos semi-abertos e índice de exclusividade no banco de dados.</td><td>Agenda Core</td></tr>
+        <tr><td>RF-03</td><td>Barbeiro Favorito</td><td>Pré-seleção automática do profissional favorito persistido na base de dados e armazenamento local.</td><td>Portal Web</td></tr>
+        <tr><td>RF-04</td><td>Web Push Anti-No-Show</td><td>Disparo de notificações nativas na tela de bloqueio via protocolo VAPID 2h e 30min antes do corte.</td><td>Mensageria</td></tr>
+        <tr><td>RF-05</td><td>PDV com Baixa Atômica</td><td>Procedure <code>sell_product</code> executada sob <code>SELECT ... FOR UPDATE</code> impedindo estoque negativo.</td><td>Estoque/PDV</td></tr>
+        <tr><td>RF-06</td><td>Fechamento em 1 Toque</td><td>Conclusão de comanda registrando Dinheiro, Cartão, Pix Balcão ou Débito de Franquia de Plano.</td><td>Agenda/PDV</td></tr>
+        <tr><td>RF-07</td><td>Rateio de Comissões</td><td>Cálculo automatizado do repasse a cada barbeiro após dedução das taxas de maquininhas de cartão.</td><td>Financeiro</td></tr>
+        <tr><td>RF-08</td><td>DRE em Tempo Real</td><td>Demonstrativo do Resultado do Exercício com faturamento bruto, taxas, custos e margem operacional líquida.</td><td>Financeiro</td></tr>
+        <tr><td>RF-09</td><td>Despesas com Recorrência</td><td>Gestão de despesas fixas e variáveis com replicação e projeção nos meses subsequentes.</td><td>Financeiro</td></tr>
+        <tr><td>RF-10</td><td>Clube de Assinaturas MP</td><td>Integração homologada com Mercado Pago PreApproval API com Webhooks assinados.</td><td>Assinaturas</td></tr>
+        <tr><td>RF-11</td><td>Controle de Franquias</td><td>Dedução atômica de cotas de cortes, barbas e sobrancelhas contratadas por ciclo de mensalidade.</td><td>Assinaturas</td></tr>
+        <tr><td>RF-12</td><td>Carência (Grace Period)</td><td>Tolerância de 3 dias úteis para regularização de cartão de crédito recusado antes da suspensão do plano.</td><td>Assinaturas</td></tr>
+        <tr><td>RF-13</td><td>Bloqueio de Horários</td><td>Cadastro de indisponibilidade de grade (almoço, folgas, feriados) suprimindo horários no PWA.</td><td>Agenda Core</td></tr>
+        <tr><td>RF-14</td><td>Diretório de Clientes</td><td>Gestão cadastral com validação E.164, histórico de atendimentos e planos vinculados.</td><td>Clientes</td></tr>
+        <tr><td>RF-15</td><td>Congelamento Contábil</td><td>Gravação definitiva de custo e preço unitário no ato da venda para preservação histórica do DRE.</td><td>Estoque/DRE</td></tr>
+        <tr><td>RF-16</td><td>Alerta de Estoque Mínimo</td><td>Sinalização visual imediata de itens com saldo físico igual ou inferior ao parâmetro <code>min_stock</code>.</td><td>Estoque/PDV</td></tr>
+        <tr><td>RF-17</td><td>Copilot AXON IA</td><td>Motor cognitivo sob framework REAP com trava obrigatória que exige clique de aprovação do gestor.</td><td>AXON IA</td></tr>
+        <tr><td>RF-18</td><td>Prevenção de Churn</td><td>Mapeamento analítico de clientes sem atendimento há mais de 30 dias com projeção de perda financeira.</td><td>AXON IA</td></tr>
+        <tr><td>RF-19</td><td>Trilha de Auditoria</td><td>Registro forense imutável (<code>audit_log</code>) contendo autor, data/hora e detalhes de toda ação crítica.</td><td>Segurança</td></tr>
+        <tr><td>RF-20</td><td>Autenticação HMAC-SHA256</td><td>Sessão segura de colaboradores via cookie criptografado com validação <code>timingSafeEqual</code> e TTL de 14 dias.</td><td>Segurança</td></tr>
+        <tr><td>RF-21</td><td>Controle de Acesso RBAC</td><td>Matriz de perfis estrita: Administrador (acesso total), Gerente (operacional) e Barbeiro (restrito).</td><td>Segurança</td></tr>
+        <tr><td>RF-22</td><td>Isolamento Multi-Barbeiro</td><td>Segregação de visibilidade garantindo que cada colaborador acesse unicamente seus dados.</td><td>Segurança</td></tr>
+        <tr><td>RF-23</td><td>Pix Balcão Dinâmico</td><td>Geração de código copia-e-cola e imagem QR Code padrão Banco Central (BRCode EMV).</td><td>Pagamentos</td></tr>
+        <tr><td>RF-24</td><td>Feedback Sonoro</td><td>Notificações acústicas locais via Web Audio API em eventos operacionais com chave de desativação.</td><td>Interface</td></tr>
+        <tr><td>RF-25</td><td>Backup Estruturado JSON</td><td>Exportação integral da base relacional em formato JSON estruturado com carimbo temporal ISO.</td><td>Backup/DRP</td></tr>
+        <tr><td>RF-26</td><td>Restauração Atômica</td><td>Procedure <code>restore_backup_replace</code> com transação atômica e rollback integral em caso de falha.</td><td>Backup/DRP</td></tr>
+        <tr><td>RF-27</td><td>Busca Rápida de Clientes</td><td>Filtragem em tempo real na agenda e cadastros por nome ou dígitos de telefone.</td><td>Clientes</td></tr>
+        <tr><td>RF-28</td><td>Módulo Aniversariantes</td><td>Listagem de aniversariantes do dia e mês corrente via chamada RPC para ações de relacionamento.</td><td>Clientes</td></tr>
+        <tr><td>RF-29</td><td>KPIs do Dashboard</td><td>Exibição analítica de faturamento diário, cortes realizados, ticket médio e taxa de ocupação.</td><td>Gestão</td></tr>
+        <tr><td>RF-30</td><td>Responsividade Safe-Areas</td><td>Adaptação fluida para dispositivos móveis respeitando notch e barras de sistema operacional.</td><td>Interface</td></tr>
+      </tbody>
+    </table>
+    <div class="table-source">Fonte: Gabinete de Engenharia de Software GRX Soluções Tech (2026).</div>
+  </div>
+
+  <!-- CLÁUSULA QUARTA -->
+  <h2 class="abnt-sec">4 CLÁUSULA QUARTA – DOS REQUISITOS NÃO-FUNCIONAIS (RNF)</h2>
+  <p class="abnt-p">
+    <strong>4.1</strong> O sistema deverá cumprir com os seguintes parâmetros de qualidade, segurança e arquitetura (RNF-01 a RNF-15):
+  </p>
+
+  <div class="table-wrapper">
+    <div class="table-caption">Tabela 2 – Especificação dos Requisitos Não-Funcionais</div>
+    <table class="abnt-table">
+      <thead>
+        <tr>
+          <th style="width: 12%;">Código</th>
+          <th style="width: 25%;">Categoria Normativa</th>
+          <th style="width: 63%;">Critério de Aceitação Técnica e Métrica de Conformidade</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>RNF-01</td><td>Performance de Carga</td><td>First Contentful Paint (FCP) inferior a 1,2s em rede móvel 4G no portal PWA.</td></tr>
+        <tr><td>RNF-02</td><td>Disponibilidade de Serviço</td><td>Índice de uptime operacional garantido de 99,5% do tempo no mês civil.</td></tr>
+        <tr><td>RNF-03</td><td>Concorrência Transacional</td><td>Garantia de propriedades ACID estritas mediante locks pessimistas no PostgreSQL.</td></tr>
+        <tr><td>RNF-04</td><td>Segurança em Trânsito</td><td>Criptografia obrigatória HTTPS TLS 1.3 e segredos armazenados via <code>pgcrypto</code>.</td></tr>
+        <tr><td>RNF-05</td><td>Compatibilidade Multi-Browser</td><td>Homologação formal em navegadores Safari iOS 16.4+, Chrome Android, Firefox e Edge.</td></tr>
+        <tr><td>RNF-06</td><td>Privacidade de Dados (LGPD)</td><td>Tratamento em conformidade com a Lei Federal nº 13.709/2018 com isolamento de tenant.</td></tr>
+        <tr><td>RNF-07</td><td>Arquitetura Stateless</td><td>Ausência de estado em memória volátil de instâncias, viabilizando escalabilidade sem perda de dados.</td></tr>
+        <tr><td>RNF-08</td><td>Idempotência de Webhook</td><td>Proteção contra duplicação de lançamentos contábeis diante de retentativas de envio de eventos.</td></tr>
+        <tr><td>RNF-09</td><td>Normalização de Dados</td><td>Esquema relacional estrito em Terceira Forma Normal (3NF) com integridade referencial.</td></tr>
+        <tr><td>RNF-10</td><td>Micro-UX Defensivo</td><td>Tratamento compulsório dos quatro estados de interface: Loading, Error, Empty e Success.</td></tr>
+        <tr><td>RNF-11</td><td>Restrição Anti-Vibecoding</td><td>Vedação a efeitos visuais amadores, gradientes poluídos, neon e emojis em títulos executivos.</td></tr>
+        <tr><td>RNF-12</td><td>Segregação de Ambientes</td><td>Proibição irrevogável de testes automatizados ou scripts de validação no banco de produção.</td></tr>
+        <tr><td>RNF-13</td><td>Latência de API</td><td>Tempo de resposta de endpoints de escrita inferior a 300 milissegundos no percentil 95 (P95).</td></tr>
+        <tr><td>RNF-14</td><td>Tipagem TypeScript Estrita</td><td>Compilação em modo estrito (<code>tsc --noEmit</code>) com vedação a tipos <code>any</code> sem type guards.</td></tr>
+        <tr><td>RNF-15</td><td>Resiliência de Rede</td><td>Uso de SWR para cache e revalidação de dados em background diante de oscilações de conexão.</td></tr>
+      </tbody>
+    </table>
+    <div class="table-source">Fonte: Gabinete de Engenharia de Software GRX Soluções Tech (2026).</div>
+  </div>
+
+  <!-- CLÁUSULA QUINTA -->
+  <h2 class="abnt-sec">5 CLÁUSULA QUINTA – DOS CASOS DE USO CRÍTICOS (UC)</h2>
+  <p class="abnt-p">
+    <strong>5.1</strong> A homologação do software condiciona-se à perfeita execução dos seguintes Casos de Uso estruturados:
+  </p>
+  <ul class="abnt-ul">
+    <li><strong>UC-01: Autoagendamento pelo Cliente (PWA):</strong> O cliente final acessa o portal web, seleciona o serviço e profissional, escolhe o horário livre na grade e confirma o agendamento em até 30 segundos, sem exigência de pagamento de sinal adiantado;</li>
+    <li><strong>UC-02: Fechamento de Comanda com Baixa de Bebidas:</strong> O colaborador abre a comanda do atendimento, adiciona os produtos consumidos no balcão, o sistema deduz o estoque atomicamente e registra o pagamento com comissionamento automático;</li>
+    <li><strong>UC-03: Fechamento Semanal de Comissões:</strong> O administrador filtra o período de competência, o sistema calcula as deduções de taxas de operadoras de cartão e gera o extrato de repasse líquido individual por barbeiro;</li>
+    <li><strong>UC-04: Contratação e Renovação de Assinatura:</strong> O cliente assina o plano via checkout Mercado Pago e o webhook seguro processa a confirmação, liberando imediatamente as cotas de corte do mês;</li>
+    <li><strong>UC-05: Bloqueio Administrativo de Horários:</strong> O gestor cadastra uma interrupção em <code>agenda_closures</code> e o sistema suprime os horários de forma instantânea para reservas públicas;</li>
+    <li><strong>UC-06: Notificação Preventiva Anti-No-Show:</strong> Disparo automatizado de Web Push 2 horas e 30 minutos antes do atendimento com confirmação rápida na tela de bloqueio do smartphone;</li>
+    <li><strong>UC-07: Recomendação Executiva AXON IA:</strong> O sistema detecta ociosidade de cadeiras ou estoque baixo e gera um <code>ActionCard</code> acionável com aprovação humana em 1 clique;</li>
+    <li><strong>UC-08: Restauração Atômica de Backup:</strong> Em caso de contingência, a base relacional é restabelecida em bloco transacional sob garantia de reversão integral em caso de inconsistência.</li>
+  </ul>
+
+  <!-- CLÁUSULA SEXTA -->
+  <h2 class="abnt-sec">6 CLÁUSULA SEXTA – DAS REGRAS DE NEGÓCIO INVIOLÁVEIS (RN)</h2>
+  <p class="abnt-p">
+    <strong>6.1</strong> Constituem premissas e regras de negócio de observância obrigatória pelo sistema:
+  </p>
+  <ul class="abnt-ul">
+    <li><strong>RN-01 (Unicidade de Slot):</strong> É vedada a existência de dois agendamentos ativos concorrentes para o mesmo barbeiro, data e horário;</li>
+    <li><strong>RN-02 (Estoque Negativo Proibido):</strong> É vedada qualquer transação de venda de produto cujo saldo físico seja insuficiente;</li>
+    <li><strong>RN-03 (Congelamento de Valores):</strong> O custo e o preço unitário praticados no momento da venda são gravados de forma imutável;</li>
+    <li><strong>RN-04 (Barbeiro Favorito):</strong> A agenda pública pré-seleciona compulsoriamente o profissional de preferência do cliente;</li>
+    <li><strong>RN-05 (Ausência de Sinal):</strong> O autoagendamento não condiciona a reserva à cobrança de sinal prévio;</li>
+    <li><strong>RN-06 (Comissão Líquida):</strong> O rateio de comissões aos profissionais incide unicamente após a dedução da taxa de maquininha;</li>
+    <li><strong>RN-07 (Consumo de Cota de Assinatura):</strong> Atendimentos de assinantes ativos consomem a franquia mensal sem gerar faturamento avulso;</li>
+    <li><strong>RN-08 (Prazo de Carência):</strong> Planos em atraso de pagamento dispõem de 3 dias úteis de tolerância antes da suspensão de benefícios;</li>
+    <li><strong>RN-09 (Segregação de Barbeiros):</strong> Colaboradores comuns são bloqueados de visualizar faturamento global e dados de clientes de terceiros;</li>
+    <li><strong>RN-10 (Imutabilidade de Logs):</strong> É expressamente vedada a alteração ou expurgo de registros da tabela <code>audit_log</code>;</li>
+    <li><strong>RN-11 (Segurança de Token):</strong> A validação de sessões staff utiliza método criptográfico em tempo constante anti-timing;</li>
+    <li><strong>RN-12 (Prevalência de Bloqueios):</strong> Bloqueios cadastrados na agenda sobrepõem-se ao horário comercial regular;</li>
+    <li><strong>RN-13 (Recorrência de Despesas):</strong> Despesas marcadas como recorrentes são replicadas nos meses seguintes automaticamente;</li>
+    <li><strong>RN-14 (Liberação Imediata de Vaga):</strong> O cancelamento de atendimento devolve a disponibilidade do horário de forma instantânea;</li>
+    <li><strong>RN-15 (Guardrails AXON IA):</strong> A inteligência artificial é tecnicamente impedida de realizar mutações financeiras sem clique do gestor;</li>
+    <li><strong>RN-16 (Idempotência de Webhooks):</strong> Eventos repetidos de cobrança não geram duplicidade de créditos;</li>
+    <li><strong>RN-17 (Rollback Integral):</strong> Falhas na restauração de backup acarretam reversão total da operação pelo PostgreSQL;</li>
+    <li><strong>RN-18 (Preservação Cadastral):</strong> A exclusão de agendamentos não acarreta a exclusão do registro cadastral do cliente.</li>
+  </ul>
+
+  <!-- CLÁUSULA SÉTIMA -->
+  <h2 class="abnt-sec">7 CLÁUSULA SÉTIMA – DO MAPEAMENTO DETALHADO DE INTERFACES (O QUE FAZ E NÃO FAZ)</h2>
+  <p class="abnt-p">
+    <strong>7.1</strong> Cada tela da aplicação possui fronteiras funcionais estritas, ficando taxativamente acordado o que cada interface opera e o que é expressamente vedado:
+  </p>
+
+  <!-- TELAS -->
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.1 Portal do Cliente — Autoagendamento PWA</span>
+      <code>/agendar</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Wizard guiado em 3 passos para agendamento em 30 segundos;<br>
+        • Seleção e alternância de Barbeiro Favorito;<br>
+        • Apresentação de cardápio dinâmico com preços e durações;<br>
+        • Cálculo de slots vagos em tempo real e cadastro de Web Push.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não exige download em lojas de aplicativos;<br>
+        • Não cobra sinal Pix ou adiantamento de valores;<br>
+        • Não expõe dados ou horários de outros clientes;<br>
+        • Não exibe faturamento da barbearia.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.2 Dashboard Executivo Principal</span>
+      <code>/</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Exibição de KPIs diários (faturamento, atendimentos, ticket, ocupação);<br>
+        • Listagem dinâmica dos clientes agendados para o dia corrente;<br>
+        • Atalho rápido para comanda e fechamento em 1 toque;<br>
+        • Widget executivo de insights críticos do AXON IA.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não permite edição retroativa de dados contábeis;<br>
+        • Não exibe faturamento geral para o perfil <code>barbeiro</code>;<br>
+        • Não executa exclusão permanente de cadastros em lote.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.3 Agenda Geral & Linha do Tempo</span>
+      <code>/agendamentos</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Visualização em timeline diária e semanal com cores de status;<br>
+        • Inserção de agendamentos manuais presenciais de balcão;<br>
+        • Alteração de status operacionais (concluir ou cancelar);<br>
+        • Exibição visual de bloqueios de grade e folgas.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não permite sobreposição de agendamentos no mesmo slot;<br>
+        • Não permite a um barbeiro alterar reservas de terceiros;<br>
+        • Não apaga o histórico de atendimentos anteriores.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.4 Diretório de Clientes</span>
+      <code>/clientes</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Busca instantânea por nome ou dígitos de telefone;<br>
+        • Cadastro, edição e histórico de visitas de cada cliente;<br>
+        • Vinculação de planos de assinatura e Barbeiro Favorito;<br>
+        • Sinalização de clientes aniversariantes e em risco de churn.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não aceita números de telefone duplicados ou inválidos;<br>
+        • Não compartilha base cadastral com sistemas externos;<br>
+        • Não exibe clientes alheios para o perfil <code>barbeiro</code>.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.5 PDV Balcão & Controle de Estoque</span>
+      <code>/estoque</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Cadastro de produtos e bebidas com custos e preços de venda;<br>
+        • Baixa atômica com trava pessimista em 1 clique;<br>
+        • Destaque visual de itens com saldo igual ou abaixo de <code>min_stock</code>;<br>
+        • Registro forçado de auditoria a cada acerto manual de saldo.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não permite venda com estoque negativo sob nenhuma hipótese;<br>
+        • Não permite preço de venda inferior ao custo cadastrado;<br>
+        • Não opera despacho postal ou entrega e-commerce delivery.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.6 Gestão Financeira, DRE & Comissões</span>
+      <code>/financeiro</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • DRE contábil com faturamento bruto, taxas, custos e lucro líquido;<br>
+        • Fechamento semanal e mensal de comissões por colaborador;<br>
+        • Cadastro e replicação de despesas fixas recorrentes;<br>
+        • Gráficos comparativos de faturamento e margem.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • É inacessível para usuários com perfil <code>barbeiro</code>;<br>
+        • Não realiza TEDs ou Pix de saída direto do banco do gestor;<br>
+        • Não emite Notas Fiscais Eletrônicas municipais (NFS-e/NFC-e).
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.7 Gestão de Planos & Assinaturas</span>
+      <code>/planos</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Parametrização de mensalidades e cotas de cortes/barba/sobrancelha;<br>
+        • Geração de links oficiais de contratação via Mercado Pago;<br>
+        • Acompanhamento do status de assinantes (ativa, carência, cancelada);<br>
+        • Débito de franquias e gestão de carência de 3 dias úteis.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não processa estornos locais de cartão (realizados no gateway);<br>
+        • Não armazena dados de cartão em texto puro (PCI compliance).
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.8 Central Executiva AXON IA</span>
+      <code>/axon</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Mapeamento de ociosidade de cadeiras e estoque crítico;<br>
+        • Apresentação de recomendações em <code>ActionCards</code> objetivos;<br>
+        • Aprovação ou recusa de ações com 1 clique pelo gestor;<br>
+        • Análise de retenção de clientes e risco financeiro de churn.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não efetua mutações financeiras sem clique explícito do gestor;<br>
+        • Não dispara mensagens autônomas desautorizadas a clientes.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.9 Trilha Forense de Auditoria</span>
+      <code>/auditoria</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Exibição cronológica e imutável de todas as ações de sistema;<br>
+        • Filtro refinado por autor, entidade afetada e datas de evento;<br>
+        • Snapshot detalhado de dados modificados.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não permite excluir, expurgar ou editar registros de auditoria;<br>
+        • É inacessível para perfis que não possuam privilégio de <code>admin</code>.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.10 Configurações do Estabelecimento</span>
+      <code>/configuracoes</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Horários de expediente, dados do estúdio e parâmetros de slots;<br>
+        • Gerenciamento de bloqueios administrativos de grade;<br>
+        • Exportação de backups estruturados em arquivo JSON.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não permite a colaboradores alterar horários de funcionamento;<br>
+        • Não restaura dados sem senha mestre de administrador.
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-block">
+    <div class="screen-title-bar">
+      <span>7.1.11 Autenticação Segura Staff</span>
+      <code>/login</code>
+    </div>
+    <div class="screen-content-grid">
+      <div class="screen-faz">
+        <div class="screen-subhead">✓ O Que Esta Tela Opera:</div>
+        • Validação segura de e-mail e senha da equipe interna;<br>
+        • Emissão de cookie seguro assinado criptograficamente com HMAC;<br>
+        • Redirecionamento restrito pelo papel funcional correspondente.
+      </div>
+      <div class="screen-nao-faz">
+        <div class="screen-subhead">✕ O Que Esta Tela NÃO Opera:</div>
+        • Não é acessada pelo cliente final para autoagendamento;<br>
+        • Não armazena senhas em texto aberto no banco de dados.
+      </div>
+    </div>
+  </div>
+
+  <!-- CLÁUSULA OITAVA -->
+  <h2 class="abnt-sec">8 CLÁUSULA OITAVA – DA MATRIZ DE ROTAS DO SISTEMA</h2>
+  <p class="abnt-p">
+    <strong>8.1</strong> As rotas de navegação do sistema são taxativamente delineadas conforme segue:
+  </p>
+
+  <div class="table-wrapper">
+    <div class="table-caption">Tabela 3 – Matriz de Rotas Suportadas e Rotas Excluídas</div>
+    <table class="abnt-table">
+      <thead>
+        <tr>
+          <th style="width: 25%;">Categoria de Rota</th>
+          <th style="width: 30%;">Rotas que o Sistema SEGUE</th>
+          <th style="width: 45%;">Comportamentos e Rotas que o Sistema NÃO SEGUE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Públicas (PWA & Auth)</strong></td>
+          <td><code>/agendar</code><br><code>/login</code></td>
+          <td>O sistema NÃO segue rotas de carrinho de compras de e-commerce, cálculo de frete por CEP, catálogo de delivery postal ou cobrança obrigatória de sinal prévio.</td>
+        </tr>
+        <tr>
+          <td><strong>Privadas de Gestão</strong></td>
+          <td><code>/</code><br><code>/agendamentos</code><br><code>/clientes</code><br><code>/estoque</code><br><code>/planos</code></td>
+          <td>O sistema NÃO segue rotas de chat social aberto entre clientes, rede social interna, fórum público ou edição direta e descontrolada de histórico de vendas passadas.</td>
+        </tr>
+        <tr>
+          <td><strong>Privadas Executivas</strong></td>
+          <td><code>/financeiro</code><br><code>/axon</code><br><code>/auditoria</code><br><code>/configuracoes</code></td>
+          <td>O sistema NÃO segue rotas de emissão direta de notas fiscais (NFS-e/NFC-e) na SEFAZ e NÃO realiza transferências bancárias ou Pix de saída diretamente do banco.</td>
+        </tr>
+        <tr>
+          <td><strong>Rotas de API & Webhooks</strong></td>
+          <td><code>/api/staff/state</code><br><code>/api/mercadopago/checkout</code><br><code>/api/webhooks/mercadopago</code><br><code>/api/push/subscribe</code></td>
+          <td>O sistema NÃO disponibiliza endpoints de consulta pública desautenticada de clientes e NÃO aceita chamadas que burlem a assinatura dos Webhooks do gateway.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-source">Fonte: Gabinete de Engenharia de Software GRX Soluções Tech (2026).</div>
+  </div>
+
+  <!-- CLÁUSULA NONA -->
+  <h2 class="abnt-sec">9 CLÁUSULA NONA – DA DELIMITAÇÃO CONTRATUAL DE ESCOPO (IN-SCOPE VS OUT-OF-SCOPE)</h2>
+  <p class="abnt-p">
+    <strong>9.1 ITENS INCLUSOS (IN-SCOPE):</strong> Constituem entregáveis da CONTRATADA:
+  </p>
+  <ul class="abnt-ul">
+    <li>Portal Web PWA completo de autoagendamento para clientes sem sinal prévio;</li>
+    <li>Painel de gestão com DRE consolidado, fechamento em 1 toque e rateio de comissões;</li>
+    <li>PDV balcão com trava atômica de estoque no PostgreSQL impedindo saldo negativo;</li>
+    <li>Clube de assinaturas integrado à API oficial de Preapproval do Mercado Pago;</li>
+    <li>Disparo de lembretes Web Push na tela bloqueada do cliente (Safari iOS e Android);</li>
+    <li>Central executiva AXON IA com ciclo REAP e guardrails de consentimento humano;</li>
+    <li>Trilha forense de auditoria imutável (<code>audit_log</code>);</li>
+    <li>Carga inicial do cardápio de serviços, preços, fotos e profissionais;</li>
+    <li>Treinamento operacional para a gerência e equipe de colaboradores;</li>
+    <li><strong>Garantia Técnica de 30 (trinta) dias</strong> pós-Go-Live para correção de bugs sem custos extras.</li>
+  </ul>
+  <p class="abnt-p">
+    <strong>9.2 ITENS EXCLUÍDOS (OUT-OF-SCOPE — EXIGEM ADITIVO):</strong> Não constituem obrigações da CONTRATADA:
+  </p>
+  <ul class="abnt-ul">
+    <li>Taxas transacionais de operadoras de cartão ou adquirentes do Mercado Pago;</li>
+    <li>Custos de anuidade de contas de desenvolvedor em lojas (Apple \$99/ano; Google \$25);</li>
+    <li>Módulos de emissão automática de Notas Fiscais Eletrônicas municipais (NFS-e/NFC-e);</li>
+    <li>Integrações com ERPs legados externos não homologados (TOTVS, SAP, Bling);</li>
+    <li>Mensageria paga via WhatsApp Business Cloud API Oficial com cobrança por conversa do Meta;</li>
+    <li>Fornecimento, locação ou suporte físico a impressoras térmicas, computadores e Wi-Fi local;</li>
+    <li>Gestão ou aporte de verba em tráfego pago e anúncios (Meta Ads ou Google Ads).</li>
+  </ul>
+
+  <!-- CLÁUSULA DÉCIMA -->
+  <h2 class="abnt-sec">10 CLÁUSULA DÉCIMA – DA METODOLOGIA SEQUENCIAL WATERFALL E PORTÕES DE TRANSIÇÃO</h2>
+  <p class="abnt-p">
+    <strong>10.1</strong> A execução do projeto dar-se-á em regime preditivo linear de 5 (cinco) fases estanques, onde o início de cada fase depende da aprovação formal do portão (*Stage-Gate*) antecedente:
+  </p>
+
+  <div class="table-wrapper">
+    <div class="table-caption">Tabela 4 – Cronograma Waterfall e Portões de Aceite (Stage-Gates)</div>
+    <table class="abnt-table">
+      <thead>
+        <tr>
+          <th style="width: 14%;">Fase</th>
+          <th style="width: 14%;">Prazo</th>
+          <th style="width: 44%;">Entregáveis Técnicos da Fase</th>
+          <th style="width: 28%;">Portão de Saída (Stage-Gate)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Fase 1</td><td>Semana 1</td><td>Setup do banco PostgreSQL 16, DDL 3NF, políticas RLS, carga de dados e emissão de chaves HMAC.</td><td>Gate 1: Setup Aprovado</td></tr>
+        <tr><td>Fase 2</td><td>Semana 2</td><td>Construção do Wizard PWA, motor <code>occupancy.ts</code>, Barbeiro Favorito e Web Push VAPID.</td><td>Gate 2: PWA Homologado</td></tr>
+        <tr><td>Fase 3</td><td>Semana 3</td><td>PDV com procedure <code>sell_product</code>, rateio de comissões, DRE e clube de assinaturas.</td><td>Gate 3: Core Gestão Aprovado</td></tr>
+        <tr><td>Fase 4</td><td>Semana 4</td><td>Bateria de testes em staging isolado, simulação de concorrência e emissão do Aceite Provisório.</td><td>Gate 4: Termo de Aceite Provisório</td></tr>
+        <tr><td>Fase 5</td><td>Semana 5</td><td>Virada de chave em produção, treinamento da equipe e ativação da Garantia Técnica de 30 dias.</td><td>Gate 5: Go-Live & Aceite Final</td></tr>
+      </tbody>
+    </table>
+    <div class="table-source">Fonte: Gabinete de Engenharia de Software GRX Soluções Tech (2026).</div>
+  </div>
+
+  <!-- CLÁUSULA DÉCIMA PRIMEIRA -->
+  <h2 class="abnt-sec">11 CLÁUSULA DÉCIMA PRIMEIRA – DOS CRITÉRIOS OBJETIVOS DE ACEITE E HOMOLOGAÇÃO</h2>
+  <p class="abnt-p">
+    <strong>11.1</strong> A homologação na Fase 4 e a emissão do Termo de Aceite Definitivo na Fase 5 subordinam-se ao êxito dos 4 testes operacionais objetivos abaixo:
+  </p>
+  <ul class="abnt-ul">
+    <li><strong>a) Teste de Concorrência de Horário:</strong> Duas tentativas de agendamento simultâneas para o mesmo barbeiro e horário; o sistema deve aprovar a primeira e recusar deterministicamente a segunda;</li>
+    <li><strong>b) Teste de Baixa de Estoque:</strong> Venda de bebida no balcão decrementando o saldo físico no banco sob trava pessimista e congelando os preços unitários;</li>
+    <li><strong>c) Teste de DRE e Comissões:</strong> Fechamento de atendimentos com apuração matemática exata do abatimento de taxas e rateio de comissões por barbeiro;</li>
+    <li><strong>d) Teste de Lembrete Web Push:</strong> Agendamento efetuado via PWA gerando notificação pontual na tela de bloqueio do celular de teste.</li>
+  </ul>
+
+  <!-- CLÁUSULA DÉCIMA SEGUNDA -->
+  <h2 class="abnt-sec">12 CLÁUSULA DÉCIMA SEGUNDA – DA MATRIZ DE RESPONSABILIDADES (RACI)</h2>
+  <p class="abnt-p">
+    <strong>12.1</strong> A governança de responsabilidades das partes obedece aos seguintes papéis contratuais:
+  </p>
+
+  <div class="table-wrapper">
+    <div class="table-caption">Tabela 5 – Matriz de Responsabilidades Contratuais (RACI)</div>
+    <table class="abnt-table">
+      <thead>
+        <tr>
+          <th style="width: 50%;">Atribuição / Tarefa do Projeto</th>
+          <th style="width: 25%;">GRX Soluções Tech</th>
+          <th style="width: 25%;">Cliente (Contratante)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Sustentação de infraestrutura, banco de dados e APIs</td><td>R / A (Executa e Aprova)</td><td>I (Informado)</td></tr>
+        <tr><td>Envio do cardápio de serviços, valores, durações e barbeiros</td><td>C (Consultado)</td><td>R / A (Responsável e Aprova)</td></tr>
+        <tr><td>Envio da logo oficial, fotos e dados cadastrais</td><td>C (Consultado)</td><td>R / A (Responsável e Aprova)</td></tr>
+        <tr><td>Criação e titularidade da conta Mercado Pago</td><td>C (Apoio Técnico)</td><td>R / A (Titular da Conta)</td></tr>
+        <tr><td>Validação e testes de homologação na Fase 4 (Staging)</td><td>R (Conduz os testes)</td><td>A (Aprova e Assina)</td></tr>
+        <tr><td>Divulgação do link oficial na Bio do Instagram da barbearia</td><td>I (Entrega o link/QR Code)</td><td>R / A (Publica na Bio)</td></tr>
+        <tr><td>Suporte e correção de defeitos na Garantia Técnica de 30 Dias</td><td>R / A (Atendimento em SLA)</td><td>I (Abre o chamado)</td></tr>
+      </tbody>
+    </table>
+    <div class="table-source">Fonte: Gabinete de Engenharia de Software GRX Soluções Tech (2026).</div>
+  </div>
+
+  <!-- CLÁUSULA DÉCIMA TERCEIRA -->
+  <h2 class="abnt-sec">13 CLÁUSULA DÉCIMA TERCEIRA – DA GARANTIA TÉCNICA, SUPORTE E SLA</h2>
+  <p class="abnt-p">
+    <strong>13.1</strong> A CONTRATADA assegura a garantia técnica de 30 (trinta) dias corridos a contar da data de Go-Live, comprometendo-se a corrigir quaisquer defeitos funcionais de software (bugs) sem ônus adicional.
+  </p>
+  <p class="abnt-p">
+    <strong>13.2</strong> O suporte técnico durante o período de garantia operará com Nível de Serviço (SLA) de resposta de até 4 (quatro) horas para incidentes críticos que paralisem agendamentos ou o PDV balcão.
+  </p>
+
+  <!-- CLÁUSULA DÉCIMA QUARTA -->
+  <h2 class="abnt-sec">14 CLÁUSULA DÉCIMA QUARTA – DO FORO DE ELEIÇÃO E DISPOSIÇÕES FINAIS</h2>
+  <p class="abnt-p">
+    <strong>14.1</strong> O presente Anexo Técnico é regido pelas leis da República Federativa do Brasil, em especial a Lei nº 9.609/1998 e o Código Civil Brasileiro.
+  </p>
+  <p class="abnt-p">
+    <strong>14.2</strong> As partes elegem o Foro da Comarca de domicílio da CONTRATADA, com renúncia expressa a qualquer outro, por mais privilegiado que seja, para dirimir quaisquer dúvidas ou litígios decorrentes deste instrumento.
+  </p>
+
+  <!-- ASSINATURAS CONTRATUAIS -->
+  <div class="signatures-block">
+    <p class="abnt-p" style="text-align: center; text-indent: 0;">
+      E, por estarem justas e contratadas, as partes firmam o presente Anexo Técnico I em 2 (duas) vias de igual teor e forma, na presença de 2 (duas) testemunhas instrumentárias.
+    </p>
+
+    <div class="signatures-grid">
+      <div class="signature-item">
+        <div class="signature-line"></div>
+        <div class="signature-name">GRX SOLUÇÕES TECH LTDA.</div>
+        <div class="signature-role">Diretoria Executiva de Tecnologia & Engenharia de Software<br>CNPJ: Emissora Homologada</div>
+      </div>
+
+      <div class="signature-item">
+        <div class="signature-line"></div>
+        <div class="signature-name">[NOME DO CONTRATANTE / CLIENTE]</div>
+        <div class="signature-role">Representante Legal / Sócio-Administrador<br>CPF / CNPJ:</div>
+      </div>
+    </div>
+
+    <div class="witness-block">
+      <div>
+        <div style="font-size: 9.5pt; font-weight: bold; margin-bottom: 6px;">TESTEMUNHA 1 (CONTRATADA):</div>
+        <div style="border-bottom: 1px solid #000000; height: 30px;"></div>
+        <div style="font-size: 8.5pt; color: #4b5563; margin-top: 3px;">Nome: &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp; CPF:</div>
+      </div>
+
+      <div>
+        <div style="font-size: 9.5pt; font-weight: bold; margin-bottom: 6px;">TESTEMUNHA 2 (CONTRATANTE):</div>
+        <div style="border-bottom: 1px solid #000000; height: 30px;"></div>
+        <div style="font-size: 8.5pt; color: #4b5563; margin-top: 3px;">Nome: &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp; CPF:</div>
+      </div>
+    </div>
+
+    <div class="hash-seal">
+      REGISTRO DE INTEGRIDADE CRIPTOGRÁFICA DO INSTRUMENTO (SHA-256):<br>
+      <strong>9c2b4d8e1f0a3e7b5c8d6e9f2a4b1c0d7e5f3a8b6c9d0e2f4a7b5c3d1e8f6a4b</strong><br>
+      DOCUMENTO CONTRATUAL VINCULANTE &bull; BASELINE CONGELADA ABNT NBR 14724 &bull; ANO 2026
+    </div>
+  </div>
+
+</body>
+</html>

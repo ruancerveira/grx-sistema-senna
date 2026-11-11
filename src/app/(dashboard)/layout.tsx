@@ -96,18 +96,19 @@ export default function DashboardLayout({ children }: { children: ReactNode }): 
 
   return (
     <ValuesVisibilityProvider>
-    <div className="relative flex min-h-screen min-w-0 overflow-x-hidden bg-[#060806]">
-      {/* Fundo Preto com Tom Sutil de Verde Militar — Zero Linhas */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-0 bg-[#060806]"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 50% -10%, rgba(71, 87, 43, 0.12), transparent 60%), radial-gradient(circle at 100% 100%, rgba(35, 48, 22, 0.09), transparent 50%)",
-        }}
-      />
-      <div aria-hidden="true" className="pointer-events-none fixed -right-32 -top-32 h-96 w-96 rounded-full bg-army-700/10 blur-[130px] z-0" />
-      <div aria-hidden="true" className="pointer-events-none fixed -left-32 -bottom-32 h-96 w-96 rounded-full bg-army-900/15 blur-[130px] z-0" />
+    <div className="relative flex min-h-screen min-w-0 max-w-full overflow-x-hidden bg-[#060806]">
+      {/* Background e Orbs de Iluminação — Isolados com overflow-hidden para não estufar a lateral direita */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#060806]">
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 50% -10%, rgba(71, 87, 43, 0.12), transparent 60%), radial-gradient(circle at 100% 100%, rgba(35, 48, 22, 0.09), transparent 50%)",
+          }}
+        />
+        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-army-700/10 blur-[130px]" />
+        <div className="absolute -left-32 -bottom-32 h-96 w-96 rounded-full bg-army-900/15 blur-[130px]" />
+      </div>
 
       {/* Marca d'água corporativa de proveniência GRX Soluções Tech */}
       <EnterpriseWatermark />

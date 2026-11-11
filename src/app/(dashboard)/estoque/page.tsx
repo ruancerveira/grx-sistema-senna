@@ -254,8 +254,7 @@ export default function InventoryPage(): ReactNode {
       return;
     }
     setSellingId(null);
-    const sellerLabel = sellBarberId === "barber-2" ? "Will Senna" : "Caio Miranda";
-    setToastMessage(`Venda registrada com sucesso (${sellerLabel})!`);
+    setToastMessage("Venda registrada com sucesso!");
     setTimeout(() => setToastMessage(null), 3500);
   }
 
@@ -581,8 +580,7 @@ export default function InventoryPage(): ReactNode {
               <tbody className="divide-y divide-white/5">
                 {recentSales.map((sale) => {
                   const prod = productMap.get(sale.productId);
-                  const isWill = sale.barberId === "barber-2";
-                  const sellerName = isWill ? "Will Senna" : "Caio Miranda";
+                  const sellerName = "Caio Miranda";
                   return (
                     <tr key={sale.id} className="hover:bg-white/[0.02] transition-colors">
                       <td className="px-3 py-2.5 text-zinc-400 font-mono">
@@ -598,7 +596,7 @@ export default function InventoryPage(): ReactNode {
                         <CurrencyDisplay value={formatBRL(sale.unitPrice * sale.quantity)} />
                       </td>
                       <td className="px-3 py-2.5 text-right">
-                        <Badge tone={isWill ? "warning" : "info"}>
+                        <Badge tone="info">
                           {sellerName}
                         </Badge>
                       </td>

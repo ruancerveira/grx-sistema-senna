@@ -133,7 +133,7 @@ export const createProductsSlice: StateCreator<
       barberId ||
       (state.session?.role === "barbeiro" && state.session.barberId ? state.session.barberId : "senna");
 
-    const sellerName = resolvedBarberId === "barber-2" ? "Will Senna" : "Caio Miranda";
+    const sellerName = "Caio Miranda";
 
     const sale: Sale = {
       id: uid(),

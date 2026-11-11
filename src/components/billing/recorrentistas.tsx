@@ -42,7 +42,6 @@ import {
   type PlanQuotaUsage,
 } from "@/lib/plans";
 import { formatBRL, formatISODate, todayISO } from "@/lib/utils";
-import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
 
 export interface UnifiedSubscriber {
   id: string;

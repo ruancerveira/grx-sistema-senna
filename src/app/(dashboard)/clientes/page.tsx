@@ -39,10 +39,7 @@ import {
   firstZodError,
   type ClientInput,
 } from "@/lib/validation";
-import {
-  redirectToCheckout,
-  startMercadoPagoCheckout,
-} from "@/lib/mercadopago/client";
+import { startInfinitePayCheckout } from "@/lib/infinitepay/client";
 import { formatBRL, formatISODate } from "@/lib/utils";
 import {
   ToggleValuesButton,
@@ -326,7 +323,7 @@ export default function ClientsPage(): ReactNode {
     }
     setChargingId(client.id);
     const foundPlan = plans.find((p) => p.id === client.planId);
-    const result = await startMercadoPagoCheckout({
+    const result = await startInfinitePayCheckout({
       plan: foundPlan ?? { id: client.planId },
       customerEmail: client.email,
     });

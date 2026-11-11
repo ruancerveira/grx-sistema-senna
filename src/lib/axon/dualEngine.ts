@@ -197,11 +197,7 @@ export async function runOracleQuery(
   }));
 
   try {
-    const barberContext = barberId === "barber-2"
-      ? "ATENÇÃO: Você está assessorando o barbeiro Will Senna. As métricas e dados referem-se à carteira dele.\n"
-      : barberId === "senna"
-      ? "ATENÇÃO: Você está assessorando o barbeiro Caio Miranda (Studio Senna). As métricas e dados referem-se à carteira dele.\n"
-      : "";
+    const barberContext = "ATENÇÃO: Você está assessorando o profissional Caio Miranda (Studio Senna). As métricas e dados referem-se à barbearia.\n";
     const userMessage = `${barberContext}DADOS OFICIAIS DO SISTEMA SENNA:\n${JSON.stringify(cleanFacts, null, 2)}\n\nPERGUNTA DO PROFISSIONAL:\n${userPrompt}`;
     const raw = await callLlmApi(ORACLE_SYSTEM_PROMPT, userMessage, 0.2, modelId, formattedHistory);
     rawResponse = raw;

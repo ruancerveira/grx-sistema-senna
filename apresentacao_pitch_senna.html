@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRX Sistema Senna — Pitch Executivo & Plano de Lançamento</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card-bg: #141b24;
+      --border: #222f3e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-dim: rgba(16, 185, 129, 0.15);
+      --accent: #38bdf8;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+    }
+
+    .deck-container {
+      position: relative;
+      width: 100%;
+      max-width: 1200px;
+      height: 90vh;
+      max-height: 720px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slide {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      padding: 48px 56px;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-dim);
+      color: var(--primary);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+
+    h1 {
+      font-size: 38px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      flex: 1;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      flex: 1;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card.highlight {
+      border-color: var(--primary);
+      background: var(--primary-dim);
+    }
+
+    .card h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p, .card li {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .card ul {
+      list-style-type: none;
+    }
+
+    .card ul li {
+      margin-bottom: 8px;
+      position: relative;
+      padding-left: 18px;
+    }
+
+    .card ul li::before {
+      content: "•";
+      position: absolute;
+      left: 4px;
+      color: var(--primary);
+      font-weight: bold;
+    }
+
+    .metric-value {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 8px 0;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      color: var(--text-muted);
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+      color: #ffffff;
+    }
+
+    .highlight-cell {
+      color: var(--primary) !important;
+      font-weight: 700;
+    }
+
+    /* Controls bar */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 28px;
+      border-top: 1px solid var(--border);
+      background: #0d131a;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      background: #1e293b;
+      color: #ffffff;
+      border: 1px solid var(--border);
+      padding: 8px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: #334155;
+      border-color: #475569;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #0b0f14;
+      border: none;
+    }
+
+    button.primary:hover {
+      background: #059669;
+    }
+
+    .progress {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .pill-green { background: rgba(16, 185, 129, 0.2); color: #10b981; }
+    .pill-blue { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+  </style>
+</head>
+<body>
+
+<div class="deck-container">
+  
+  <!-- SLIDE 1: CAPA -->
+  <div class="slide active">
+    <div style="margin: auto 0;">
+      <div class="slide-badge">GRX SOLUÇÕES TECH • PITCH EXECUTIVO 2026</div>
+      <h1 style="font-size: 46px; margin-bottom: 14px;">GRX SISTEMA SENNA</h1>
+      <p style="font-size: 20px; color: var(--accent); margin-bottom: 24px; font-weight: 500;">
+        Da Fundação ao Lançamento: Engenharia, Custos, Monetização e Escala
+      </p>
+      <div class="card" style="max-width: 650px; background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2);">
+        <p style="font-size: 15px; color: #e2e8f0; line-height: 1.6;">
+          <strong>Tese de Produto:</strong> Transformar um produto com código de nível Enterprise em um SaaS B2B recorrente na App Store e Google Play, eliminando faltas via Push Notifications e automatizando o fechamento de comissões e estoque sem sinal prévio.
+        </p>
+      </div>
+      <div style="margin-top: 36px; display: flex; gap: 20px; font-size: 13px; color: var(--text-muted);">
+        <span><strong>CTO & Arquiteto:</strong> GRX Tech</span>
+        <span>•</span>
+        <span><strong>Mercado:</strong> Barbearias & Centros de Estética</span>
+        <span>•</span>
+        <span><strong>Tempo:</strong> 12 Minutos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: O PROBLEMA -->
+  <div class="slide">
+    <div class="slide-badge">MERCADO & DORES</div>
+    <h2>O Problema que Toda Barbearia Enfrenta</h2>
+    <p class="subtitle">Três vazamentos silenciosos de caixa que destroem o lucro das barbearias no Brasil:</p>
+    
+    <div class="grid-3">
+      <div class="card">
+        <h3>1. Faltas (No-Show)</h3>
+        <p style="margin-bottom: 12px;"><strong style="color: #ef4444;">15% a 25%</strong> dos clientes faltam sem avisar.</p>
+        <p>Lembretes manuais pelo WhatsApp demandam horas da recepção e esquecem horários. Horário vago na barbearia é receita que nunca mais volta.</p>
+      </div>
+
+      <div class="card">
+        <h3>2. O "Sábado do Caos"</h3>
+        <p style="margin-bottom: 12px;">Horas calculando comissões à mão.</p>
+        <p>Donos passam 2 a 3 horas todo sábado somando comandas de papel para ratear comissões com taxas diferentes, gerando atritos com os profissionais.</p>
+      </div>
+
+      <div class="card">
+        <h3>3. Furo de Balcão e Apps Ruins</h3>
+        <p style="margin-bottom: 12px;">Bebidas sem baixa e clientes perdidos.</p>
+        <p>Cervejas saem da geladeira sem registro. Além disso, apps legados exigem que o cliente baixe 60MB na loja só para marcar um corte, derrubando a conversão.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: A SOLUÇÃO -->
+  <div class="slide">
+    <div class="slide-badge">PROPOSTA DE VALOR</div>
+    <h2>A Solução: Ecossistema Duplo Integrado</h2>
+    <p class="subtitle">O modelo correto de engenharia que atende o cliente final e a equipe da barbearia sem fricção:</p>
+    
+    <div class="grid-2">
+      <div class="card" style="border-left: 4px solid var(--accent);">
+        <h3 style="color: var(--accent);">Ponta 1: Portal Web do Cliente (PWA)</h3>
+        <span class="pill pill-blue" style="width: fit-content; margin-bottom: 12px;">Zero Fricção • Link na Bio</span>
+        <ul>
+          <li><strong>Sem Download Obrigatório:</strong> O cliente clica no link do Instagram e agenda em 30 segundos.</li>
+          <li><strong>Sem Sinal Pix Antecipado:</strong> Agendamento instantâneo. O pagamento do corte é feito presencialmente no balcão.</li>
+          <li><strong>Web Push Notifications:</strong> Lembrete 2h antes direto na tela de bloqueio do celular (Safari iOS e Android Chrome).</li>
+        </ul>
+      </div>
+
+      <div class="card" style="border-left: 4px solid var(--primary);">
+        <h3 style="color: var(--primary);">Ponta 2: App Gestão & Barbeiro (Lojas)</h3>
+        <span class="pill pill-green" style="width: fit-content; margin-bottom: 12px;">Apple App Store & Google Play</span>
+        <ul>
+          <li><strong>Push Notifications Nativas:</strong> O celular do barbeiro apita a cada novo horário marcado.</li>
+          <li><strong>Fechamento em 1 Toque:</strong> Registra a forma de pagamento (Dinheiro, Maquininha, Pix Balcão ou Plano).</li>
+          <li><strong>Dedução Atômica de Bebidas:</strong> Trava pessimista no banco para impedir estoque negativo.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: PASSO 0 - O QUE JÁ TEMOS -->
+  <div class="slide">
+    <div class="slide-badge">DIAGNÓSTICO TÉCNICO</div>
+    <h2>Passo 0: A Base Já Construída (Onde Estamos)</h2>
+    <p class="subtitle">Não começaremos do zero: 70% da engenharia core já está implementada no repositório:</p>
+    
+    <div class="grid-4">
+      <div class="card">
+        <div class="metric-label">Frontend</div>
+        <div class="metric-value" style="font-size: 22px;">Next.js 16</div>
+        <p>React 19, TypeScript estrito e Tailwind CSS v4 com Dark Mode de alto impacto.</p>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Banco de Dados</div>
+        <div class="metric-value" style="font-size: 22px;">Postgres 16</div>
+        <p>Schema Supabase pronto com funções transacionais (RPCs de venda e estoque).</p>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Motor de Agenda</div>
+        <div class="metric-value" style="font-size: 22px;">Zero Colisão</div>
+        <p>Algoritmo de ocupação (`occupancy.ts`) imune a agendamentos duplicados.</p>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Motor Financeiro</div>
+        <div class="metric-value" style="font-size: 22px;">DRE Automático</div>
+        <p>Cálculo de comissões, margens e clube de assinaturas recorrentes.</p>
+      </div>
+    </div>
+
+    <div class="card highlight" style="margin-top: 16px;">
+      <p style="color: #ffffff;"><strong>O que falta para ir ao ar:</strong> Isolamento Multi-Tenancy (RLS), empacotamento no Capacitor para gerar os binários iOS/Android e publicação nas lojas.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: ROADMAP DE 5 SEMANAS -->
+  <div class="slide">
+    <div class="slide-badge">CRONOGRAMA DE EXECUÇÃO</div>
+    <h2>Roadmap Passo a Passo: Do Código ao Lançamento</h2>
+    <p class="subtitle">5 semanas de engenharia disciplinada com entregas determinísticas:</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>Semana</th>
+          <th>Foco Principal</th>
+          <th>Entregáveis Críticos</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Semana 1</strong></td>
+          <td>Backend & Multi-Tenancy</td>
+          <td>DDL Supabase, políticas RLS por tenant, Supabase Auth real e RPCs transacionais.</td>
+          <td><span class="pill pill-green">Imediato</span></td>
+        </tr>
+        <tr>
+          <td><strong>Semana 2</strong></td>
+          <td>Portal Web & Web Push</td>
+          <td>Rota pública `/slug` para clientes, permissão de Web Push e motor de concorrência.</td>
+          <td><span class="pill pill-blue">Planejado</span></td>
+        </tr>
+        <tr>
+          <td><strong>Semana 3</strong></td>
+          <td>Capacitor Mobile & Push</td>
+          <td>Setup Capacitor 6, OneSignal nativo (APNs/FCM), Biometria (FaceID) e Safe-Areas.</td>
+          <td><span class="pill pill-blue">Planejado</span></td>
+        </tr>
+        <tr>
+          <td><strong>Semana 4</strong></td>
+          <td>Homologação nas Lojas</td>
+          <td>Contas de desenvolvedor, TestFlight, Compliance Apple Guideline 4.2 e LGPD.</td>
+          <td><span class="pill pill-blue">Planejado</span></td>
+        </tr>
+        <tr>
+          <td><strong>Semana 5</strong></td>
+          <td>Piloto em Produção & Go-Live</td>
+          <td>Implantação na barbearia piloto, auditoria do 1º fechamento e abertura de vendas.</td>
+          <td><span class="pill pill-blue">Lançamento</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SLIDE 6: CUSTOS -->
+  <div class="slide">
+    <div class="slide-badge">INVESTIMENTO & INFRAESTRUTURA</div>
+    <h2>Estrutura de Custos: Modelo Base Zero</h2>
+    <p class="subtitle">Investimento de entrada mínimo com custos operacionais que só crescem com receita:</p>
+    
+    <div class="grid-2">
+      <div class="card">
+        <h3>Custos Fixos de Entrada (Taxas Oficiais)</h3>
+        <table>
+          <tr><td>Apple Developer Program (Conta PJ)</td><td class="highlight-cell">US$ 99 (~R$ 570/ano)</td></tr>
+          <tr><td>Google Play Console (Conta Dev)</td><td class="highlight-cell">US$ 25 (~R$ 145 único)</td></tr>
+          <tr><td>Domínio .com.br próprio</td><td class="highlight-cell">R$ 40/ano</td></tr>
+          <tr style="border-top: 2px solid var(--border);">
+            <td><strong>TOTAL INICIAL PARA ESTAR NAS LOJAS</strong></td>
+            <td style="color: #ffffff; font-weight: 800; font-size: 15px;">~R$ 755,00</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Custos Mensais de Operação (Opex)</h3>
+        <table>
+          <tr><td>Supabase Postgres + Auth</td><td class="highlight-cell">R$ 0 (Free até 10 barbearias)</td></tr>
+          <tr><td>Hospedagem Next.js (Vercel)</td><td class="highlight-cell">R$ 0 a R$ 115/mês (Pro)</td></tr>
+          <tr><td>Push Notifications (OneSignal)</td><td class="highlight-cell">R$ 0 (Até 10k subscribers)</td></tr>
+          <tr><td>WhatsApp APIs</td><td class="highlight-cell">R$ 0 (Substituído por Push)</td></tr>
+          <tr style="border-top: 2px solid var(--border);">
+            <td><strong>CUSTO FIXO INICIAL DE OPERAÇÃO</strong></td>
+            <td style="color: #ffffff; font-weight: 800; font-size: 15px;">< R$ 150,00 / mês</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: PRECIFICAÇÃO -->
+  <div class="slide">
+    <div class="slide-badge">MODELO DE RECEITA</div>
+    <h2>Precificação SaaS B2B (Planos Recorrentes)</h2>
+    <p class="subtitle">Estratégia de precificação por porte de barbearia (cadeiras de atendimento):</p>
+    
+    <div class="grid-3">
+      <div class="card">
+        <div class="metric-label">Plano Solo</div>
+        <div class="metric-value">R$ 59<span style="font-size: 16px;">,90/mês</span></div>
+        <p><strong>Público:</strong> Barbeiro autônomo (1 profissional).</p>
+        <ul style="margin-top: 10px;">
+          <li>Agenda online ilimitada</li>
+          <li>Link exclusivo do Instagram</li>
+          <li>Fechamento diário de caixa</li>
+        </ul>
+      </div>
+
+      <div class="card highlight">
+        <div class="metric-label" style="color: var(--primary);">Barbearia Pro (Carro-Chefe)</div>
+        <div class="metric-value">R$ 139<span style="font-size: 16px;">,90/mês</span></div>
+        <p><strong>Público:</strong> 2 a 5 barbeiros.</p>
+        <ul style="margin-top: 10px;">
+          <li>App móvel para toda a equipe</li>
+          <li>Comissões automáticas com taxas personalizadas</li>
+          <li>Controle de estoque de bebidas</li>
+          <li>Notificações Push nativas</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="metric-label">Enterprise / Redes</div>
+        <div class="metric-value">R$ 279<span style="font-size: 16px;">,90/mês</span></div>
+        <p><strong>Público:</strong> Barbearias grandes (6+ barbeiros).</p>
+        <ul style="margin-top: 10px;">
+          <li>Barbeiros ilimitados</li>
+          <li>DRE contábil avançado</li>
+          <li>Suporte prioritário VIP</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: PROJEÇÃO FINANCEIRA -->
+  <div class="slide">
+    <div class="slide-badge">UNIT ECONOMICS & ESCALA</div>
+    <h2>Projeção Financeira e Lucratividade (3 a 12 Meses)</h2>
+    <p class="subtitle">Margens líquidas superiores a 90% devido à arquitetura serverless ultra-eficiente:</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>Cenário Temporal</th>
+          <th>Barbearias Ativas</th>
+          <th>Ticket Médio</th>
+          <th>MRR (Mensal)</th>
+          <th>ARR (Anualizado)</th>
+          <th>Custo Infra</th>
+          <th>Lucro Líquido</th>
+          <th>Margem</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Mês 2 (Piloto)</strong></td>
+          <td>5 clientes</td>
+          <td>R$ 139,90</td>
+          <td>R$ 699,50</td>
+          <td>R$ 8.394</td>
+          <td>R$ 40</td>
+          <td class="highlight-cell">R$ 659,50</td>
+          <td>94,2%</td>
+        </tr>
+        <tr>
+          <td><strong>Mês 6 (Tração)</strong></td>
+          <td>30 clientes</td>
+          <td>R$ 139,90</td>
+          <td>R$ 4.197,00</td>
+          <td>R$ 50.364</td>
+          <td>R$ 260</td>
+          <td class="highlight-cell">R$ 3.937,00</td>
+          <td>93,8%</td>
+        </tr>
+        <tr>
+          <td><strong>Mês 12 (Escala)</strong></td>
+          <td>100 clientes</td>
+          <td>R$ 145,00</td>
+          <td style="color: #ffffff; font-weight: 800;">R$ 14.500,00</td>
+          <td style="color: #ffffff; font-weight: 800;">R$ 174.000</td>
+          <td>R$ 650</td>
+          <td class="highlight-cell" style="font-size: 15px;">R$ 13.850,00</td>
+          <td><strong>95,5%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SLIDE 9: GO-TO-MARKET -->
+  <div class="slide">
+    <div class="slide-badge">ESTRATÉGIA COMERCIAL</div>
+    <h2>Go-to-Market: Como Vender Sem Queimar Caixa</h2>
+    <p class="subtitle">Estratégia prática de aquisição local com ciclo de fechamento curto:</p>
+    
+    <div class="grid-3">
+      <div class="card">
+        <h3>1. O Showroom Piloto</h3>
+        <p style="margin-bottom: 10px;">30 dias grátis na barbearia de maior visibilidade do bairro.</p>
+        <p>Gerar o primeiro caso de sucesso real: <em>"Minha barbearia zerou faltas e não perco mais tempo fechando comissões no sábado"</em>.</p>
+      </div>
+
+      <div class="card">
+        <h3>2. Venda Consultiva Direta</h3>
+        <p style="margin-bottom: 10px;">Abordagem presencial com o app na mão.</p>
+        <p>Demonstrar ao dono o agendamento em 30s e o push apitando no celular. Oferta: 14 dias grátis para testar em um sábado real.</p>
+      </div>
+
+      <div class="card">
+        <h3>3. Viralidade entre Barbeiros</h3>
+        <p style="margin-bottom: 10px;">Programa de indicação remunerada.</p>
+        <p>O dono ganha 30% de desconto na mensalidade para cada barbearia indicada que assinar o sistema.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: PRÓXIMOS PASSOS -->
+  <div class="slide">
+    <div class="slide-badge">EXECUÇÃO IMEDIATA</div>
+    <h2>Plano de Ação: O Que Faremos Agora</h2>
+    <p class="subtitle">As 3 decisões práticas para iniciar a execução da Semana 1:</p>
+    
+    <div class="grid-3">
+      <div class="card" style="border-top: 4px solid var(--primary);">
+        <h3>1. Contas de Lojas</h3>
+        <p>Iniciar o cadastro no <strong>Apple Developer Program</strong> (US$ 99) e no <strong>Google Play Console</strong> (US$ 25) para liberação dos IDs nativos.</p>
+      </div>
+
+      <div class="card highlight" style="border-top: 4px solid var(--accent);">
+        <h3>2. Multi-Tenancy Supabase</h3>
+        <p>Rodar os scripts de migração DDL no Supabase e ativar as políticas RLS para isolar o sistema em arquitetura multi-barbearia.</p>
+      </div>
+
+      <div class="card" style="border-top: 4px solid #f59e0b);">
+        <h3>3. Barbearia Piloto</h3>
+        <p>Definir qual estabelecimento parceiro receberá a versão beta na Semana 5 para validação do fechamento de caixa.</p>
+      </div>
+    </div>
+
+    <div style="margin-top: 24px; text-align: center;">
+      <p style="font-size: 16px; color: #ffffff; font-weight: 700;">
+        A arquitetura está validada e o plano traçado. Pronto para iniciar o código da Semana 1?
+      </p>
+    </div>
+  </div>
+
+  <!-- CONTROLS BAR -->
+  <div class="controls">
+    <div class="progress" id="slideProgress">Slide 1 de 10</div>
+    <div class="btn-group">
+      <button id="prevBtn" onclick="changeSlide(-1)">◀ Anterior</button>
+      <button class="primary" id="nextBtn" onclick="changeSlide(1)">Próximo ▶</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let currentSlide = 0;
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  const progressText = document.getElementById('slideProgress');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  function updateSlide(index) {
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === index);
+    });
+    progressText.innerText = `Slide ${index + 1} de ${totalSlides}`;
+    prevBtn.disabled = index === 0;
+    nextBtn.innerText = (index === totalSlides - 1) ? 'Reiniciar ⟲' : 'Próximo ▶';
+  }
+
+  function changeSlide(direction) {
+    currentSlide += direction;
+    if (currentSlide >= totalSlides) currentSlide = 0;
+    if (currentSlide < 0) currentSlide = 0;
+    updateSlide(currentSlide);
+  }
+
+  // Teclado: Seta Direita / Seta Esquerda / Espaço
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      changeSlide(1);
+    } else if (e.key === 'ArrowLeft') {
+      changeSlide(-1);
+    }
+  });
+
+  updateSlide(0);
+</script>
+
+</body>
+</html>

@@ -371,7 +371,7 @@ export function SettingsProfileTab({}: SettingsProfileTabProps): ReactNode {
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={session?.role === "barbeiro" ? "Ex.: Will Senna" : "Ex.: Caio Miranda"}
+                placeholder="Ex.: Caio Miranda"
                 required
                 className="w-full rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-zinc-500 focus:border-army-500/60 focus:outline-none focus:ring-1 focus:ring-army-500/50"
               />

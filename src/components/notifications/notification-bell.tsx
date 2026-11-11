@@ -231,7 +231,7 @@ export function NotificationBell({
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
             className={cn(
-              "absolute right-0 top-12 z-50 w-[calc(100vw-2rem)] max-w-sm sm:w-96",
+              "fixed sm:absolute top-14 sm:top-12 left-3 right-3 sm:left-auto sm:right-0 z-50 sm:w-96 max-w-sm sm:max-w-none mx-auto sm:mx-0",
               "rounded-[24px] border border-army-600/30 bg-[#090d0b] p-0 shadow-[0_20px_60px_rgba(0,0,0,0.95)]",
               "ring-1 ring-white/10 overflow-hidden"
             )}

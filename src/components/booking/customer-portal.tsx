@@ -631,41 +631,6 @@ export function CustomerPortal(): ReactNode {
                   required
                 />
 
-                {/* Seleção do Barbeiro Favorito no Primeiro Login */}
-                {activeBarbers.length > 1 && (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-xs font-semibold text-zinc-300">
-                        Barbeiro Favorito
-                      </label>
-                      <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
-                        Agenda Padrão
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {activeBarbers.map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => setLoginSelectedBarberId(b.id)}
-                          className={cn(
-                            "flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer",
-                            loginSelectedBarberId === b.id
-                              ? "border-army-500 bg-army-500/20 text-white shadow-[0_0_12px_rgba(118,143,69,0.3)] ring-1 ring-army-400/40"
-                              : "border-white/10 bg-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
-                          )}
-                        >
-                          <Scissors className="h-3.5 w-3.5 text-army-400" />
-                          {b.name}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="text-[11px] text-zinc-500 leading-tight">
-                      Você pode agendar com outros barbeiros sempre que necessitar.
-                    </p>
-                  </div>
-                )}
-
                 {error ? (
                   <p role="alert" className="rounded-lg border border-red-900/60 bg-red-950/40 px-3 py-2 text-xs text-red-300">
                     {error}
@@ -706,18 +671,19 @@ export function CustomerPortal(): ReactNode {
 
   // TELA 2: Hub do Cliente com Shell Idêntico ao Dashboard da Gestão
   return (
-    <div className="relative flex min-h-screen min-w-0 overflow-x-hidden bg-[#060806]">
-      {/* Fundo Preto com Tom Sutil de Verde Militar — Idêntico ao Gestor */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-0 bg-[#060806]"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 50% -10%, rgba(71, 87, 43, 0.12), transparent 60%), radial-gradient(circle at 100% 100%, rgba(35, 48, 22, 0.09), transparent 50%)",
-        }}
-      />
-      <div aria-hidden="true" className="pointer-events-none fixed -right-32 -top-32 h-96 w-96 rounded-full bg-army-700/10 blur-[130px] z-0" />
-      <div aria-hidden="true" className="pointer-events-none fixed -left-32 -bottom-32 h-96 w-96 rounded-full bg-army-900/15 blur-[130px] z-0" />
+    <div className="relative flex min-h-screen min-w-0 max-w-full overflow-x-hidden bg-[#060806]">
+      {/* Background e Orbs de Iluminação — Isolados com overflow-hidden para não estufar a lateral direita */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#060806]">
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 50% -10%, rgba(71, 87, 43, 0.12), transparent 60%), radial-gradient(circle at 100% 100%, rgba(35, 48, 22, 0.09), transparent 50%)",
+          }}
+        />
+        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-army-700/10 blur-[130px]" />
+        <div className="absolute -left-32 -bottom-32 h-96 w-96 rounded-full bg-army-900/15 blur-[130px]" />
+      </div>
 
       {/* Marca d'água corporativa de proveniência GRX Soluções Tech */}
       <EnterpriseWatermark />
@@ -1023,42 +989,6 @@ export function CustomerPortal(): ReactNode {
                 Renovar Plano
                 <ArrowRight className="h-4 w-4 ml-1.5" />
               </Button>
-            </div>
-          )}
-
-          {/* Banner de Escolha de Barbeiro Favorito para clientes já identificados */}
-          {identifiedPhone && !preferredBarberId && activeBarbers.length > 1 && (
-            <div className="mb-6 rounded-2xl border border-army-500/50 bg-gradient-to-r from-army-950 via-[#0e1611] to-ink-950 p-4 sm:p-5 backdrop-blur-xl shadow-lg shadow-army-950/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in duration-300">
-              <div className="flex items-start gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-army-500/20 text-army-400 border border-army-500/30 mt-0.5 shadow-[0_0_12px_rgba(118,143,69,0.25)]">
-                  <Scissors className="h-5 w-5 animate-pulse" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-army-300">
-                      Selecione seu Barbeiro Favorito
-                    </span>
-                    <span className="rounded-full bg-army-500/20 border border-army-500/40 px-2 py-0.2 text-[9px] font-mono font-bold uppercase text-army-300">
-                      Exclusivo
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-300 leading-relaxed max-w-xl">
-                    Quem costuma cuidar do seu visual? Escolha seu profissional para priorizarmos a agenda dele nos seus agendamentos. Você poderá mudar isso quando quiser no seu perfil.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0 flex-wrap">
-                {activeBarbers.map((b) => (
-                  <Button
-                    key={b.id}
-                    type="button"
-                    onClick={() => void handleUpdatePreferredBarber(b.id)}
-                    className="flex-1 md:flex-initial bg-army-600 hover:bg-army-500 text-white font-bold shadow-md text-xs px-4 py-2 cursor-pointer active:scale-95"
-                  >
-                    {b.name}
-                  </Button>
-                ))}
-              </div>
             </div>
           )}
 

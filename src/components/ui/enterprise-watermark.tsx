@@ -13,7 +13,7 @@ export function EnterpriseWatermark({ className }: { className?: string }): Reac
     <aside
       aria-label="Identificação do software"
       className={cn(
-        "pointer-events-none select-none fixed bottom-2 right-3 z-30",
+        "pointer-events-none select-none fixed bottom-2 right-3 z-30 hidden sm:block max-w-[calc(100vw-2rem)] truncate",
         "text-[9px] sm:text-[10px] font-mono tracking-wider text-zinc-600/70",
         className
       )}

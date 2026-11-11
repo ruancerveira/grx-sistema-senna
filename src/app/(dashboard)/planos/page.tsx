@@ -21,7 +21,7 @@ import {
   sortPlansStable,
   type PlanLineId,
 } from "@/lib/plans";
-import { getMercadoPagoLink } from "@/lib/mercadopago/plan-links";
+import { getInfinitePayLink } from "@/lib/infinitepay/plan-links";
 import { useBarberStore } from "@/lib/store";
 import type { Plan, Service } from "@/lib/types";
 import {
@@ -83,7 +83,7 @@ function planToForm(plan: Plan): PlanFormState {
     customPrice: plan.customPrice,
     startDate: plan.startDate ?? "",
     endDate: plan.endDate ?? "",
-      paymentLink: plan.paymentLink || getMercadoPagoLink(plan) || "",
+      paymentLink: plan.paymentLink || getInfinitePayLink(plan) || "",
     line: resolvePlanLine(plan),
   };
 }

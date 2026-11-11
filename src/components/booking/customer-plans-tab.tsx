@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { PlanConfirmModal } from "@/components/billing/plan-confirm-modal";
-import { startMercadoPagoCheckout } from "@/lib/mercadopago/client";
+import { startInfinitePayCheckout } from "@/lib/infinitepay/client";
 import { resolvePlanLine, sortPlansStable } from "@/lib/plans";
 import type { Barber, Plan } from "@/lib/types";
 import { formatBRL, cn } from "@/lib/utils";
@@ -82,7 +82,7 @@ export function CustomerPlansTab({
     setBusy(true);
     setErrorMessage(null);
 
-    const result = await startMercadoPagoCheckout({
+    const result = await startInfinitePayCheckout({
       plan: {
         id: selectedPlan.id,
         name: selectedPlan.name,
@@ -123,40 +123,9 @@ export function CustomerPlansTab({
         description="Cortes recorrentes com valor fixo, agendamento a R$ 0,00 e vantagens exclusivas no Studio Senna."
       />
 
-      {/* Seletor de Barbeiro dos Planos */}
-      {barbers && barbers.length > 1 && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-ink-900/80 p-3.5 backdrop-blur-md">
-          <div className="space-y-0.5">
-            <span className="text-xs font-semibold text-zinc-200">Escolha o Profissional:</span>
-            <p className="text-[11px] text-zinc-400">Cada barbeiro possui sua própria tabela de planos e benefícios.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {barbers.map((b) => {
-              const isSelected = (selectedBarberId || "senna") === b.id;
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => onSelectBarber?.(b.id)}
-                  className={cn(
-                    "rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5",
-                    isSelected
-                      ? "bg-army-600 text-white shadow-md shadow-army-950/40 border border-army-500/50"
-                      : "bg-ink-800/80 text-zinc-400 hover:bg-ink-700 hover:text-white border border-white/5"
-                  )}
-                >
-                  <span className={cn("h-1.5 w-1.5 rounded-full", isSelected ? "bg-white" : "bg-zinc-500")} />
-                  {b.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {activePlans.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-sm text-zinc-400">
-          Nenhum plano disponível para o profissional selecionado no momento.
+          Nenhum plano disponível no momento.
         </div>
       ) : (
         <>

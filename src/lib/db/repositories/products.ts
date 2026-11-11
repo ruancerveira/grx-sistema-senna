@@ -153,7 +153,7 @@ export async function sellProduct(
     if (saleErr) fail(saleErr, "Falha ao registrar venda.");
   }
 
-  const sellerName = resolvedBarberId === "barber-2" ? "Will Senna" : "Caio Miranda";
+  const sellerName = "Caio Miranda";
   await writeAudit(actor, "criar", "venda", id, `Venda de ${qty}x "${product.name}" (${method || "balcao"}) realizada por ${sellerName}.`);
   return { ok: true };
 }
