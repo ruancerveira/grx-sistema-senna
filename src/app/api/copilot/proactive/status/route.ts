@@ -3,8 +3,6 @@ import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
 import { BARBER_ID } from "@/lib/config";
 
-export const runtime = "nodejs";
-
 export async function GET(): Promise<NextResponse> {
   const session = await requireStaffSession();
   if (session === null) return jsonFail("Não autorizado.", 401);

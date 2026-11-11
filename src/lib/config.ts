@@ -6,6 +6,7 @@
  */
 
 export const BARBER_ID: string = process.env.NEXT_PUBLIC_BARBER_ID ?? "barbearia-caio";
+export const TENANT_ID: string = BARBER_ID;
 
 /** URL pública da aplicação, usada nos redirects de sucesso do Mercado Pago. */
 export function getAppUrl(): string {

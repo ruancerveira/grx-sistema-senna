@@ -1,11 +1,9 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
 import { runOracleQuery } from "@/lib/axon/dualEngine";
 import { BARBER_ID } from "@/lib/config";
 import { z } from "zod";
-
-export const runtime = "nodejs";
 
 const chatRequestSchema = z.object({
   prompt: z.string().min(1).max(4000),

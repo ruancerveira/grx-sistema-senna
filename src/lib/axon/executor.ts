@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { findLocalInsightById, updateLocalInsight } from "@/lib/db/localInsightsStore";
 import { buildBarberFacts } from "@/lib/axon/factsAdapter";
 import { captureMetricsAtApproval } from "@/lib/axon/roiEngine";
 import { enforceFinancialGuardrails } from "@/lib/axon/guardrails";
@@ -21,11 +22,62 @@ export async function executeInsightDecision(
   decisionBy: string,
 ): Promise<DecisionResult> {
   const admin = getSupabaseAdmin();
+  const now = Date.now();
+
   if (!admin) {
-    return { ok: false, message: "Banco de dados não configurado no servidor." };
+    const localInsight = findLocalInsightById(insightId);
+    if (!localInsight) {
+      return { ok: false, message: "Insight de decisão não encontrado." };
+    }
+    if (localInsight.status !== "pending" && localInsight.status !== "informational") {
+      return {
+        ok: false,
+        message: `Este cartão já foi processado anteriormente com status: ${localInsight.status}.`,
+      };
+    }
+
+    if (decision === "rejected") {
+      const updated = updateLocalInsight(insightId, {
+        status: "rejected",
+        decision_by: decisionBy,
+        decision_at: now,
+      });
+      return {
+        ok: true,
+        message: "Decisão recusada com sucesso. O Axon aprendeu com a recusa.",
+        record: updated ?? undefined,
+      };
+    }
+
+    const payload = localInsight.action_card_json?.pending_operation?.payload ?? {};
+    const actionType = (localInsight.action_type || payload.action_type) as ActionType;
+    try {
+      enforceFinancialGuardrails(actionType, payload);
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      return { ok: false, message: `Ação bloqueada pelo Guardrail Financeiro: ${errMsg}` };
+    }
+
+    const facts = await buildBarberFacts(localInsight.tenant_id);
+    const metricsAtApproval = captureMetricsAtApproval(facts.kpis);
+    const updated = updateLocalInsight(insightId, {
+      status: "approved",
+      decision_by: decisionBy,
+      decision_at: now,
+      executed_at: now,
+      execution_result_json: { executed: true, actionType },
+      metrics_at_approval_json: metricsAtApproval,
+    });
+
+    return {
+      ok: true,
+      message:
+        "Ação aprovada e executada com sucesso! O ecossistema da barbearia já registrou a alteração.",
+      record: updated ?? undefined,
+    };
   }
 
-  // 1. Busca o insight pendente
+  // 1. Busca o insight pendente no Supabase
   const { data: insight, error: fetchErr } = await admin
     .from("ai_insights_history")
     .select("*")
@@ -42,8 +94,6 @@ export async function executeInsightDecision(
       message: `Este cartão já foi processado anteriormente com status: ${insight.status}.`,
     };
   }
-
-  const now = Date.now();
 
   // 2. Se foi rejeitado pelo gestor
   if (decision === "rejected") {

@@ -36,6 +36,61 @@ export function orchestrateReapCycle(
 
   const q = userPrompt.toLowerCase();
 
+  // 0. Consciência Temporal e de Identidade (Saudação, Hora, Data, Quem é você)
+  if (
+    q.includes("que horas") ||
+    q.includes("qual o horário") ||
+    q.includes("qual a hora") ||
+    q.includes("que dia é hoje") ||
+    q.includes("data de hoje")
+  ) {
+    const now = new Date();
+    const hora = now.toLocaleTimeString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const dataCompleta = now.toLocaleDateString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+    return {
+      type: "chat_response",
+      message: `Agora são **${hora}** (Horário de Brasília), hoje é **${dataCompleta}**.\n\nEstou conectada em tempo real à sua operação e ao contexto de mercado. Como posso ajudar você agora?`,
+      urgency: "low",
+      action_card: null,
+      reap_summary: {
+        r_reconhece: "Consulta de data e horário em tempo real",
+        e_explora: `Relógio do sistema: ${hora} (${dataCompleta})`,
+        a_analisa: "Sincronização temporal no fuso America/Sao_Paulo",
+        p_pergunta: "Como posso ajudar você agora?",
+      },
+    };
+  }
+
+  if (
+    q.includes("quem é você") ||
+    q.includes("quem e voce") ||
+    q.includes("o que você faz") ||
+    q.includes("qual sua função")
+  ) {
+    return {
+      type: "chat_response",
+      message: `Sou a **AXON AI (v5.2)**, sua Inteligência Artificial Executiva e Sócio-Gestor Digital desenvolvida pela **GRX Soluções Tech**.\n\nAtuo em duas frentes simultâneas:\n1. **Consciência Interna da Operação:** Monitoro em tempo real seu DRE, Ponto de Equilíbrio, Curva ABC de clientes VIP, risco de Churn, ocupação da agenda e estoque, podendo preparar ações práticas para sua aprovação.\n2. **Consciência de Mundo Exterior:** Posso responder dúvidas sobre mercado, economia, marketing, legislação (MEI/Simples), precificação, vendas e estratégia.\n\nEm que frente você quer atuar agora?`,
+      urgency: "low",
+      action_card: null,
+      reap_summary: {
+        r_reconhece: "Apresentação de identidade e capacidades da AXON AI",
+        e_explora: "Arquitetura cognitiva híbrida (Mundo Exterior + ERP Interno)",
+        a_analisa: "Síntese clara dos módulos operacionais e consultivos",
+        p_pergunta: "Em que frente você quer atuar agora?",
+      },
+    };
+  }
+
   // Histórico concatenado para verificar contexto
   const historyText = history ? history.map((h) => h.content.toLowerCase()).join(" ") : "";
   const combinedContext = `${historyText} ${q}`;

@@ -4,8 +4,6 @@ import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
 import { runProactiveCycle } from "@/lib/axon/dualEngine";
 import { BARBER_ID } from "@/lib/config";
 
-export const runtime = "nodejs";
-
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const session = await requireStaffSession();
   // Permite execução via Vercel Cron com Authorization Bearer ou via sessão de staff

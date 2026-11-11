@@ -2,18 +2,23 @@
 import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { listLocalInsights } from "@/lib/db/localInsightsStore";
 import { BARBER_ID } from "@/lib/config";
-
-export const runtime = "nodejs";
 
 export async function GET(): Promise<NextResponse> {
   const session = await requireStaffSession();
   if (session === null) return jsonFail("Não autorizado.", 401);
 
   const admin = getSupabaseAdmin();
-  if (!admin) return jsonFail("Banco de dados indisponível.", 503);
 
   try {
+    if (!admin) {
+      const pending = listLocalInsights(BARBER_ID, "pending").slice(0, 20);
+      const response = jsonOk({ pendingInsights: pending });
+      response.headers.set("Cache-Control", "no-store");
+      return response;
+    }
+
     const { data, error } = await admin
       .from("ai_insights_history")
       .select("*")

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import "server-only";
 import { loadSnapshot } from "@/lib/db/repo";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";

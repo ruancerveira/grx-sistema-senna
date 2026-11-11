@@ -1,10 +1,8 @@
-﻿import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
 import { executeInsightDecision } from "@/lib/axon/executor";
 import { z } from "zod";
-
-export const runtime = "nodejs";
 
 const decideSchema = z.object({
   decision: z.enum(["approved", "rejected"]),

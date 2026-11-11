@@ -765,7 +765,8 @@
 .axon-bubble .axon-markdown-body p {
   margin: 4px 0;
 }
-.axon-bubble .axon-markdown-body strong {
+.dark .axon-bubble .axon-markdown-body strong,
+.axon-shell[data-axon-theme="dark"] .axon-bubble .axon-markdown-body strong {
   color: #ffffff;
 }
 .axon-shell[data-axon-theme="light"] .axon-bubble .axon-markdown-body strong {

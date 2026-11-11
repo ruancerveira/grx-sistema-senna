@@ -1,10 +1,8 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { requireStaffSession } from "@/lib/auth/staff-cookie";
 import { jsonFail, jsonFromUnknown, jsonOk } from "@/lib/api/http";
 import { buildBarberFacts } from "@/lib/axon/factsAdapter";
 import { BARBER_ID } from "@/lib/config";
-
-export const runtime = "nodejs";
 
 export async function GET(): Promise<NextResponse> {
   const session = await requireStaffSession();

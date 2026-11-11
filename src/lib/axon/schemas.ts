@@ -31,21 +31,26 @@ export const reapSummarySchema = z.object({
 export const copilotResponseSchema = z
   .object({
     id: z.string().optional(),
-    type: z.enum(["insight", "action_approval", "chat_response", "transbordo_humano"]),
+    type: z
+      .preprocess(
+        (v) => (typeof v === "string" ? v.toLowerCase().trim() : "chat_response"),
+        z.enum(["insight", "action_approval", "chat_response", "transbordo_humano"]).catch("chat_response"),
+      ),
     message: z.string().min(1),
-    urgency: z.enum(["low", "medium", "high"]),
-    action_card: actionCardSchema.nullable(),
+    urgency: z
+      .preprocess(
+        (v) => (typeof v === "string" ? v.toLowerCase().trim() : "medium"),
+        z.enum(["low", "medium", "high"]).catch("medium"),
+      ),
+    action_card: actionCardSchema.nullable().optional().transform((v) => v ?? null),
     reap_summary: reapSummarySchema.nullable().optional(),
     is_human_handoff: z.boolean().optional(),
   })
-  .superRefine((data, ctx) => {
+  .transform((data) => {
     if (data.type === "action_approval" && data.action_card == null) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "action_approval exige action_card preenchido para Human-in-the-Loop.",
-        path: ["action_card"],
-      });
+      return { ...data, type: "chat_response" as const };
     }
+    return data;
   });
 
 /**
